@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Connection Detail - Production Database</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono&amp;family=Geist:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "tertiary": "#ffb786",
+                    "error-container": "#93000a",
+                    "on-tertiary-fixed-variant": "#723600",
+                    "surface-dim": "#131313",
+                    "surface-variant": "#353535",
+                    "background": "#0a0a0a", // Level 0 Base
+                    "secondary-fixed-dim": "#c6c6c7",
+                    "on-primary-fixed": "#001a42",
+                    "on-secondary-fixed-variant": "#454747",
+                    "on-secondary-container": "#b4b5b5",
+                    "surface-container-high": "#2a2a2a",
+                    "surface-bright": "#393939",
+                    "on-primary": "#002e6a",
+                    "on-error": "#690005",
+                    "error": "#ffb4ab",
+                    "on-tertiary-container": "#461f00",
+                    "on-tertiary-fixed": "#311400",
+                    "on-surface": "#e5e2e1",
+                    "tertiary-fixed": "#ffdcc6",
+                    "surface-container-low": "#181818", // Level 1 Surface
+                    "on-secondary-fixed": "#1a1c1c",
+                    "surface-container": "#201f1f",
+                    "secondary-fixed": "#e2e2e2",
+                    "on-background": "#e5e2e1",
+                    "secondary": "#c6c6c7",
+                    "surface-container-lowest": "#0e0e0e",
+                    "inverse-surface": "#e5e2e1",
+                    "on-error-container": "#ffdad6",
+                    "tertiary-fixed-dim": "#ffb786",
+                    "primary-fixed": "#d8e2ff",
+                    "on-secondary": "#2f3131",
+                    "surface": "#131313",
+                    "primary-fixed-dim": "#adc6ff",
+                    "primary-container": "#4d8eff",
+                    "inverse-on-surface": "#313030",
+                    "inverse-primary": "#005ac2",
+                    "tertiary-container": "#df7412",
+                    "outline": "#8c909f",
+                    "primary": "#3b82f6",
+                    "outline-variant": "#2e2e2e", // Standard border color
+                    "on-primary-container": "#00285d",
+                    "surface-tint": "#adc6ff",
+                    "on-primary-fixed-variant": "#004395",
+                    "on-tertiary": "#502400",
+                    "secondary-container": "#454747",
+                    "surface-container-highest": "#353535",
+                    "on-surface-variant": "#c2c6d6"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "spacing": {
+                    "stack-sm": "8px",
+                    "unit": "4px",
+                    "stack-md": "16px",
+                    "gutter": "16px",
+                    "container-padding": "24px",
+                    "stack-lg": "24px"
+            },
+            "fontFamily": {
+                    "headline-lg": ["Inter"],
+                    "body-sm": ["Inter"],
+                    "label-md": ["Geist"],
+                    "mono": ["JetBrains Mono"],
+                    "body-md": ["Inter"],
+                    "headline-sm": ["Inter"],
+                    "headline-md": ["Inter"],
+                    "label-sm": ["Geist"],
+                    "body-lg": ["Inter"]
+            },
+            "fontSize": {
+                    "headline-lg": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                    "headline-lg-mobile": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+                    "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                    "mono": ["13px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "headline-sm": ["16px", {"lineHeight": "24px", "fontWeight": "600"}],
+                    "headline-md": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "headline-md-mobile": ["18px", {"lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500"}],
+                    "label-sm-mobile": ["10px", {"lineHeight": "12px", "letterSpacing": "0.03em", "fontWeight": "500"}],
+                    "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            background-color: #0a0a0a;
+            color: #e5e2e1;
+            -webkit-font-smoothing: antialiased;
+        }
+        .custom-glass {
+            background: rgba(24, 24, 24, 0.8);
+            backdrop-filter: blur(8px);
+        }
+        .db-accent-pg { border-left: 2px solid #336791; }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="font-body-md text-body-md min-h-screen pb-24 overflow-x-hidden">
+<!-- TopAppBar -->
+<header class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-gutter h-16 bg-background/80 backdrop-blur-md border-b border-outline-variant">
+<div class="flex items-center gap-stack-md">
+<button class="active:scale-95 transition-transform p-1 hover:bg-surface-container-highest rounded-lg">
+<span class="material-symbols-outlined text-primary">arrow_back</span>
+</button>
+<h1 class="font-headline-md-mobile text-headline-md-mobile tracking-tighter text-on-background">Production Database</h1>
+</div>
+<div class="flex items-center gap-stack-sm">
+<button class="material-symbols-outlined text-on-surface-variant hover:bg-surface-container-highest p-2 rounded-lg transition-colors">edit</button>
+<button class="material-symbols-outlined text-error hover:bg-error-container/20 p-2 rounded-lg transition-colors">delete</button>
+</div>
+</header>
+<main class="pt-20 px-gutter flex flex-col gap-stack-lg max-w-md mx-auto">
+<!-- Connection Info Card -->
+<section class="db-accent-pg bg-surface-container-low border border-outline-variant p-stack-md rounded-lg flex flex-col gap-stack-md shadow-sm">
+<div class="flex justify-between items-start">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest mb-unit">Connection Info</span>
+<h2 class="font-headline-sm text-headline-sm text-primary">prod_db</h2>
+</div>
+<div class="bg-green-500/10 text-green-400 px-2 py-1 rounded-full text-[10px] font-bold border border-green-500/20 flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span>
+                    CONNECTED
+                </div>
+</div>
+<div class="grid grid-cols-2 gap-stack-md">
+<div class="flex flex-col gap-unit">
+<span class="text-on-surface-variant text-[11px] font-medium">Type</span>
+<div class="flex items-center gap-stack-sm font-mono text-body-sm text-on-surface">
+<span class="material-symbols-outlined text-[16px]">database</span>
+                        PostgreSQL
+                    </div>
+</div>
+<div class="flex flex-col gap-unit">
+<span class="text-on-surface-variant text-[11px] font-medium">Host</span>
+<span class="font-mono text-body-sm text-on-surface">10.0.1.50</span>
+</div>
+<div class="flex flex-col gap-unit">
+<span class="text-on-surface-variant text-[11px] font-medium">Port</span>
+<span class="font-mono text-body-sm text-on-surface">5432</span>
+</div>
+<div class="flex flex-col gap-unit">
+<span class="text-on-surface-variant text-[11px] font-medium">Last Ping</span>
+<span class="font-mono text-body-sm text-on-surface">43ms</span>
+</div>
+</div>
+</section>
+<!-- Storage Stats Card -->
+<section class="bg-surface-container-low border border-outline-variant p-stack-md rounded-lg flex flex-col gap-stack-md relative overflow-hidden">
+<div class="absolute -right-4 -top-4 opacity-5 pointer-events-none">
+<span class="material-symbols-outlined text-[120px]">backup</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest">Storage Stats</span>
+<div class="flex items-end gap-2">
+<span class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">4.2 GB</span>
+<span class="text-on-surface-variant text-body-sm mb-1">Total Disk Used</span>
+</div>
+<div class="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden">
+<div class="h-full bg-primary w-2/3"></div>
+</div>
+<div class="grid grid-cols-2 gap-stack-md mt-2">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">12</span>
+<span class="text-on-surface-variant text-[11px]">Total Backups</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">2h ago</span>
+<span class="text-on-surface-variant text-[11px]">Last Backup</span>
+</div>
+</div>
+<a class="mt-stack-sm flex items-center justify-center gap-2 py-2 text-primary font-label-md text-label-md bg-primary/5 border border-primary/10 rounded-lg hover:bg-primary/10 transition-colors" href="#">
+                View All Backups
+                <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</a>
+</section>
+<!-- Recent Backups List -->
+<section class="flex flex-col gap-stack-sm">
+<div class="flex justify-between items-center px-1">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Recent Backups</h3>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer">filter_list</span>
+</div>
+<div class="flex flex-col gap-2">
+<!-- Backup Item 1 (Success) -->
+<div class="bg-surface-container-low border border-outline-variant p-stack-md rounded-lg flex items-center justify-between group hover:border-primary/50 transition-colors">
+<div class="flex items-center gap-stack-md">
+<div class="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center text-green-400">
+<span class="material-symbols-outlined">check_circle</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md text-on-surface font-medium">Daily Full Snapshot</span>
+<span class="text-on-surface-variant text-[11px] font-mono">ID: BK-29402 • 1.2 GB</span>
+</div>
+</div>
+<span class="text-on-surface-variant text-[11px]">2h ago</span>
+</div>
+<!-- Backup Item 2 (Success) -->
+<div class="bg-surface-container-low border border-outline-variant p-stack-md rounded-lg flex items-center justify-between group hover:border-primary/50 transition-colors">
+<div class="flex items-center gap-stack-md">
+<div class="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center text-green-400">
+<span class="material-symbols-outlined">check_circle</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md text-on-surface font-medium">WAL Archiving</span>
+<span class="text-on-surface-variant text-[11px] font-mono">ID: BK-29388 • 240 MB</span>
+</div>
+</div>
+<span class="text-on-surface-variant text-[11px]">8h ago</span>
+</div>
+<!-- Backup Item 3 (Failed) -->
+<div class="bg-surface-container-low border border-outline-variant p-stack-md rounded-lg flex items-center justify-between group hover:border-error/50 transition-colors">
+<div class="flex items-center gap-stack-md">
+<div class="w-10 h-10 rounded-lg bg-error-container/20 flex items-center justify-center text-error">
+<span class="material-symbols-outlined">error</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md text-on-surface font-medium">Weekly AWS S3 Sync</span>
+<span class="text-error text-[11px] font-medium uppercase tracking-tight">Sync Timed Out</span>
+</div>
+</div>
+<span class="text-on-surface-variant text-[11px]">1d ago</span>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex lg:hidden justify-around items-center px-4 py-2 bg-surface-container border-t border-outline-variant shadow-lg">
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-sm text-label-sm-mobile">Dash</span>
+</a>
+<a class="flex flex-col items-center justify-center text-primary bg-primary/10 rounded-full px-4 py-1 active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">database</span>
+<span class="font-label-sm text-label-sm-mobile">Links</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined">backup</span>
+<span class="font-label-sm text-label-sm-mobile">Vault</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="font-label-sm text-label-sm-mobile">Sets</span>
+</a>
+</nav>
+<!-- Simple Interactivity -->
+<script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const listItems = document.querySelectorAll('section div.bg-surface-container-low');
+            listItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    item.classList.add('bg-surface-container-high');
+                    setTimeout(() => {
+                        item.classList.remove('bg-surface-container-high');
+                    }, 150);
+                });
+            });
+        });
+    </script>
+</body></html>

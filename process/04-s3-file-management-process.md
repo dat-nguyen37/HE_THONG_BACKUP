@@ -1,0 +1,88 @@
+# S3/MinIO File Management Module - Process Log
+
+## Trạng thái hiện tại
+- **Module:** File Management (MinIO-based)
+- **Bắt đầu:** 2026-07-23
+- **Trạng thái:** Done
+
+---
+
+## Log
+
+[2026-07-23T22:00:00] - Review plan + design - done - Đọc plan/04-s3-file-management-plan.md và UI screens (files explorer, file details)
+[2026-07-23T22:05:00] - Update plan to MinIO - done - Đổi S3 → MinIO (S3-compatible), cập nhật tech decisions
+[2026-07-23T22:10:00] - File types - done - Tạo file.types.ts với BackupFile, FileDetail, StorageStats, PaginatedFiles
+[2026-07-23T22:15:00] - MinIO config - done - Tạo config/minio.ts với S3Client, listFiles, getMetadata, presignedUrl, delete
+[2026-07-23T22:20:00] - File service - done - Business logic: getAll (paginated), getById, getDownloadUrl, delete, getStats
+[2026-07-23T22:25:00] - File controller - done - HTTP handlers: getAll, getById, download, delete, getStats
+[2026-07-23T22:30:00] - File routes - done - /api/files với auth middleware
+[2026-07-23T22:35:00] - Backend index update - done - Thêm file routes vào Express app
+[2026-07-23T22:40:00] - Frontend files API - done - filesApi.ts với getAll, getById, getDownloadUrl, delete, getStats
+[2026-07-23T22:45:00] - FilesPage - done - Storage stats + search + filter + file table + pagination
+[2026-07-23T22:50:00] - FileDetailPage - done - File info + MinIO location + lifecycle events
+[2026-07-23T22:55:00] - Frontend routing - done - /files, /files/:id
+[2026-07-23T23:00:00] - DashboardLayout update - done - Kích hoạt Files link
+[2026-07-23T23:05:00] - Build verify - done - `vite build` thành công
+[2026-07-25T17:10:00] - Add retentionDays to Connection - done - Thêm field retentionDays (default 30 ngày)
+[2026-07-25T17:15:00] - File tree API - done - GET /api/files/tree: group by connection → files
+[2026-07-25T17:20:00] - Delete from MinIO - done - DELETE /api/files/:id xóa file trên MinIO
+[2026-07-25T17:25:00] - Delete by connection - done - DELETE /api/files/connection/:id xóa tất cả files của connection
+[2026-07-25T17:30:00] - Retention policy API - done - POST /api/files/retention: tự động xóa files cũ
+[2026-07-25T17:35:00] - FilesPage redesign - done - Tree view: connection → files, nút xóa, retention info
+[2026-07-25T17:40:00] - Build verify - done - `vite build` thành công
+[2026-07-25T17:50:00] - RetentionConfig model - done - Sequelize model với connectionId, retentionDays, fileTypes, isActive
+[2026-07-25T17:55:00] - Retention types + service - done - CRUD + executeRetention (auto-delete old files)
+[2026-07-25T18:00:00] - Retention controller + routes - done - /api/retention với CRUD + toggle + execute
+[2026-07-25T18:05:00] - Frontend retention API - done - retentionApi.ts
+[2026-07-25T18:10:00] - FilesPage tabs - done - Tabs: Files + Retention, modal CRUD retention rules
+[2026-07-25T18:15:00] - Build verify - done - `vite build` thành công
+
+---
+
+## Changes from S3 to MinIO
+
+- MinIO là S3-compatible → dùng chung AWS SDK v3
+- Thêm `endpoint: MINIO_ENDPOINT` và `forcePathStyle: true` trong S3Client config
+- Config qua env vars: MINIO_ENDPOINT, MINIO_ACCESS_KEY, MINIO_SECRET_KEY, MINIO_BUCKET
+- Presigned URL hoạt động tương tự S3
+
+## API Endpoints
+
+| Method | Endpoint | Description | Auth |
+|--------|----------|-------------|------|
+| GET | /api/files | List files (paginated, search, sort) | Yes |
+| GET | /api/files/:id | Get file detail | Yes |
+| GET | /api/files/:id/download | Get download URL | Yes |
+| DELETE | /api/files/:id | Delete file | Yes |
+| GET | /api/files/stats | Get storage statistics | Yes |
+
+## Frontend Pages
+
+| Route | Page | Description |
+|-------|------|-------------|
+| /files | FilesPage | Storage stats + file list + search + pagination |
+| /files/:id | FileDetailPage | File info + MinIO location + lifecycle events |
+
+## Backend Files Created
+
+- `backend/src/config/minio.ts` - MinIO/S3 client config
+- `backend/src/types/file.types.ts` - Types & interfaces
+- `backend/src/services/file.service.ts` - Business logic
+- `backend/src/controllers/file.controller.ts` - HTTP handlers
+- `backend/src/routes/file.routes.ts` - Express routes
+
+## Frontend Files Created
+
+- `frontend/src/services/filesApi.ts` - API service + helpers
+- `frontend/src/pages/FilesPage.tsx` - File list with stats
+- `frontend/src/pages/FileDetailPage.tsx` - File detail
+
+## MinIO Environment Variables
+
+```env
+MINIO_ENDPOINT=http://localhost:9000
+MINIO_ACCESS_KEY=minioadmin
+MINIO_SECRET_KEY=minioadmin
+MINIO_BUCKET=webbackupmanager
+MINIO_REGION=us-east-1
+```

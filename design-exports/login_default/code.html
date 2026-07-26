@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>WebBackupManager - Sign In</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "primary-fixed": "#d8e2ff",
+                    "surface-container-low": "#191b23",
+                    "surface": "#10131a",
+                    "primary-fixed-dim": "#adc6ff",
+                    "tertiary-fixed": "#ffdcc6",
+                    "on-secondary-fixed": "#00174b",
+                    "on-secondary": "#002a78",
+                    "on-primary-fixed-variant": "#004395",
+                    "inverse-primary": "#005ac2",
+                    "tertiary-container": "#df7412",
+                    "surface-container-highest": "#32353c",
+                    "error-container": "#93000a",
+                    "primary": "#adc6ff",
+                    "on-surface-variant": "#c2c6d6",
+                    "error": "#ffb4ab",
+                    "on-primary": "#002e6a",
+                    "on-tertiary-fixed-variant": "#723600",
+                    "surface-bright": "#363941",
+                    "outline-variant": "#424754",
+                    "surface-variant": "#32353c",
+                    "on-secondary-fixed-variant": "#003ea8",
+                    "surface-container": "#1d2027",
+                    "on-secondary-container": "#cdd7ff",
+                    "on-surface": "#e1e2ec",
+                    "secondary-container": "#0053db",
+                    "on-primary-fixed": "#001a42",
+                    "secondary": "#b4c5ff",
+                    "outline": "#8c909f",
+                    "secondary-fixed-dim": "#b4c5ff",
+                    "on-primary-container": "#00285d",
+                    "inverse-on-surface": "#2e3038",
+                    "on-error": "#690005",
+                    "surface-container-high": "#272a31",
+                    "surface-tint": "#adc6ff",
+                    "primary-container": "#4d8eff",
+                    "tertiary": "#ffb786",
+                    "tertiary-fixed-dim": "#ffb786",
+                    "on-tertiary-fixed": "#311400",
+                    "inverse-surface": "#e1e2ec",
+                    "on-error-container": "#ffdad6",
+                    "on-background": "#e1e2ec",
+                    "on-tertiary": "#502400",
+                    "background": "#10131a",
+                    "surface-container-lowest": "#0b0e15",
+                    "surface-dim": "#10131a",
+                    "on-tertiary-container": "#461f00",
+                    "secondary-fixed": "#dbe1ff"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "spacing": {
+                    "base": "4px",
+                    "max-width": "1440px",
+                    "gutter": "16px",
+                    "margin-mobile": "16px",
+                    "margin-desktop": "32px"
+            },
+            "fontFamily": {
+                    "headline-md": ["Inter"],
+                    "headline-lg-mobile": ["Inter"],
+                    "body-sm": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "label-md": ["Inter"],
+                    "label-sm": ["Inter"],
+                    "body-md": ["Inter"]
+            },
+            "fontSize": {
+                    "headline-md": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                    "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+                    "headline-lg": ["30px", {"lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                    "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                    "label-sm": ["11px", {"lineHeight": "14px", "fontWeight": "600"}],
+                    "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            background-color: #0a0a0a;
+            color: #e1e2ec;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        .surface-card {
+            background-color: #181818;
+            border: 1px solid #32353c;
+        }
+        .input-field {
+            background-color: #111111;
+            border: 1px solid #32353c;
+            transition: all 0.2s ease;
+        }
+        .input-field:focus {
+            border-color: #4d8eff;
+            box-shadow: 0 0 0 3px rgba(77, 142, 255, 0.15);
+            outline: none;
+        }
+        .btn-primary {
+            background-color: #4d8eff;
+            color: #00285d;
+            transition: transform 0.1s active, background-color 0.2s;
+        }
+        .btn-primary:hover {
+            background-color: #70a5ff;
+        }
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+        .grain-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+<div class="grain-overlay"></div>
+<main class="flex-grow flex items-center justify-center px-margin-mobile md:px-0 relative overflow-hidden">
+<!-- Subtle Ambient Background Element -->
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] opacity-10 pointer-events-none">
+
+</div>
+<div class="w-full max-w-[440px] z-10">
+<!-- Branding Header -->
+<div class="flex items-center justify-center gap-3 mb-8">
+<div class="w-10 h-10 flex items-center justify-center rounded-lg bg-primary-container text-on-primary-container">
+<span class="material-symbols-outlined text-2xl" data-icon="shield_with_heart" style="font-variation-settings: 'FILL' 1;">shield_with_heart</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-primary tracking-tight">WebBackupManager</h1>
+</div>
+<!-- Login Card -->
+<div class="surface-card p-8 rounded-xl shadow-2xl relative overflow-hidden">
+<div class="mb-8">
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-2">System Access</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Enter your administrative credentials to continue to the backup console.</p>
+</div>
+<form class="space-y-6" onsubmit="return false;">
+<!-- Username Input -->
+<div class="space-y-2">
+<label class="font-label-md text-label-md text-on-surface-variant block uppercase tracking-wider" for="username">Username</label>
+<div class="relative">
+<span class="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-outline text-lg">person</span>
+<input class="input-field w-full h-11 pl-10 pr-4 rounded text-on-surface font-body-md placeholder:text-outline/50" id="username" name="username" placeholder="Enter username" type="text"/>
+</div>
+</div>
+<!-- Password Input -->
+<div class="space-y-2">
+<div class="flex justify-between items-center">
+<label class="font-label-md text-label-md text-on-surface-variant block uppercase tracking-wider" for="password">Password</label>
+<a class="font-label-sm text-label-sm text-primary hover:underline transition-all" href="#">Forgot password?</a>
+</div>
+<div class="relative">
+<span class="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-outline text-lg">lock</span>
+<input class="input-field w-full h-11 pl-10 pr-12 rounded text-on-surface font-body-md placeholder:text-outline/50" id="password" name="password" placeholder="••••••••" type="password"/>
+<button class="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-primary transition-colors" type="button">
+<span class="material-symbols-outlined text-lg">visibility</span>
+</button>
+</div>
+</div>
+<!-- Remember Me -->
+<div class="flex items-center gap-3">
+<div class="relative flex items-center">
+<input class="w-4 h-4 rounded border-outline-variant bg-surface-container-highest text-primary-container focus:ring-0 focus:ring-offset-0 cursor-pointer" id="remember" type="checkbox"/>
+</div>
+<label class="font-body-sm text-body-sm text-on-surface-variant cursor-pointer select-none" for="remember">Remember me</label>
+</div>
+<!-- Sign In Button -->
+<button class="btn-primary w-full h-12 rounded font-label-md text-label-md font-bold uppercase tracking-widest flex items-center justify-center gap-2" type="submit">
+                        Sign In
+                        <span class="material-symbols-outlined text-lg">login</span>
+</button>
+</form>
+<!-- System Status Indicator (Small Accent) -->
+<div class="mt-8 pt-6 border-t border-outline-variant flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">System Online</span>
+</div>
+<span class="font-label-sm text-label-sm text-outline">v2.4.0-stable</span>
+</div>
+</div>
+<!-- Footer Links -->
+<div class="mt-8 flex justify-center gap-6">
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Privacy Policy</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Terms of Service</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Security Documentation</a>
+</div>
+</div>
+</main>
+<footer class="w-full py-8 px-margin-desktop border-t border-outline-variant bg-surface">
+<div class="max-w-max-width mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+<span class="font-label-sm text-label-sm text-on-surface-variant">© 2024 WebBackupManager. All rights reserved.</span>
+<div class="flex items-center gap-6">
+<span class="material-symbols-outlined text-on-surface-variant text-lg cursor-pointer hover:text-primary transition-colors" data-icon="terminal">terminal</span>
+<span class="material-symbols-outlined text-on-surface-variant text-lg cursor-pointer hover:text-primary transition-colors" data-icon="settings">settings</span>
+<span class="material-symbols-outlined text-on-surface-variant text-lg cursor-pointer hover:text-primary transition-colors" data-icon="help_outline">help_outline</span>
+</div>
+</div>
+</footer>
+<script>
+        // Micro-interaction for input fields
+        const inputs = document.querySelectorAll('.input-field');
+        inputs.forEach(input => {
+            input.addEventListener('focus', () => {
+                input.parentElement.querySelector('.material-symbols-outlined').style.color = '#4d8eff';
+            });
+            input.addEventListener('blur', () => {
+                input.parentElement.querySelector('.material-symbols-outlined').style.color = '#8c909f';
+            });
+        });
+
+        // Toggle password visibility
+        const togglePass = document.querySelector('button .material-symbols-outlined');
+        const passInput = document.getElementById('password');
+        if (togglePass && passInput) {
+            togglePass.parentElement.addEventListener('click', () => {
+                if (passInput.type === 'password') {
+                    passInput.type = 'text';
+                    togglePass.textContent = 'visibility_off';
+                } else {
+                    passInput.type = 'password';
+                    togglePass.textContent = 'visibility';
+                }
+            });
+        }
+    </script>
+</body></html>

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Connections - WebBackupManager</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            background-color: #0a0a0a;
+            color: #e5e2e1;
+            -webkit-font-smoothing: antialiased;
+        }
+        .tonal-border {
+            border: 1px solid #2e2e2e;
+        }
+        .glass-effect {
+            background: rgba(24, 24, 24, 0.8);
+            backdrop-filter: blur(8px);
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary": "#ffb786",
+                        "error-container": "#93000a",
+                        "on-tertiary-fixed-variant": "#723600",
+                        "surface-dim": "#131313",
+                        "surface-variant": "#353535",
+                        "background": "#131313",
+                        "secondary-fixed-dim": "#c6c6c7",
+                        "on-primary-fixed": "#001a42",
+                        "on-secondary-fixed-variant": "#454747",
+                        "on-secondary-container": "#b4b5b5",
+                        "surface-container-high": "#2a2a2a",
+                        "surface-bright": "#393939",
+                        "on-primary": "#002e6a",
+                        "on-error": "#690005",
+                        "error": "#ffb4ab",
+                        "on-tertiary-container": "#461f00",
+                        "on-tertiary-fixed": "#311400",
+                        "on-surface": "#e5e2e1",
+                        "tertiary-fixed": "#ffdcc6",
+                        "surface-container-low": "#1c1b1b",
+                        "on-secondary-fixed": "#1a1c1c",
+                        "surface-container": "#201f1f",
+                        "secondary-fixed": "#e2e2e2",
+                        "on-background": "#e5e2e1",
+                        "secondary": "#c6c6c7",
+                        "surface-container-lowest": "#0e0e0e",
+                        "inverse-surface": "#e5e2e1",
+                        "on-error-container": "#ffdad6",
+                        "tertiary-fixed-dim": "#ffb786",
+                        "primary-fixed": "#d8e2ff",
+                        "on-secondary": "#2f3131",
+                        "surface": "#131313",
+                        "primary-fixed-dim": "#adc6ff",
+                        "primary-container": "#4d8eff",
+                        "inverse-on-surface": "#313030",
+                        "inverse-primary": "#005ac2",
+                        "tertiary-container": "#df7412",
+                        "outline": "#8c909f",
+                        "primary": "#adc6ff",
+                        "outline-variant": "#424754",
+                        "on-primary-container": "#00285d",
+                        "surface-tint": "#adc6ff",
+                        "on-primary-fixed-variant": "#004395",
+                        "on-tertiary": "#502400",
+                        "secondary-container": "#454747",
+                        "surface-container-highest": "#353535",
+                        "on-surface-variant": "#c2c6d6"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "stack-sm": "8px",
+                        "unit": "4px",
+                        "stack-md": "16px",
+                        "gutter": "16px",
+                        "container-padding": "24px",
+                        "stack-lg": "24px"
+                    },
+                    "fontFamily": {
+                        "headline-lg": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "label-md": ["Geist"],
+                        "mono": ["jetbrainsMono"],
+                        "body-md": ["Inter"],
+                        "headline-sm": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "label-sm": ["Geist"],
+                        "body-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-lg": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                        "headline-lg-mobile": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                        "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+                        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                        "mono": ["13px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "headline-sm": ["16px", {"lineHeight": "24px", "fontWeight": "600"}],
+                        "headline-md": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "headline-md-mobile": ["18px", {"lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500"}],
+                        "label-sm-mobile": ["10px", {"lineHeight": "12px", "letterSpacing": "0.03em", "fontWeight": "500"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background">
+<!-- TopAppBar -->
+<header class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-gutter h-16 bg-background dark:bg-background border-b border-outline-variant dark:border-outline-variant">
+<div class="flex items-center gap-stack-sm">
+<button class="material-symbols-outlined text-primary dark:text-primary active:scale-95 transition-transform duration-100 hover:bg-surface-container-highest dark:hover:bg-surface-container-highest p-2 rounded-lg">menu</button>
+<h1 class="font-headline-md text-headline-md-mobile tracking-tighter text-on-background dark:text-on-background">WebBackupManager</h1>
+</div>
+<div class="flex items-center gap-stack-sm">
+<div class="w-8 h-8 rounded-full overflow-hidden border border-outline-variant">
+<img class="w-full h-full object-cover" data-alt="A professional high-resolution close-up avatar of a modern tech administrator, wearing a dark minimal hoodie, set against a dark grey background with subtle cyan rim lighting, emphasizing a sleek developer-centric aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDn53UJvqdIODcb6DpfPLC0ZdajIDpSdfUCTAbHZLraHLms1Nl5x7DBDi3PozAIB80ly1Miwgbo5VD6lBVJPHELATh1r_bm2kUnQOHnK2jkObyNYD7YJwW7fsy7SQDre-ry0hWeOucSIWq260ZbTEVAohkyiFjZdf-7B4vezdYzHuDosFy_T37Q27QvqhFySFX7CwVDz_RkYFUuuu43G1TOMrtU2f95wIcT6UFGoRoD9eyO3EviqIGggYseWMScHIYbva8c0T0ruH-6"/>
+</div>
+</div>
+</header>
+<!-- Navigation Drawer (Desktop Only) -->
+<aside class="hidden lg:flex flex-col p-stack-md gap-stack-sm fixed left-0 top-0 h-full w-[240px] bg-surface-container-low dark:bg-surface-container-low border-r border-outline-variant dark:border-outline-variant z-40">
+<div class="mt-20 px-4 py-6">
+<div class="flex items-center gap-3 mb-8">
+<div class="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">security</span>
+</div>
+<div>
+<p class="font-headline-sm text-headline-sm font-bold text-primary">Admin User</p>
+<p class="font-label-md text-label-md text-on-surface-variant">Backup Manager</p>
+</div>
+</div>
+<nav class="space-y-1">
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-all duration-200 ease-in-out rounded-lg" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-primary dark:text-primary bg-primary/10 rounded-lg transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">database</span>
+<span class="font-label-md text-label-md">Connections</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-all duration-200 ease-in-out rounded-lg" href="#">
+<span class="material-symbols-outlined">backup</span>
+<span class="font-label-md text-label-md">Backups</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-all duration-200 ease-in-out rounded-lg" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="font-label-md text-label-md">Settings</span>
+</a>
+</nav>
+</div>
+<div class="mt-auto px-4 py-4 text-on-surface-variant/40 font-mono text-[10px]">
+            v1.0.2
+        </div>
+</aside>
+<!-- Main Content -->
+<main class="min-h-screen pt-16 pb-20 lg:pb-0 lg:pl-[240px] flex items-center justify-center bg-[#0a0a0a]">
+<div class="container-padding max-w-md w-full flex flex-col items-center text-center">
+<!-- Empty State Illustration/Icon -->
+<div class="relative mb-8 group">
+<!-- Decorative background elements -->
+<div class="absolute inset-0 bg-primary/5 rounded-full blur-3xl scale-150 transition-transform duration-700 group-hover:scale-[1.7]"></div>
+<div class="w-24 h-24 rounded-2xl tonal-border flex items-center justify-center bg-surface-container-low relative z-10">
+<span class="material-symbols-outlined text-[48px] text-[#52525b]" style="font-variation-settings: 'wght' 300;">database</span>
+</div>
+<!-- Floating small accent icons -->
+<div class="absolute -top-4 -right-4 w-10 h-10 rounded-lg tonal-border bg-surface-container flex items-center justify-center animate-bounce duration-[3000ms] z-20">
+<span class="material-symbols-outlined text-primary text-[20px]">add</span>
+</div>
+<div class="absolute -bottom-2 -left-4 w-8 h-8 rounded-lg tonal-border bg-surface-container flex items-center justify-center animate-pulse z-20">
+<span class="material-symbols-outlined text-[#52525b] text-[16px]">link</span>
+</div>
+</div>
+<!-- Text Content -->
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface mb-2">No connections yet</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mb-10 max-w-[280px]">
+                Add your first database connection to start backing up your data.
+            </p>
+<!-- Action Button -->
+<button class="w-full max-w-[240px] py-4 bg-primary text-on-primary-container font-headline-sm rounded-lg active:scale-95 transition-all duration-200 flex items-center justify-center gap-2 shadow-lg shadow-primary/10">
+<span class="material-symbols-outlined text-[20px]">add</span>
+                + Add Connection
+            </button>
+<!-- Secondary Helpful Links (Subtle) -->
+<div class="mt-12 flex flex-col gap-4">
+<a class="text-on-surface-variant hover:text-primary font-label-md text-label-md flex items-center justify-center gap-1 transition-colors" href="#">
+<span class="material-symbols-outlined text-[14px]">auto_stories</span>
+                    View Documentation
+                </a>
+</div>
+</div>
+</main>
+<!-- BottomNavBar (Mobile Only) -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex lg:hidden justify-around items-center px-4 py-2 bg-surface-container dark:bg-surface-container border-t border-outline-variant dark:border-outline-variant shadow-lg">
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant hover:text-primary transition-transform active:scale-90" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-sm text-label-sm-mobile">Dash</span>
+</a>
+<a class="flex flex-col items-center justify-center text-primary dark:text-primary bg-primary/10 rounded-full px-4 py-1 transition-transform active:scale-90" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">database</span>
+<span class="font-label-sm text-label-sm-mobile">Links</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant hover:text-primary transition-transform active:scale-90" href="#">
+<span class="material-symbols-outlined">backup</span>
+<span class="font-label-sm text-label-sm-mobile">Vault</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant hover:text-primary transition-transform active:scale-90" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="font-label-sm text-label-sm-mobile">Sets</span>
+</a>
+</nav>
+<!-- Background Atmospheric Effect -->
+<div class="fixed inset-0 pointer-events-none -z-10 opacity-30 overflow-hidden">
+<div class="absolute -top-[10%] -left-[10%] w-[50%] h-[50%] bg-primary/10 blur-[120px] rounded-full"></div>
+<div class="absolute -bottom-[10%] -right-[10%] w-[40%] h-[40%] bg-primary/5 blur-[100px] rounded-full"></div>
+</div>
+<script>
+        // Simple ripple effect or micro-interaction logic could go here
+        document.querySelectorAll('button').forEach(button => {
+            button.addEventListener('mousedown', function() {
+                this.classList.add('scale-95');
+            });
+            button.addEventListener('mouseup', function() {
+                this.classList.remove('scale-95');
+            });
+            button.addEventListener('mouseleave', function() {
+                this.classList.remove('scale-95');
+            });
+        });
+    </script>
+</body></html>

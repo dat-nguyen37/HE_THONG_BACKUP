@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Database Connections - WebBackupManager</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Geist:wght@400;500;600&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Inter:wght@100..900&display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .db-card {
+            transition: transform 0.1s ease-in-out, background-color 0.2s ease-in-out;
+        }
+        .db-card:active {
+            transform: scale(0.98);
+        }
+        .status-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary": "#ffb786",
+                        "error-container": "#93000a",
+                        "on-tertiary-fixed-variant": "#723600",
+                        "surface-dim": "#131313",
+                        "surface-variant": "#353535",
+                        "background": "#131313",
+                        "secondary-fixed-dim": "#c6c6c7",
+                        "on-primary-fixed": "#001a42",
+                        "on-secondary-fixed-variant": "#454747",
+                        "on-secondary-container": "#b4b5b5",
+                        "surface-container-high": "#2a2a2a",
+                        "surface-bright": "#393939",
+                        "on-primary": "#002e6a",
+                        "on-error": "#690005",
+                        "error": "#ffb4ab",
+                        "on-tertiary-container": "#461f00",
+                        "on-tertiary-fixed": "#311400",
+                        "on-surface": "#e5e2e1",
+                        "tertiary-fixed": "#ffdcc6",
+                        "surface-container-low": "#1c1b1b",
+                        "on-secondary-fixed": "#1a1c1c",
+                        "surface-container": "#201f1f",
+                        "secondary-fixed": "#e2e2e2",
+                        "on-background": "#e5e2e1",
+                        "secondary": "#c6c6c7",
+                        "surface-container-lowest": "#0e0e0e",
+                        "inverse-surface": "#e5e2e1",
+                        "on-error-container": "#ffdad6",
+                        "tertiary-fixed-dim": "#ffb786",
+                        "primary-fixed": "#d8e2ff",
+                        "on-secondary": "#2f3131",
+                        "surface": "#131313",
+                        "primary-fixed-dim": "#adc6ff",
+                        "primary-container": "#4d8eff",
+                        "inverse-on-surface": "#313030",
+                        "inverse-primary": "#005ac2",
+                        "tertiary-container": "#df7412",
+                        "outline": "#8c909f",
+                        "primary": "#adc6ff",
+                        "outline-variant": "#424754",
+                        "on-primary-container": "#00285d",
+                        "surface-tint": "#adc6ff",
+                        "on-primary-fixed-variant": "#004395",
+                        "on-tertiary": "#502400",
+                        "secondary-container": "#454747",
+                        "surface-container-highest": "#353535",
+                        "on-surface-variant": "#c2c6d6"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "stack-sm": "8px",
+                        "unit": "4px",
+                        "stack-md": "16px",
+                        "gutter": "16px",
+                        "container-padding": "24px",
+                        "stack-lg": "24px"
+                    },
+                    "fontFamily": {
+                        "headline-lg": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "label-md": ["Geist"],
+                        "mono": ["jetbrainsMono"],
+                        "body-md": ["Inter"],
+                        "headline-sm": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "label-sm": ["Geist"],
+                        "body-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-lg": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                        "headline-lg-mobile": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                        "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+                        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                        "mono": ["13px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "headline-sm": ["16px", {"lineHeight": "24px", "fontWeight": "600"}],
+                        "headline-md": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "headline-md-mobile": ["18px", {"lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500"}],
+                        "label-sm-mobile": ["10px", {"lineHeight": "12px", "letterSpacing": "0.03em", "fontWeight": "500"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen selection:bg-primary/30">
+<!-- Top AppBar (JSON Component) -->
+<header class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-gutter h-16 bg-background dark:bg-background border-b border-outline-variant dark:border-outline-variant">
+<div class="flex items-center gap-stack-sm">
+<span class="material-symbols-outlined text-primary dark:text-primary active:scale-95 transition-transform duration-100">menu</span>
+<h1 class="font-headline-md text-headline-md-mobile tracking-tighter text-on-background dark:text-on-background">WebBackupManager</h1>
+</div>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-outline-variant">
+<img class="w-full h-full object-cover" data-alt="A professional studio portrait of a system administrator, tech-focused aesthetic with soft cool lighting. Minimalist background in deep grays and blacks. High-fidelity photography style with a focus on a sharp, clean professional look." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB52A0l9685Uld7W0p503Y_AT5RHUVYzs-Iiv0dQAvluUUBQaTNhkM9GYAHWL2Q-Y-dOPQJFhmSHI1j4tsFRdw7yVC4Qkd87UQKMWiM9bmgxZoDqKUxGHbEi9UCZ1CFRnP9iyy9-84LZKZcagkDaVUOYisb0xQz_YIwjJUHCHL7MPFnv0XO3qI_PPRTuIgUws1VfM5F-74u_zhUfCqojczcWxV-CFO6HvhmolkBlRjYQ3UhJS1gzaMhSGYc7d1mil2Z636BgX4esORy"/>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="pt-20 pb-24 px-4 max-w-md mx-auto">
+<!-- Header Section -->
+<div class="flex items-center justify-between mb-stack-md">
+<h2 class="font-headline-sm text-headline-sm text-on-background">Database Connections</h2>
+<button class="bg-primary text-on-primary-container px-4 py-2 rounded-lg font-label-md text-label-md flex items-center gap-1 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[18px]">add</span>
+                Add New
+            </button>
+</div>
+<!-- Search Bar -->
+<div class="relative mb-stack-lg group">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-xl py-3 pl-10 pr-4 text-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all placeholder:text-on-surface-variant/50" placeholder="Search connections..." type="text"/>
+</div>
+<!-- Connections List -->
+<div class="space-y-stack-sm">
+<!-- Connection Card: prod_db (PostgreSQL) -->
+<div class="db-card bg-surface-container-low border border-outline-variant p-4 rounded-xl flex items-center justify-between hover:bg-surface-container-high">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 flex items-center justify-center rounded-lg bg-surface-container-highest border-l-4 border-[#336791]">
+<span class="material-symbols-outlined text-[#336791]" title="PostgreSQL">pets</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">prod_db</h3>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">PostgreSQL</span>
+<span class="text-[4px] text-outline opacity-30">•</span>
+<div class="flex items-center gap-1">
+<div class="w-2 h-2 rounded-full bg-green-500 status-pulse"></div>
+<span class="font-label-sm text-label-sm text-green-500/80">Connected</span>
+</div>
+</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant hover:text-primary cursor-pointer">chevron_right</span>
+</div>
+<!-- Connection Card: staging_db (MySQL) -->
+<div class="db-card bg-surface-container-low border border-outline-variant p-4 rounded-xl flex items-center justify-between hover:bg-surface-container-high">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 flex items-center justify-center rounded-lg bg-surface-container-highest border-l-4 border-[#00758f]">
+<span class="material-symbols-outlined text-[#00758f]" title="MySQL">water_drop</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">staging_db</h3>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">MySQL</span>
+<span class="text-[4px] text-outline opacity-30">•</span>
+<div class="flex items-center gap-1">
+<div class="w-2 h-2 rounded-full bg-green-500"></div>
+<span class="font-label-sm text-label-sm text-green-500/80">Connected</span>
+</div>
+</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant hover:text-primary cursor-pointer">chevron_right</span>
+</div>
+<!-- Connection Card: analytics (MongoDB) -->
+<div class="db-card bg-surface-container-low border border-outline-variant p-4 rounded-xl flex items-center justify-between hover:bg-surface-container-high">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 flex items-center justify-center rounded-lg bg-surface-container-highest border-l-4 border-[#47a248]">
+<span class="material-symbols-outlined text-[#47a248]" title="MongoDB">eco</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">analytics</h3>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">MongoDB</span>
+<span class="text-[4px] text-outline opacity-30">•</span>
+<div class="flex items-center gap-1">
+<div class="w-2 h-2 rounded-full bg-error"></div>
+<span class="font-label-sm text-label-sm text-error/80">Error</span>
+</div>
+</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant hover:text-primary cursor-pointer">chevron_right</span>
+</div>
+<!-- Connection Card: dev_db (PostgreSQL) -->
+<div class="db-card bg-surface-container-low border border-outline-variant p-4 rounded-xl flex items-center justify-between hover:bg-surface-container-high">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 flex items-center justify-center rounded-lg bg-surface-container-highest border-l-4 border-[#336791]">
+<span class="material-symbols-outlined text-[#336791]" title="PostgreSQL">pets</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">dev_db</h3>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">PostgreSQL</span>
+<span class="text-[4px] text-outline opacity-30">•</span>
+<div class="flex items-center gap-1">
+<div class="w-2 h-2 rounded-full bg-green-500"></div>
+<span class="font-label-sm text-label-sm text-green-500/80">Connected</span>
+</div>
+</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant hover:text-primary cursor-pointer">chevron_right</span>
+</div>
+</div>
+<!-- Activity Insight Card (Bento Pattern) -->
+<div class="mt-stack-lg p-stack-md bg-primary-container/10 border border-primary/20 rounded-xl">
+<div class="flex items-center gap-2 mb-2">
+<span class="material-symbols-outlined text-primary text-[20px]">info</span>
+<span class="font-headline-sm text-headline-sm text-primary">System Health</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4">
+                3 of 4 active database nodes are currently synchronized. 'analytics' requires credential validation.
+            </p>
+<div class="grid grid-cols-2 gap-2">
+<div class="bg-surface-container-lowest p-3 rounded-lg border border-outline-variant">
+<span class="block font-label-sm text-label-sm text-on-surface-variant">Uptime</span>
+<span class="block font-headline-sm text-headline-sm text-on-surface">99.9%</span>
+</div>
+<div class="bg-surface-container-lowest p-3 rounded-lg border border-outline-variant">
+<span class="block font-label-sm text-label-sm text-on-surface-variant">Last Sync</span>
+<span class="block font-headline-sm text-headline-sm text-on-surface">2m ago</span>
+</div>
+</div>
+</div>
+</main>
+<!-- BottomNavBar (JSON Component) -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex lg:hidden justify-around items-center px-4 py-2 bg-surface-container dark:bg-surface-container border-t border-outline-variant dark:border-outline-variant shadow-lg">
+<!-- Dash -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-sm text-label-sm-mobile">Dash</span>
+</a>
+<!-- Links (Active) -->
+<a class="flex flex-col items-center justify-center text-primary dark:text-primary bg-primary/10 rounded-full px-4 py-1 active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">database</span>
+<span class="font-label-sm text-label-sm-mobile">Links</span>
+</a>
+<!-- Vault -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined">backup</span>
+<span class="font-label-sm text-label-sm-mobile">Vault</span>
+</a>
+<!-- Sets -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="font-label-sm text-label-sm-mobile">Sets</span>
+</a>
+</nav>
+<script>
+        // Simple search filter interaction
+        const searchInput = document.querySelector('input[type="text"]');
+        const dbCards = document.querySelectorAll('.db-card');
+
+        searchInput.addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            dbCards.forEach(card => {
+                const name = card.querySelector('h3').textContent.toLowerCase();
+                const type = card.querySelector('.font-label-sm').textContent.toLowerCase();
+                if (name.includes(term) || type.includes(term)) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+
+        // Click effects for cards
+        dbCards.forEach(card => {
+            card.addEventListener('click', () => {
+                const dbName = card.querySelector('h3').textContent;
+                console.log(`Navigating to ${dbName} details...`);
+            });
+        });
+    </script>
+</body></html>

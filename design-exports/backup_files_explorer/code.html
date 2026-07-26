@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Backup Files - BackupOps</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        .mono { font-family: 'JetBrains+Mono', monospace; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        /* Custom scrollbar for high-density feel */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #10131a; }
+        ::-webkit-scrollbar-thumb { background: #32353c; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #424754; }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary": "#ffb786",
+                        "outline-variant": "#424754",
+                        "on-primary-fixed": "#001a42",
+                        "on-surface-variant": "#c2c6d6",
+                        "primary-container": "#4d8eff",
+                        "secondary-fixed-dim": "#b4c5ff",
+                        "surface-variant": "#32353c",
+                        "surface-dim": "#10131a",
+                        "error-container": "#93000a",
+                        "on-secondary-fixed": "#00174b",
+                        "inverse-on-surface": "#2e3038",
+                        "error": "#ffb4ab",
+                        "on-surface": "#e1e2ec",
+                        "on-primary": "#002e6a",
+                        "on-background": "#e1e2ec",
+                        "surface-tint": "#adc6ff",
+                        "surface-container-high": "#272a31",
+                        "secondary-container": "#0053db",
+                        "surface-container": "#1d2027",
+                        "on-error": "#690005",
+                        "tertiary-fixed-dim": "#ffb786",
+                        "secondary-fixed": "#dbe1ff",
+                        "on-primary-container": "#00285d",
+                        "tertiary-fixed": "#ffdcc6",
+                        "tertiary-container": "#df7412",
+                        "outline": "#8c909f",
+                        "primary-fixed": "#d8e2ff",
+                        "on-error-container": "#ffdad6",
+                        "surface-container-lowest": "#0b0e15",
+                        "surface": "#10131a",
+                        "primary": "#adc6ff",
+                        "on-secondary-container": "#cdd7ff",
+                        "on-tertiary-container": "#461f00",
+                        "surface-container-low": "#191b23",
+                        "surface-container-highest": "#32353c",
+                        "on-tertiary-fixed": "#311400",
+                        "on-secondary-fixed-variant": "#003ea8",
+                        "on-tertiary": "#502400",
+                        "on-primary-fixed-variant": "#004395",
+                        "primary-fixed-dim": "#adc6ff",
+                        "on-secondary": "#002a78",
+                        "inverse-surface": "#e1e2ec",
+                        "surface-bright": "#363941",
+                        "on-tertiary-fixed-variant": "#723600",
+                        "background": "#10131a",
+                        "inverse-primary": "#005ac2",
+                        "secondary": "#b4c5ff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "gutter": "16px",
+                        "max-width": "1440px",
+                        "base": "4px",
+                        "margin-desktop": "32px",
+                        "margin-mobile": "16px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Inter"],
+                        "label-md": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "body-md": ["Inter"],
+                        "headline-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                        "label-sm": ["11px", {"lineHeight": "14px", "fontWeight": "600"}],
+                        "headline-lg-mobile": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                        "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+                        "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "headline-lg": ["30px", {"lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600"}]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-surface-dim text-on-surface">
+<!-- TopNavBar -->
+<nav class="flex justify-between items-center px-margin-desktop sticky top-0 z-50 bg-surface-dim w-full h-14 border-b border-outline-variant">
+<div class="flex items-center gap-8">
+<span class="font-headline-md text-headline-md text-on-surface font-bold">BackupOps</span>
+<div class="hidden md:flex gap-6">
+<a class="text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-high transition-colors px-2 py-1" href="#">Dashboard</a>
+<a class="text-primary border-b-2 border-primary font-body-md text-body-md px-2 py-1" href="#">Files</a>
+<a class="text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-high transition-colors px-2 py-1" href="#">Backups</a>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-2">
+<button class="p-2 text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer active:opacity-80 rounded-full">
+<span class="material-symbols-outlined" data-icon="terminal">terminal</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer active:opacity-80 rounded-full">
+<span class="material-symbols-outlined" data-icon="help">help</span>
+</button>
+<div class="relative">
+<button class="p-2 text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer active:opacity-80 rounded-full">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full"></span>
+</button>
+</div>
+</div>
+<button class="bg-primary-container text-on-primary-container px-4 py-1.5 rounded-lg font-label-md text-label-md hover:opacity-90 transition-opacity">
+                Deploy
+            </button>
+<div class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center border border-outline-variant">
+<span class="material-symbols-outlined text-[20px]" data-icon="person">person</span>
+</div>
+</div>
+</nav>
+<div class="flex">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col h-[calc(100vh-56px)] w-64 fixed left-0 top-14 bg-surface-container-lowest border-r border-outline-variant py-gutter">
+<div class="px-4 mb-6">
+<div class="flex items-center gap-3 p-3 bg-surface-container rounded-xl border border-outline-variant">
+<div class="w-10 h-10 rounded bg-primary-container/20 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary" data-icon="dns">dns</span>
+</div>
+<div>
+<div class="font-label-md text-label-md font-semibold text-on-surface">Root Node</div>
+<div class="text-[10px] text-on-surface-variant uppercase tracking-wider">Production Cluster</div>
+</div>
+</div>
+</div>
+<nav class="flex-1 space-y-1 px-3 overflow-y-auto">
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+                    Dashboard
+                </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="cloud_sync">cloud_sync</span>
+                    Connections
+                </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="backup">backup</span>
+                    Backups
+                </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="schedule">schedule</span>
+                    Schedules
+                </a>
+<a class="flex items-center gap-3 px-3 py-2.5 bg-secondary-container text-on-secondary-container font-semibold font-label-md text-label-md transition-all duration-150 rounded-lg shadow-sm" href="#">
+<span class="material-symbols-outlined" data-icon="folder_open">folder_open</span>
+                    Files
+                </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="settings_backup_restore">settings_backup_restore</span>
+                    Restore
+                </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="group">group</span>
+                    Users
+                </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+                    Settings
+                </a>
+</nav>
+<div class="mt-auto pt-6 px-3 space-y-1">
+<button class="w-full flex items-center justify-center gap-2 py-2.5 bg-primary text-on-primary font-semibold font-label-md text-label-md rounded-lg mb-4 hover:opacity-90 transition-opacity">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+                    New Backup
+                </button>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="menu_book">menu_book</span>
+                    Documentation
+                </a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="check_circle">check_circle</span>
+                    System Status
+                </a>
+</div>
+</aside>
+<!-- Main Content -->
+<main class="flex-1 md:ml-64 p-margin-desktop min-h-[calc(100vh-56px)] bg-surface-dim">
+<div class="max-w-[1440px] mx-auto">
+<!-- Storage Summary Bar -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-gutter mb-8">
+<div class="col-span-1 md:col-span-2 bg-surface-container-low p-6 rounded-xl border border-outline-variant flex flex-col justify-between relative overflow-hidden group">
+<div class="flex justify-between items-start mb-4 relative z-10">
+<div>
+<h3 class="text-on-surface-variant font-label-md text-label-md uppercase tracking-widest mb-1">Total Storage Used</h3>
+<div class="flex items-baseline gap-2">
+<span class="text-on-surface font-headline-lg text-headline-lg">15.5 GB</span>
+<span class="text-on-surface-variant font-body-md text-body-md">/ 50 GB capacity</span>
+</div>
+</div>
+<div class="bg-surface-container-high px-3 py-1 rounded-full text-primary font-label-sm text-label-sm flex items-center gap-1.5 border border-outline-variant">
+<span class="material-symbols-outlined text-[14px]" data-icon="info">info</span>
+                                31% Optimized
+                            </div>
+</div>
+<div class="w-full bg-surface-container-highest h-2.5 rounded-full overflow-hidden relative z-10">
+<div class="bg-primary h-full rounded-full transition-all duration-700 ease-out" style="width: 31%;"></div>
+</div>
+<div class="mt-4 flex gap-6 relative z-10">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">PostgreSQL: 9.2 GB</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary"></span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Redis: 4.1 GB</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-outline"></span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Others: 2.2 GB</span>
+</div>
+</div>
+<!-- Background atmospheric glow -->
+<div class="absolute -right-12 -top-12 w-48 h-48 bg-primary/5 blur-3xl rounded-full group-hover:bg-primary/10 transition-colors duration-500"></div>
+</div>
+<div class="bg-surface-container-low p-6 rounded-xl border border-outline-variant flex flex-col items-center justify-center text-center">
+<div class="w-12 h-12 rounded-xl bg-secondary-container/20 flex items-center justify-center mb-3">
+<span class="material-symbols-outlined text-secondary" data-icon="inventory_2" style="font-variation-settings: 'FILL' 1;">inventory_2</span>
+</div>
+<h3 class="text-on-surface-variant font-label-md text-label-md uppercase tracking-widest mb-1">Total Files</h3>
+<span class="text-on-surface font-headline-lg text-headline-lg">45</span>
+<p class="text-on-surface-variant font-body-sm text-body-sm mt-1 px-4">Managed across 8 database clusters and 3 regions</p>
+</div>
+</div>
+<!-- Filters and Search -->
+<div class="flex flex-col md:flex-row gap-gutter items-center justify-between mb-6">
+<div class="relative w-full md:w-96 group">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline group-focus-within:text-primary transition-colors" data-icon="search">search</span>
+<input class="w-full bg-surface-container-low border border-outline-variant rounded-lg pl-10 pr-4 py-2.5 text-body-md font-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all" placeholder="Search files, databases, or clusters..." type="text"/>
+</div>
+<div class="flex items-center gap-3 w-full md:w-auto">
+<button class="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="filter_list">filter_list</span>
+                            Filter
+                        </button>
+<button class="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="sort">sort</span>
+                            Newest First
+                        </button>
+<div class="w-px h-8 bg-outline-variant mx-1 hidden md:block"></div>
+<button class="p-2.5 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined" data-icon="download">download</span>
+</button>
+</div>
+</div>
+<!-- Backup Files Table -->
+<div class="bg-surface-card rounded-xl border border-outline-variant overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-high/50 border-b border-outline-variant">
+<th class="px-6 py-4 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Name</th>
+<th class="px-6 py-4 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Database</th>
+<th class="px-6 py-4 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Created</th>
+<th class="px-6 py-4 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-right">Size</th>
+<th class="px-6 py-4"></th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/30">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-highest transition-colors group cursor-pointer">
+<td class="px-6 py-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="insert_drive_file">insert_drive_file</span>
+</div>
+<span class="text-on-surface font-body-md text-body-md group-hover:text-primary transition-colors font-medium">backup_prod_main_2023-10-27_0400.gz</span>
+</div>
+</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-outline text-[18px]" data-icon="database">database</span>
+<span class="text-on-surface-variant font-body-sm text-body-sm">postgres-main-01</span>
+</div>
+</td>
+<td class="px-6 py-4 text-on-surface-variant font-body-sm text-body-sm">Today, 04:00 AM</td>
+<td class="px-6 py-4 text-right">
+<span class="mono text-on-surface font-label-md text-label-md bg-surface-container-low px-2 py-1 rounded">1.2 GB</span>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="p-1.5 rounded text-outline hover:text-on-surface hover:bg-surface-container-high">
+<span class="material-symbols-outlined" data-icon="more_vert">more_vert</span>
+</button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-highest transition-colors group cursor-pointer">
+<td class="px-6 py-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="insert_drive_file">insert_drive_file</span>
+</div>
+<span class="text-on-surface font-body-md text-body-md group-hover:text-primary transition-colors font-medium">redis_cache_node_2_hourly.rdb</span>
+</div>
+</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-outline text-[18px]" data-icon="storage">storage</span>
+<span class="text-on-surface-variant font-body-sm text-body-sm">redis-cluster-v2</span>
+</div>
+</td>
+<td class="px-6 py-4 text-on-surface-variant font-body-sm text-body-sm">Today, 09:12 AM</td>
+<td class="px-6 py-4 text-right">
+<span class="mono text-on-surface font-label-md text-label-md bg-surface-container-low px-2 py-1 rounded">450 MB</span>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="p-1.5 rounded text-outline hover:text-on-surface hover:bg-surface-container-high">
+<span class="material-symbols-outlined" data-icon="more_vert">more_vert</span>
+</button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-highest transition-colors group cursor-pointer">
+<td class="px-6 py-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="insert_drive_file">insert_drive_file</span>
+</div>
+<span class="text-on-surface font-body-md text-body-md group-hover:text-primary transition-colors font-medium">users_auth_shard_A_daily.sql</span>
+</div>
+</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-outline text-[18px]" data-icon="table_chart">table_chart</span>
+<span class="text-on-surface-variant font-body-sm text-body-sm">auth-db-shard-a</span>
+</div>
+</td>
+<td class="px-6 py-4 text-on-surface-variant font-body-sm text-body-sm">Yesterday, 11:45 PM</td>
+<td class="px-6 py-4 text-right">
+<span class="mono text-on-surface font-label-md text-label-md bg-surface-container-low px-2 py-1 rounded">2.8 GB</span>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="p-1.5 rounded text-outline hover:text-on-surface hover:bg-surface-container-high">
+<span class="material-symbols-outlined" data-icon="more_vert">more_vert</span>
+</button>
+</td>
+</tr>
+<!-- Generating dummy rows for demonstration -->
+<script>
+                                    const names = [
+                                        "billing_snapshot_q3_final.zip", "log_aggregator_archive_oct.gz", "config_backup_v14.yaml",
+                                        "user_sessions_dump.rdb", "payment_gateway_audit_trail.sql", "analytics_events_2023_10.parquet"
+                                    ];
+                                    const dbs = ["billing-prod", "syslogs-node-1", "config-manager", "redis-cache-01", "payments-v2", "analytics-warehouse"];
+                                    const sizes = ["890 MB", "12.4 GB", "12 KB", "2.1 GB", "1.5 GB", "154 MB"];
+                                    
+                                    for(let i=0; i<7; i++) {
+                                        document.write(`
+                                        <tr class="hover:bg-surface-container-highest transition-colors group cursor-pointer">
+                                            <td class="px-6 py-4">
+                                                <div class="flex items-center gap-3">
+                                                    <div class="w-8 h-8 rounded bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
+                                                        <span class="material-symbols-outlined text-[18px]" data-icon="insert_drive_file">insert_drive_file</span>
+                                                    </div>
+                                                    <span class="text-on-surface font-body-md text-body-md group-hover:text-primary transition-colors font-medium">${names[i % names.length]}</span>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4">
+                                                <div class="flex items-center gap-2">
+                                                    <span class="material-symbols-outlined text-outline text-[18px]" data-icon="database">database</span>
+                                                    <span class="text-on-surface-variant font-body-sm text-body-sm">${dbs[i % dbs.length]}</span>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 text-on-surface-variant font-body-sm text-body-sm">${i % 2 === 0 ? 'Yesterday' : '2 days ago'}</td>
+                                            <td class="px-6 py-4 text-right">
+                                                <span class="mono text-on-surface font-label-md text-label-md bg-surface-container-low px-2 py-1 rounded">${sizes[i % sizes.length]}</span>
+                                            </td>
+                                            <td class="px-6 py-4 text-right">
+                                                <button class="p-1.5 rounded text-outline hover:text-on-surface hover:bg-surface-container-high">
+                                                    <span class="material-symbols-outlined" data-icon="more_vert">more_vert</span>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        `);
+                                    }
+                                </script>
+</tbody>
+</table>
+</div>
+<!-- Pagination Footer -->
+<div class="px-6 py-4 border-t border-outline-variant bg-surface-container-low flex items-center justify-between">
+<div class="text-on-surface-variant font-body-sm text-body-sm">
+                            Showing <span class="font-semibold text-on-surface">1-20</span> of <span class="font-semibold text-on-surface">45</span> files
+                        </div>
+<div class="flex items-center gap-2">
+<button class="p-2 rounded-lg border border-outline-variant text-outline disabled:opacity-30 disabled:cursor-not-allowed" disabled="">
+<span class="material-symbols-outlined" data-icon="chevron_left">chevron_left</span>
+</button>
+<div class="flex items-center">
+<button class="w-9 h-9 flex items-center justify-center rounded-lg bg-primary text-on-primary font-label-md text-label-md">1</button>
+<button class="w-9 h-9 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high font-label-md text-label-md">2</button>
+<button class="w-9 h-9 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high font-label-md text-label-md">3</button>
+</div>
+<button class="p-2 rounded-lg border border-outline-variant text-outline hover:text-on-surface hover:border-outline">
+<span class="material-symbols-outlined" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+<!-- FAB - Floating Action Button for mobile -->
+<button class="md:hidden fixed bottom-6 right-6 w-14 h-14 bg-primary text-on-primary rounded-full shadow-2xl flex items-center justify-center active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[28px]" data-icon="add" style="font-variation-settings: 'wght' 600;">add</span>
+</button>
+</div>
+</main>
+</div>
+<!-- Background Decoration -->
+<div class="fixed top-0 left-0 w-full h-full pointer-events-none opacity-20 z-[-1] overflow-hidden">
+<div class="absolute top-[10%] right-[5%] w-[400px] h-[400px] bg-primary/20 blur-[120px] rounded-full"></div>
+<div class="absolute bottom-[10%] left-[5%] w-[300px] h-[300px] bg-tertiary/10 blur-[100px] rounded-full"></div>
+</div>
+<script>
+        // Micro-interaction for row clicks
+        document.querySelectorAll('tbody tr').forEach(row => {
+            row.addEventListener('click', (e) => {
+                if (!e.target.closest('button')) {
+                    // Create a subtle click effect
+                    const originalBg = row.style.backgroundColor;
+                    row.style.backgroundColor = 'var(--surface-container-high)';
+                    setTimeout(() => {
+                        row.style.backgroundColor = originalBg;
+                        console.log('File details requested for row');
+                    }, 150);
+                }
+            });
+        });
+
+        // Search highlight simulation
+        const searchInput = document.querySelector('input[type="text"]');
+        searchInput.addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            document.querySelectorAll('tbody tr').forEach(row => {
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(term) ? '' : 'none';
+            });
+        });
+    </script>
+</body></html>

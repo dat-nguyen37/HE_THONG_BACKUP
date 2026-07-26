@@ -1,0 +1,111 @@
+import { DataTypes, Model } from 'sequelize';
+import sequelize from '../config';
+import Connection from './Connection';
+
+/**
+ * BackupSchedule Model
+ * Lưu trữ lịch backup tự động
+ */
+class BackupSchedule extends Model {
+  declare id: string;
+  declare connectionId: string;
+  declare name: string;
+  declare cronExpression: string;
+  declare timezone: string;
+  declare maxBackups: number;
+  declare isActive: boolean;
+  declare lastRunAt: Date | null;
+  declare lastRunStatus: string | null;
+  declare nextRunAt: Date | null;
+  declare consecutiveFailures: number;
+  declare lastErrorMessage: string | null;
+  declare createdBy: string;
+  declare createdAt: Date;
+  declare updatedAt: Date;
+}
+
+BackupSchedule.init(
+  {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+    },
+    connectionId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+    },
+    name: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+    },
+    cronExpression: {
+      type: DataTypes.STRING(100),
+      allowNull: false,
+    },
+    timezone: {
+      type: DataTypes.STRING(100),
+      allowNull: false,
+      defaultValue: 'Asia/Ho_Chi_Minh',
+    },
+    maxBackups: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 7,
+      validate: {
+        min: 1,
+      },
+    },
+    isActive: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: true,
+    },
+    lastRunAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    lastRunStatus: {
+      type: DataTypes.ENUM('completed', 'failed', 'skipped'),
+      allowNull: true,
+    },
+    nextRunAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    consecutiveFailures: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+    },
+    lastErrorMessage: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    createdBy: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      references: {
+        model: 'users',
+        key: 'id',
+      },
+    },
+  },
+  {
+    sequelize,
+    modelName: 'BackupSchedule',
+    tableName: 'backup_schedules',
+    timestamps: true,
+    indexes: [
+      { fields: ['connection_id'] },
+      { fields: ['created_by'] },
+      { fields: ['is_active'] },
+      { fields: ['next_run_at'] },
+    ],
+  }
+);
+
+// Association
+BackupSchedule.belongsTo(Connection, { foreignKey: 'connectionId', as: 'connection' });
+
+export default BackupSchedule;

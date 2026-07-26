@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono&amp;family=Geist:wght@400;500&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&amp;family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            background-color: #0a0a0a;
+            color: #fafafa;
+            -webkit-font-smoothing: antialiased;
+        }
+        .form-input-focus:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+            outline: none;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #0a0a0a;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #2e2e2e;
+            border-radius: 10px;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary": "#ffb786",
+                        "error-container": "#93000a",
+                        "on-tertiary-fixed-variant": "#723600",
+                        "surface-dim": "#131313",
+                        "surface-variant": "#353535",
+                        "background": "#131313",
+                        "secondary-fixed-dim": "#c6c6c7",
+                        "on-primary-fixed": "#001a42",
+                        "on-secondary-fixed-variant": "#454747",
+                        "on-secondary-container": "#b4b5b5",
+                        "surface-container-high": "#2a2a2a",
+                        "surface-bright": "#393939",
+                        "on-primary": "#002e6a",
+                        "on-error": "#690005",
+                        "error": "#ffb4ab",
+                        "on-tertiary-container": "#461f00",
+                        "on-tertiary-fixed": "#311400",
+                        "on-surface": "#e5e2e1",
+                        "tertiary-fixed": "#ffdcc6",
+                        "surface-container-low": "#1c1b1b",
+                        "on-secondary-fixed": "#1a1c1c",
+                        "surface-container": "#201f1f",
+                        "secondary-fixed": "#e2e2e2",
+                        "on-background": "#e5e2e1",
+                        "secondary": "#c6c6c7",
+                        "surface-container-lowest": "#0e0e0e",
+                        "inverse-surface": "#e5e2e1",
+                        "on-error-container": "#ffdad6",
+                        "tertiary-fixed-dim": "#ffb786",
+                        "primary-fixed": "#d8e2ff",
+                        "on-secondary": "#2f3131",
+                        "surface": "#131313",
+                        "primary-fixed-dim": "#adc6ff",
+                        "primary-container": "#4d8eff",
+                        "inverse-on-surface": "#313030",
+                        "inverse-primary": "#005ac2",
+                        "tertiary-container": "#df7412",
+                        "outline": "#8c909f",
+                        "primary": "#adc6ff",
+                        "outline-variant": "#424754",
+                        "on-primary-container": "#00285d",
+                        "surface-tint": "#adc6ff",
+                        "on-primary-fixed-variant": "#004395",
+                        "on-tertiary": "#502400",
+                        "secondary-container": "#454747",
+                        "surface-container-highest": "#353535",
+                        "on-surface-variant": "#c2c6d6"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "stack-sm": "8px",
+                        "unit": "4px",
+                        "stack-md": "16px",
+                        "gutter": "16px",
+                        "container-padding": "24px",
+                        "stack-lg": "24px"
+                    },
+                    "fontFamily": {
+                        "headline-lg": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "label-md": ["Geist"],
+                        "mono": ["jetbrainsMono"],
+                        "body-md": ["Inter"],
+                        "headline-sm": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "label-sm": ["Geist"],
+                        "body-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-lg": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                        "headline-lg-mobile": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                        "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+                        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                        "mono": ["13px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "headline-sm": ["16px", {"lineHeight": "24px", "fontWeight": "600"}],
+                        "headline-md": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "headline-md-mobile": ["18px", {"lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500"}],
+                        "label-sm-mobile": ["10px", {"lineHeight": "12px", "letterSpacing": "0.03em", "fontWeight": "500"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+<!-- TopAppBar -->
+<header class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-gutter h-16 bg-background dark:bg-background border-b border-outline-variant dark:border-outline-variant">
+<div class="flex items-center gap-4">
+<button class="material-symbols-outlined text-primary dark:text-primary active:scale-95 transition-transform duration-100" data-icon="arrow_back">arrow_back</button>
+<h1 class="font-headline-md-mobile text-headline-md-mobile tracking-tighter text-on-background dark:text-on-background">Add Database Connection</h1>
+</div>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-outline-variant">
+<img class="w-full h-full object-cover" data-alt="Professional user avatar in a minimalist dark-themed interface, featuring soft rim lighting and a clean tech-focused background. The overall aesthetic is high-end and developer-centric, consistent with a modern DevOps dashboard." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBQvO_y9hdlxWZ8pefxLo3YqHwc0gY24nOaaviKMAmombQnabkUmGEnIWNgXcnTqA11YKl8Z8HfvaYwiGAkr6lFkKlEwxbfy455W6cnTCRuE2_VabtwdD4lyFoHCZMiBfISJgq-cdFCH6_9pc5u0Oqj1JlL2lFCANrjRuqXLCS-KDC1kjZ1F2Uao8vV3cCMaTP1xUukK1pPdXpUyYoUkIlQXrYZzIew5Y80KbPLRR_zuoLscu5nGibAzkBoApziCYB6LXWJd26ifrRs"/>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-grow pt-20 pb-24 px-gutter overflow-y-auto custom-scrollbar max-w-md mx-auto w-full">
+<div class="flex flex-col gap-stack-lg">
+<!-- Connection Setup Card -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-stack-md flex flex-col gap-stack-md">
+<!-- Connection Name -->
+<div class="flex flex-col gap-unit">
+<label class="font-label-md text-label-md text-on-surface-variant">Connection Name</label>
+<input class="bg-[#0a0a0a] border-[#2e2e2e] text-[#fafafa] rounded-lg p-3 font-body-md form-input-focus transition-all" placeholder="e.g., Production Database" type="text"/>
+</div>
+<!-- Database Type -->
+<div class="flex flex-col gap-unit">
+<label class="font-label-md text-label-md text-on-surface-variant">Database Type</label>
+<div class="relative">
+<select class="w-full bg-[#0a0a0a] border-[#2e2e2e] text-[#fafafa] rounded-lg p-3 font-body-md form-input-focus transition-all appearance-none">
+<option selected="">PostgreSQL</option>
+<option>MySQL</option>
+<option>MongoDB</option>
+<option>Redis</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-on-surface-variant" data-icon="expand_more">expand_more</span>
+</div>
+</div>
+<div class="grid grid-cols-12 gap-stack-sm">
+<!-- Host -->
+<div class="col-span-8 flex flex-col gap-unit">
+<label class="font-label-md text-label-md text-on-surface-variant">Host</label>
+<input class="bg-[#0a0a0a] border-[#2e2e2e] text-[#fafafa] rounded-lg p-3 font-body-md form-input-focus transition-all" placeholder="localhost" type="text"/>
+</div>
+<!-- Port -->
+<div class="col-span-4 flex flex-col gap-unit">
+<label class="font-label-md text-label-md text-on-surface-variant">Port</label>
+<input class="bg-[#0a0a0a] border-[#2e2e2e] text-[#fafafa] rounded-lg p-3 font-body-md form-input-focus transition-all" type="number" value="5432"/>
+</div>
+</div>
+<!-- Username -->
+<div class="flex flex-col gap-unit">
+<label class="font-label-md text-label-md text-on-surface-variant">Username</label>
+<input class="bg-[#0a0a0a] border-[#2e2e2e] text-[#fafafa] rounded-lg p-3 font-body-md form-input-focus transition-all" placeholder="admin" type="text"/>
+</div>
+<!-- Password -->
+<div class="flex flex-col gap-unit">
+<label class="font-label-md text-label-md text-on-surface-variant">Password</label>
+<div class="relative">
+<input class="w-full bg-[#0a0a0a] border-[#2e2e2e] text-[#fafafa] rounded-lg p-3 pr-12 font-body-md form-input-focus transition-all" id="db_password" placeholder="••••••••" type="password"/>
+<button class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors" data-icon="visibility" onclick="const p = document.getElementById('db_password'); p.type = p.type === 'password' ? 'text' : 'password';" type="button">visibility</button>
+</div>
+</div>
+<!-- Database Name -->
+<div class="flex flex-col gap-unit">
+<label class="font-label-md text-label-md text-on-surface-variant">Database Name</label>
+<input class="bg-[#0a0a0a] border-[#2e2e2e] text-[#fafafa] rounded-lg p-3 font-body-md form-input-focus transition-all" placeholder="main_db" type="text"/>
+</div>
+</div>
+<!-- Action: Test Connection -->
+<button class="w-full py-3 px-4 bg-[#181818] border border-[#2e2e2e] text-[#fafafa] rounded-lg font-headline-sm flex items-center justify-center gap-2 hover:bg-[#222222] active:scale-95 transition-all">
+<span class="material-symbols-outlined" data-icon="power">power</span>
+                Test Connection
+            </button>
+<!-- Decorative Graphic -->
+<div class="relative h-24 rounded-xl overflow-hidden border border-outline-variant bg-surface-container-low group">
+
+<div class="absolute inset-0 flex items-center justify-center px-6">
+<div class="text-center">
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest">Secure Tunneling Active</p>
+<p class="font-body-sm text-body-sm text-outline">End-to-end encryption enabled for all links</p>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Footer Action Bar -->
+<footer class="fixed bottom-0 left-0 w-full bg-surface-container border-t border-outline-variant px-container-padding py-stack-md flex items-center justify-between gap-stack-md z-50">
+<button class="flex-1 py-3 font-headline-sm text-on-surface-variant hover:text-on-background transition-colors active:scale-95">Cancel</button>
+<button class="flex-[2] py-3 bg-[#3b82f6] text-[#fafafa] rounded-lg font-headline-sm shadow-lg shadow-blue-500/10 hover:brightness-110 active:scale-95 transition-all">
+            Save Connection
+        </button>
+</footer>
+<!-- BottomNavBar (Suppressed as per task being transactional/task-focused) -->
+<script>
+        // Simple interactivity for the 'Test Connection' button
+        document.querySelectorAll('button').forEach(btn => {
+            if(btn.textContent.includes('Test')) {
+                btn.addEventListener('click', () => {
+                    const originalText = btn.innerHTML;
+                    btn.innerHTML = '<span class="material-symbols-outlined animate-spin" data-icon="sync">sync</span> Testing...';
+                    btn.disabled = true;
+                    setTimeout(() => {
+                        btn.innerHTML = '<span class="material-symbols-outlined text-green-500" data-icon="check_circle">check_circle</span> Connection Success';
+                        setTimeout(() => {
+                            btn.innerHTML = originalText;
+                            btn.disabled = false;
+                        }, 2000);
+                    }, 1500);
+                });
+            }
+        });
+    </script>
+</body></html>

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Backup Success Summary - BackupVault</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        @keyframes pulse-subtle {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.85; transform: scale(1.02); }
+        }
+        .success-glow {
+            box-shadow: 0 0 40px -10px rgba(173, 198, 255, 0.1);
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-tertiary": "#502400",
+                        "surface-container": "#1d2027",
+                        "on-primary": "#002e6a",
+                        "on-secondary-container": "#cdd7ff",
+                        "secondary-fixed": "#dbe1ff",
+                        "inverse-primary": "#005ac2",
+                        "error": "#ffb4ab",
+                        "surface-bright": "#363941",
+                        "secondary-container": "#0053db",
+                        "on-secondary": "#002a78",
+                        "surface-tint": "#adc6ff",
+                        "on-surface-variant": "#c2c6d6",
+                        "on-error": "#690005",
+                        "primary-container": "#4d8eff",
+                        "primary-fixed-dim": "#adc6ff",
+                        "tertiary": "#ffb786",
+                        "surface-container-highest": "#32353c",
+                        "on-tertiary-container": "#461f00",
+                        "on-error-container": "#ffdad6",
+                        "error-container": "#93000a",
+                        "on-surface": "#e1e2ec",
+                        "on-background": "#e1e2ec",
+                        "on-primary-container": "#00285d",
+                        "outline-variant": "#424754",
+                        "on-primary-fixed-variant": "#004395",
+                        "surface-container-high": "#272a31",
+                        "tertiary-fixed": "#ffdcc6",
+                        "tertiary-container": "#df7412",
+                        "primary-fixed": "#d8e2ff",
+                        "secondary-fixed-dim": "#b4c5ff",
+                        "secondary": "#b4c5ff",
+                        "primary": "#adc6ff",
+                        "on-tertiary-fixed": "#311400",
+                        "on-secondary-fixed-variant": "#003ea8",
+                        "tertiary-fixed-dim": "#ffb786",
+                        "surface-container-lowest": "#0b0e15",
+                        "on-primary-fixed": "#001a42",
+                        "inverse-surface": "#e1e2ec",
+                        "on-tertiary-fixed-variant": "#723600",
+                        "surface-container-low": "#191b23",
+                        "surface": "#10131a",
+                        "on-secondary-fixed": "#00174b",
+                        "inverse-on-surface": "#2e3038",
+                        "outline": "#8c909f",
+                        "background": "#10131a",
+                        "surface-dim": "#10131a",
+                        "surface-variant": "#32353c"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "margin-desktop": "32px",
+                        "gutter": "16px",
+                        "max-width": "1440px",
+                        "margin-mobile": "16px",
+                        "base": "4px"
+                    },
+                    "fontFamily": {
+                        "body-sm": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "label-md": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+                        "headline-lg": ["30px", {"lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                        "headline-md": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                        "label-sm": ["11px", {"lineHeight": "14px", "fontWeight": "600"}],
+                        "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-background text-on-background font-body-md antialiased overflow-x-hidden">
+<!-- TopNavBar (Shared Component) -->
+<header class="flex justify-between items-center h-14 px-margin-desktop sticky top-0 z-50 bg-background border-b border-outline-variant">
+<div class="flex items-center gap-4">
+<span class="font-headline-md text-headline-md font-bold text-on-surface">BackupVault</span>
+</div>
+<div class="flex items-center gap-6">
+<div class="hidden md:flex items-center gap-6">
+<span class="font-body-md text-body-md text-on-surface-variant cursor-pointer hover:bg-surface-container-high transition-colors px-2 py-1">Monitoring</span>
+<span class="font-body-md text-body-md text-primary font-bold cursor-pointer hover:bg-surface-container-high transition-colors px-2 py-1">History</span>
+<span class="font-body-md text-body-md text-on-surface-variant cursor-pointer hover:bg-surface-container-high transition-colors px-2 py-1">Infrastructure</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-on-surface" data-icon="notifications">notifications</span>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-on-surface" data-icon="help">help</span>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-outline-variant cursor-pointer active:opacity-80">
+<img class="w-full h-full object-cover" data-alt="A professional headshot of a system administrator, clean lighting, tech-focused environment, dark background, corporate aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA_xRCiuCADVJQRsHHT95OjYEkdskyaBI0NTIG3EhL8Pzb-1kqj3BG0earBmYBrOw3IIWwaaBBITMOB1xRcW-OHnUmQt8ZQ1QeOZBOUt2m6S7t3-OfdZLNZWl1bxeMP9EqczMpbTgE413k_QHATme4ialFMWw4-ybxI0KAoDrLgfTf6cABIEBAHz12hT6ujl41KlEn5QwTt3Wk4ln5eIObu6CD8U3Dfi3s3frNE4Tvy2RkgsbCeaYqCuQ4n4CYyg2w7R8LbOPuReV2S"/>
+</div>
+</div>
+</div>
+</header>
+<div class="flex min-h-[calc(100vh-3.5rem)]">
+<!-- SideNavBar (Shared Component) -->
+<aside class="hidden md:flex flex-col h-full py-4 gap-2 bg-surface-container-low border-r border-outline-variant w-64 shrink-0">
+<div class="px-4 mb-6">
+<div class="flex items-center gap-3 p-2 bg-surface-container rounded-lg">
+<span class="material-symbols-outlined text-primary" data-icon="hub">hub</span>
+<div>
+<p class="font-label-md text-label-md text-on-surface font-bold">Global Infrastructure</p>
+<p class="text-[10px] text-on-surface-variant uppercase tracking-wider">System Operator</p>
+</div>
+</div>
+</div>
+<nav class="flex-1 space-y-1">
+<div class="px-4 py-2 flex items-center gap-3 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface cursor-pointer transition-all duration-200">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</div>
+<div class="px-4 py-2 flex items-center gap-3 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface cursor-pointer transition-all duration-200">
+<span class="material-symbols-outlined" data-icon="hub">hub</span>
+<span class="font-label-md text-label-md">Connections</span>
+</div>
+<div class="px-4 py-2 flex items-center gap-3 text-primary bg-primary-container/10 border-r-2 border-primary cursor-pointer transition-all duration-200">
+<span class="material-symbols-outlined" data-icon="cloud_download">cloud_download</span>
+<span class="font-label-md text-label-md">Backups</span>
+</div>
+<div class="px-4 py-2 flex items-center gap-3 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface cursor-pointer transition-all duration-200">
+<span class="material-symbols-outlined" data-icon="calendar_today">calendar_today</span>
+<span class="font-label-md text-label-md">Schedules</span>
+</div>
+<div class="px-4 py-2 flex items-center gap-3 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface cursor-pointer transition-all duration-200">
+<span class="material-symbols-outlined" data-icon="folder">folder</span>
+<span class="font-label-md text-label-md">Files</span>
+</div>
+<div class="px-4 py-2 flex items-center gap-3 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface cursor-pointer transition-all duration-200">
+<span class="material-symbols-outlined" data-icon="settings_backup_restore">settings_backup_restore</span>
+<span class="font-label-md text-label-md">Restore</span>
+</div>
+</nav>
+<div class="mt-auto px-4 py-4 border-t border-outline-variant">
+<div class="flex items-center gap-3 text-on-surface-variant hover:text-error transition-colors cursor-pointer">
+<span class="material-symbols-outlined" data-icon="logout">logout</span>
+<span class="font-label-md text-label-md">Logout</span>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 relative overflow-hidden flex flex-col items-center justify-center p-6 md:p-12">
+<!-- Background Decoration -->
+<div class="absolute inset-0 z-0 pointer-events-none overflow-hidden opacity-20">
+
+</div>
+<!-- Transactional Context: Centered Summary Card -->
+<div class="w-full max-w-3xl z-10">
+<!-- Progress/Status Header -->
+<div class="text-center mb-8">
+<div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-primary/20 success-glow mb-4">
+<span class="material-symbols-outlined text-primary text-5xl font-bold" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-primary mb-2">Backup Successful</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">The production database has been securely archived and transmitted.</p>
+</div>
+<!-- Main Bento Grid Card -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden shadow-2xl">
+<!-- Section: Core Details -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-px bg-outline-variant">
+<!-- Left Block: Identification -->
+<div class="bg-surface-container-low p-6 space-y-4">
+<h3 class="text-[10px] text-on-surface-variant uppercase tracking-[0.1em] font-bold">Session Identity</h3>
+<div class="space-y-3">
+<div class="flex justify-between items-center group">
+<span class="text-on-surface-variant text-body-sm">Database</span>
+<span class="text-on-surface font-semibold text-body-md bg-surface-container px-2 py-0.5 rounded">prod_db</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant text-body-sm">Type</span>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-lg" data-icon="database">database</span>
+<span class="text-on-surface text-body-md">PostgreSQL</span>
+</div>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant text-body-sm">Environment</span>
+<span class="text-on-surface text-body-md">Production</span>
+</div>
+</div>
+</div>
+<!-- Right Block: Temporal -->
+<div class="bg-surface-container-low p-6 space-y-4 border-l border-outline-variant/30">
+<h3 class="text-[10px] text-on-surface-variant uppercase tracking-[0.1em] font-bold">Execution metrics</h3>
+<div class="space-y-3">
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant text-body-sm">Started</span>
+<span class="text-on-surface text-body-md font-mono">2024-01-15 14:30:00</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant text-body-sm">Completed</span>
+<span class="text-on-surface text-body-md font-mono">2024-01-15 14:35:23</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant text-body-sm">Duration</span>
+<span class="text-primary font-bold text-body-md">5m 23s</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Section: File Payload Stats -->
+<div class="bg-surface-container p-6 border-t border-outline-variant">
+<div class="flex items-center gap-2 mb-6">
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="description">description</span>
+<h3 class="font-headline-md text-on-surface">File Metadata</h3>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<!-- Compression Info -->
+<div class="md:col-span-2 space-y-4">
+<div class="bg-background/50 border border-outline-variant/50 p-4 rounded-lg">
+<div class="text-[10px] text-on-surface-variant uppercase mb-1">Target Filename</div>
+<div class="text-on-surface font-mono text-body-md break-all">prod_db_2024-01-15_14-30.dump.gz</div>
+</div>
+<div class="bg-background/50 border border-outline-variant/50 p-4 rounded-lg">
+<div class="text-[10px] text-on-surface-variant uppercase mb-2">Cloud Destination</div>
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-secondary" data-icon="cloud">cloud</span>
+<span class="text-on-surface-variant font-mono text-body-sm truncate">s3://backups/postgresql/prod_db/</span>
+</div>
+</div>
+</div>
+<!-- Visualization of Compression -->
+<div class="bg-background/50 border border-outline-variant/50 p-4 rounded-lg flex flex-col justify-center items-center">
+<div class="relative w-24 h-24 mb-4">
+<svg class="w-full h-full transform -rotate-90">
+<circle class="text-outline-variant" cx="48" cy="48" fill="transparent" r="40" stroke="currentColor" stroke-width="8"></circle>
+<circle class="text-primary" cx="48" cy="48" fill="transparent" r="40" stroke="currentColor" stroke-dasharray="251.2" stroke-dashoffset="70.3" stroke-width="8"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center">
+<span class="text-primary font-bold text-lg">72%</span>
+</div>
+</div>
+<div class="text-center">
+<p class="text-on-surface font-bold text-body-md">Reduced</p>
+<p class="text-on-surface-variant text-[11px]">2.4 GB → 680 MB</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Action Footer -->
+<div class="bg-surface-container-high p-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-outline-variant">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" data-icon="verified_user">verified_user</span>
+<span class="text-on-surface-variant text-label-md">Checksum Verified (SHA-256)</span>
+</div>
+<div class="flex items-center gap-3 w-full sm:w-auto">
+<button class="flex-1 sm:flex-none h-10 px-6 bg-primary text-on-primary font-bold rounded-lg hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-2">
+<span class="material-symbols-outlined" data-icon="download">download</span>
+                                Download Backup
+                            </button>
+<button class="flex-1 sm:flex-none h-10 px-6 border border-outline-variant text-on-surface-variant font-bold rounded-lg hover:bg-surface-container-highest active:scale-95 transition-all flex items-center justify-center gap-2">
+<span class="material-symbols-outlined" data-icon="folder_open">folder_open</span>
+                                View in Manager
+                            </button>
+</div>
+</div>
+</div>
+<!-- Footer Context -->
+<div class="mt-8 flex justify-center items-center gap-6 text-on-surface-variant text-[12px]">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="history">history</span>
+<span>Auto-purges in 30 days</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="security">security</span>
+<span>AES-256 Encrypted</span>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Micro-interaction Script -->
+<script>
+        document.querySelectorAll('button').forEach(button => {
+            button.addEventListener('click', function() {
+                const icon = this.querySelector('.material-symbols-outlined');
+                if (icon) {
+                    icon.style.transform = 'translateY(2px)';
+                    setTimeout(() => icon.style.transform = 'translateY(0)', 150);
+                }
+            });
+        });
+    </script>
+</body></html>

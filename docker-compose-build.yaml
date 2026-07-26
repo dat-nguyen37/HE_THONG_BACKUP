@@ -1,0 +1,23 @@
+###### Build Docker Images and push to DockerHub Repository ######
+### Rerferences:
+# 1. Compose build specs: https://docs.docker.com/compose/compose-file/build/
+# Run the commands:
+# a. Build: $ docker compose -f docker-compose-build.yaml build --parallel
+# b. Push:  $ docker compose -f docker-compose-build.yaml push
+##### 
+services:
+  backup-reverse-proxy-service:
+    build:
+      context: ./reverse_proxy
+    image: ${REGISTRY}/backup-reverse-proxy-img:${VERSION}
+
+  backup-backend-service:
+    build:
+      context: ./backend
+    image: ${REGISTRY}/backup-backend-img:${VERSION}
+
+  backup-frontend-service:
+    build:
+      context: ./frontend
+    image: ${REGISTRY}/backup-frontend-img:${VERSION}
+  

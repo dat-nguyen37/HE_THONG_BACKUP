@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Alerts &amp; Notifications | BackupVault</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "inverse-primary": "#005ac2",
+                    "background": "#10131a",
+                    "surface-bright": "#363941",
+                    "on-tertiary-fixed-variant": "#723600",
+                    "primary-fixed-dim": "#adc6ff",
+                    "on-secondary": "#002a78",
+                    "inverse-surface": "#e1e2ec",
+                    "secondary": "#b4c5ff",
+                    "on-tertiary-container": "#461f00",
+                    "primary": "#adc6ff",
+                    "on-secondary-container": "#cdd7ff",
+                    "on-tertiary": "#502400",
+                    "on-primary-fixed-variant": "#004395",
+                    "on-tertiary-fixed": "#311400",
+                    "on-secondary-fixed-variant": "#003ea8",
+                    "surface-container-low": "#191b23",
+                    "surface-container-highest": "#32353c",
+                    "tertiary-container": "#df7412",
+                    "outline": "#8c909f",
+                    "tertiary-fixed": "#ffdcc6",
+                    "tertiary-fixed-dim": "#ffb786",
+                    "secondary-fixed": "#dbe1ff",
+                    "on-primary-container": "#00285d",
+                    "surface-container-lowest": "#0b0e15",
+                    "surface": "#10131a",
+                    "on-error-container": "#ffdad6",
+                    "primary-fixed": "#d8e2ff",
+                    "secondary-container": "#0053db",
+                    "on-error": "#690005",
+                    "surface-container": "#1d2027",
+                    "surface-tint": "#adc6ff",
+                    "surface-container-high": "#272a31",
+                    "on-background": "#e1e2ec",
+                    "on-surface": "#e1e2ec",
+                    "on-primary": "#002e6a",
+                    "surface-variant": "#32353c",
+                    "secondary-fixed-dim": "#b4c5ff",
+                    "primary-container": "#4d8eff",
+                    "error": "#ffb4ab",
+                    "on-secondary-fixed": "#00174b",
+                    "inverse-on-surface": "#2e3038",
+                    "surface-dim": "#10131a",
+                    "error-container": "#93000a",
+                    "on-surface-variant": "#c2c6d6",
+                    "outline-variant": "#424754",
+                    "on-primary-fixed": "#001a42",
+                    "tertiary": "#ffb786"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "spacing": {
+                    "margin-mobile": "16px",
+                    "margin-desktop": "32px",
+                    "base": "4px",
+                    "max-width": "1440px",
+                    "gutter": "16px"
+            },
+            "fontFamily": {
+                    "headline-md": ["Inter"],
+                    "label-md": ["Inter"],
+                    "label-sm": ["Inter"],
+                    "headline-lg-mobile": ["Inter"],
+                    "body-sm": ["Inter"],
+                    "body-md": ["Inter"],
+                    "headline-lg": ["Inter"]
+            },
+            "fontSize": {
+                    "headline-md": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                    "label-sm": ["11px", {"lineHeight": "14px", "fontWeight": "600"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                    "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+                    "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "headline-lg": ["30px", {"lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #191b23;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #424754;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex overflow-hidden">
+<!-- SideNavBar Anchor -->
+<aside class="hidden md:flex flex-col h-screen w-64 bg-surface-container-low border-r border-outline-variant py-4 gap-2 transition-all duration-200 ease-in-out">
+<div class="px-6 mb-8">
+<h1 class="font-headline-md text-headline-md text-on-surface">BackupVault</h1>
+<p class="font-label-md text-label-md text-on-surface-variant opacity-70">Global Infrastructure</p>
+</div>
+<nav class="flex-1 space-y-1">
+<div class="flex items-center px-6 py-3 gap-3 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface cursor-pointer transition-all">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</div>
+<div class="flex items-center px-6 py-3 gap-3 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface cursor-pointer transition-all">
+<span class="material-symbols-outlined">hub</span>
+<span class="font-label-md text-label-md">Connections</span>
+</div>
+<div class="flex items-center px-6 py-3 gap-3 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface cursor-pointer transition-all">
+<span class="material-symbols-outlined">cloud_download</span>
+<span class="font-label-md text-label-md">Backups</span>
+</div>
+<div class="flex items-center px-6 py-3 gap-3 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface cursor-pointer transition-all">
+<span class="material-symbols-outlined">calendar_today</span>
+<span class="font-label-md text-label-md">Schedules</span>
+</div>
+<div class="flex items-center px-6 py-3 gap-3 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface cursor-pointer transition-all">
+<span class="material-symbols-outlined">folder</span>
+<span class="font-label-md text-label-md">Files</span>
+</div>
+<div class="flex items-center px-6 py-3 gap-3 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface cursor-pointer transition-all">
+<span class="material-symbols-outlined">settings_backup_restore</span>
+<span class="font-label-md text-label-md">Restore</span>
+</div>
+<div class="flex items-center px-6 py-3 gap-3 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface cursor-pointer transition-all">
+<span class="material-symbols-outlined">group</span>
+<span class="font-label-md text-label-md">Users</span>
+</div>
+<!-- Active State Navigation -->
+<div class="flex items-center px-6 py-3 gap-3 text-primary bg-primary-container/10 border-r-2 border-primary cursor-pointer transition-all">
+<span class="material-symbols-outlined">notifications</span>
+<span class="font-label-md text-label-md font-bold">Settings</span>
+</div>
+</nav>
+<div class="mt-auto px-6 pt-4 border-t border-outline-variant/30">
+<div class="flex items-center gap-3 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface cursor-pointer py-3">
+<span class="material-symbols-outlined">logout</span>
+<span class="font-label-md text-label-md">Logout</span>
+</div>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="flex-1 flex flex-col min-w-0 relative h-screen">
+<!-- TopAppBar Anchor -->
+<header class="flex justify-between items-center h-14 px-margin-desktop sticky top-0 z-50 bg-background border-b border-outline-variant">
+<div class="flex items-center gap-4">
+<h2 class="font-headline-md text-headline-md font-bold text-on-surface">Alerts &amp; Notifications</h2>
+<div class="hidden md:flex bg-surface-container-high rounded px-3 py-1 items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-body-sm w-48 placeholder:text-on-surface-variant/50" placeholder="Search logs..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex gap-4">
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors">notifications</span>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors">help</span>
+</div>
+<div class="h-8 w-8 rounded bg-surface-container-highest border border-outline-variant flex items-center justify-center overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A portrait of a senior system administrator in a dark techwear uniform, captured in cinematic high-contrast lighting. The background features a blurred server room with cool blue and deep charcoal tones. The aesthetic is professional, sharp, and authoritative, matching the dark theme of BackupVault." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDOuhw0s9cnzYJKzBJl5zUHv16BsEyvccmT701NypCtR743ctKKGEqRLhC_YqFdBn55i5eVEjk_0LMX5-i4jOpJdUt0sDlbdkG5G4WFYJW8tav6NjJbhtOPdhDZKjXvjaBFnkdfVkpLj6-r4o8d8W8pp6Rk4L8OHy1XhZq96vn20WgaRcZ-aesCPtrtIg726ukJi6wFbh0KKRnGS4bhs8wZx_rrDG2B_ZPz41o5V35nd-B0wmYjtnVEKvy-lUdCVjFj4ZPX-BRbKwE6"/>
+</div>
+</div>
+</header>
+<!-- Content Area -->
+<div class="flex-1 overflow-y-auto custom-scrollbar p-margin-desktop space-y-6">
+<!-- Global Actions -->
+<div class="flex justify-between items-end mb-8">
+<div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface">System Health Feed</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Real-time status updates and critical action items across your global infrastructure.</p>
+</div>
+<button class="bg-surface-container-high text-on-surface border border-outline-variant px-4 py-2 flex items-center gap-2 hover:bg-surface-container-highest active:opacity-80 transition-all font-label-md text-label-md">
+<span class="material-symbols-outlined text-[18px]">done_all</span>
+                    Mark All Read
+                </button>
+</div>
+<!-- Bento Grid Layout for Notifications -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- CRITICAL ERROR ALERT (High Prominence) -->
+<div class="lg:col-span-8 flex flex-col gap-base bg-error-container/20 border border-error/30 p-6 rounded-lg relative overflow-hidden group">
+<div class="absolute top-0 right-0 p-4 opacity-40 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined cursor-pointer hover:text-error">close</span>
+</div>
+<div class="flex items-start gap-4">
+<div class="bg-error text-on-error w-10 h-10 flex items-center justify-center rounded-lg shadow-[0_0_15px_rgba(255,180,171,0.3)]">
+<span class="material-symbols-outlined">error</span>
+</div>
+<div class="flex-1">
+<div class="flex items-center gap-2 mb-1">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-error">Critical Failure</span>
+<span class="w-1 h-1 rounded-full bg-error/40"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">2 mins ago</span>
+</div>
+<h4 class="font-headline-md text-headline-md text-error mb-2">Backup failed for prod_db</h4>
+<p class="font-body-md text-body-md text-on-error-container mb-6 max-w-2xl">
+                                System encountered a <span class="font-bold underline decoration-error/50">Connection timeout</span> while attempting to sync the production database cluster. Snapshot integrity remains unverified.
+                            </p>
+<div class="flex gap-3">
+<button class="bg-error text-on-error font-label-md text-label-md px-5 py-2.5 rounded hover:bg-error/90 transition-colors flex items-center gap-2 shadow-lg shadow-error/10">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+                                    Retry
+                                </button>
+<button class="border border-error/50 text-error font-label-md text-label-md px-5 py-2.5 rounded hover:bg-error/10 transition-colors">
+                                    View Error Log
+                                </button>
+</div>
+</div>
+</div>
+</div>
+<!-- STATS CARD (Supporting Visual) -->
+<div class="lg:col-span-4 bg-surface-container border border-outline-variant p-6 rounded-lg flex flex-col justify-between">
+<div>
+<h5 class="font-label-md text-label-md text-on-surface-variant uppercase tracking-widest mb-4">Uptime Overview</h5>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-headline-lg text-on-surface">99.82%</span>
+<span class="text-error font-label-sm text-label-sm flex items-center">-0.04%</span>
+</div>
+</div>
+<div class="h-24 w-full mt-4 flex items-end gap-1">
+<!-- Simulated bar chart -->
+<div class="bg-primary/20 w-full h-[70%] rounded-t-sm"></div>
+<div class="bg-primary/20 w-full h-[85%] rounded-t-sm"></div>
+<div class="bg-primary/20 w-full h-[60%] rounded-t-sm"></div>
+<div class="bg-primary/20 w-full h-[90%] rounded-t-sm"></div>
+<div class="bg-error/50 w-full h-[30%] rounded-t-sm"></div>
+<div class="bg-primary/20 w-full h-[75%] rounded-t-sm"></div>
+</div>
+</div>
+<!-- WARNING ALERT -->
+<div class="lg:col-span-6 flex flex-col gap-base bg-tertiary-container/10 border border-tertiary/30 p-6 rounded-lg relative group">
+<div class="absolute top-0 right-0 p-4 opacity-40 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined cursor-pointer hover:text-tertiary">close</span>
+</div>
+<div class="flex items-start gap-4">
+<div class="bg-tertiary text-on-tertiary w-10 h-10 flex items-center justify-center rounded-lg">
+<span class="material-symbols-outlined">warning</span>
+</div>
+<div class="flex-1">
+<div class="flex items-center gap-2 mb-1">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-tertiary">Compliance Warning</span>
+<span class="w-1 h-1 rounded-full bg-tertiary/40"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">4 hours ago</span>
+</div>
+<h4 class="font-headline-md text-headline-md text-tertiary mb-2">Staging database has not been backed up in 7 days</h4>
+<p class="font-body-md text-body-md text-on-surface-variant mb-6">
+                                Auto-backup tasks for the staging environment were suspended due to manual overrides. This violates the current RPO policy.
+                            </p>
+<div class="flex gap-3">
+<button class="bg-tertiary text-on-tertiary font-label-md text-label-md px-5 py-2.5 rounded hover:opacity-90 transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">play_arrow</span>
+                                    Backup Now
+                                </button>
+<button class="text-tertiary font-label-md text-label-md px-2 py-2.5 hover:underline transition-all">
+                                    Dismiss
+                                </button>
+</div>
+</div>
+</div>
+</div>
+<!-- INFO ALERT -->
+<div class="lg:col-span-6 flex flex-col gap-base bg-primary-container/10 border border-primary/30 p-6 rounded-lg relative group">
+<div class="absolute top-0 right-0 p-4 opacity-40 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined cursor-pointer hover:text-primary">close</span>
+</div>
+<div class="flex items-start gap-4">
+<div class="bg-primary text-on-primary w-10 h-10 flex items-center justify-center rounded-lg shadow-lg shadow-primary/10">
+<span class="material-symbols-outlined">info</span>
+</div>
+<div class="flex-1">
+<div class="flex items-center gap-2 mb-1">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-primary">System Notice</span>
+<span class="w-1 h-1 rounded-full bg-primary/40"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Yesterday</span>
+</div>
+<h4 class="font-headline-md text-headline-md text-primary mb-2">Storage usage at 78%</h4>
+<p class="font-body-md text-body-md text-on-surface-variant mb-4">
+                                Global vault capacity is reaching the warning threshold. Consider archiving old backups or expanding your storage volume to prevent upcoming job failures.
+                            </p>
+<!-- Capacity Bar -->
+<div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden mb-6">
+<div class="bg-primary h-full transition-all duration-1000 ease-out" style="width: 78%"></div>
+</div>
+<div class="flex gap-3">
+<button class="bg-primary text-on-primary font-label-md text-label-md px-5 py-2.5 rounded hover:bg-primary/90 transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">database</span>
+                                    View Storage
+                                </button>
+<button class="text-primary font-label-md text-label-md px-2 py-2.5 hover:underline transition-all">
+                                    Ignore
+                                </button>
+</div>
+</div>
+</div>
+</div>
+<!-- History Log (Asymmetric Column) -->
+<div class="lg:col-span-12 bg-surface-container-low border border-outline-variant rounded-lg overflow-hidden">
+<div class="px-6 py-4 border-b border-outline-variant flex justify-between items-center bg-surface-container">
+<h6 class="font-label-md text-label-md text-on-surface font-bold uppercase tracking-widest">Notification History</h6>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Last 24 Hours</span>
+</div>
+<table class="w-full text-left font-body-sm text-body-sm">
+<thead>
+<tr class="border-b border-outline-variant/30 text-on-surface-variant">
+<th class="px-6 py-3 font-medium">Status</th>
+<th class="px-6 py-3 font-medium">Event</th>
+<th class="px-6 py-3 font-medium">Node</th>
+<th class="px-6 py-3 font-medium">Timestamp</th>
+<th class="px-6 py-3 font-medium text-right">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/10">
+<tr class="hover:bg-surface-container-high/50 transition-colors group">
+<td class="px-6 py-4">
+<span class="flex items-center gap-2 text-green-400">
+<span class="w-1.5 h-1.5 rounded-full bg-green-400"></span>
+                                        Success
+                                    </span>
+</td>
+<td class="px-6 py-4 text-on-surface">Weekly integrity check completed</td>
+<td class="px-6 py-4 font-mono opacity-60">vault-us-east-1</td>
+<td class="px-6 py-4 text-on-surface-variant">Oct 24, 14:20</td>
+<td class="px-6 py-4 text-right">
+<button class="text-on-surface-variant hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-[18px]">visibility</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-high/50 transition-colors group">
+<td class="px-6 py-4">
+<span class="flex items-center gap-2 text-on-surface-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-on-surface-variant"></span>
+                                        Logged
+                                    </span>
+</td>
+<td class="px-6 py-4 text-on-surface">API key rotation successful</td>
+<td class="px-6 py-4 font-mono opacity-60">auth-svc-global</td>
+<td class="px-6 py-4 text-on-surface-variant">Oct 24, 11:05</td>
+<td class="px-6 py-4 text-right">
+<button class="text-on-surface-variant hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-[18px]">visibility</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-high/50 transition-colors group">
+<td class="px-6 py-4">
+<span class="flex items-center gap-2 text-tertiary">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                                        Retried
+                                    </span>
+</td>
+<td class="px-6 py-4 text-on-surface">Staging sync retry #1 failed</td>
+<td class="px-6 py-4 font-mono opacity-60">db-stg-04</td>
+<td class="px-6 py-4 text-on-surface-variant">Oct 24, 09:12</td>
+<td class="px-6 py-4 text-right">
+<button class="text-on-surface-variant hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-[18px]">visibility</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- Atmospheric Background Effect -->
+<div class="fixed inset-0 pointer-events-none z-[-1] opacity-20">
+
+</div>
+</main>
+<script>
+        // Micro-interaction for dismissal
+        document.querySelectorAll('.material-symbols-outlined[data-icon="close"]').forEach(btn => {
+            btn.parentElement.parentElement.addEventListener('click', function(e) {
+                if (e.target.innerText === 'close') {
+                    this.style.opacity = '0';
+                    this.style.transform = 'translateY(-10px)';
+                    setTimeout(() => this.remove(), 300);
+                }
+            });
+        });
+
+        // "Mark All Read" interaction
+        const markAllBtn = document.querySelector('button:contains("Mark All Read")');
+        if (markAllBtn) {
+            markAllBtn.addEventListener('click', () => {
+                const notifications = document.querySelectorAll('.rounded-lg');
+                notifications.forEach((n, i) => {
+                    setTimeout(() => {
+                        n.classList.add('grayscale', 'opacity-50');
+                    }, i * 100);
+                });
+            });
+        }
+
+        // Custom selector polyfill for :contains
+        window.addEventListener('load', () => {
+            const buttons = document.querySelectorAll('button');
+            buttons.forEach(btn => {
+                if (btn.innerText.includes('Mark All Read')) {
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.group').forEach(alert => {
+                            alert.style.transition = 'all 0.5s ease';
+                            alert.style.opacity = '0.5';
+                            alert.style.filter = 'grayscale(1)';
+                        });
+                    });
+                }
+            });
+        });
+    </script>
+</body></html>

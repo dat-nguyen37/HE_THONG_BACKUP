@@ -1,0 +1,308 @@
+# DECISIONS.md - Auth Module
+
+> Ghi lại các quyết định quan trọng trong quá trình phát triển Auth Module.
+> Format: Bối cảnh → Quyết định → Lý do → File liên quan
+
+---
+
+## [Cấu trúc thư mục: Frontend/Backend riêng biệt]
+
+- **Bối cảnh:** Cần tổ chức code theo mô hình client-server rõ ràng
+- **Quyết định:** Tạo 2 thư mục `frontend/` và `backend/` riêng biệt
+- **Lý do:**
+  - Tách biệt code React (frontend) và Express.js (backend)
+  - Dễ quản lý dependencies riêng
+  - Deploy linh hoạt (có thể tách server riêng)
+- **File liên quan:** Root directory
+
+---
+
+## [Framework selections]
+
+- **Bối cảnh:** Lựa chọn framework cho dự án
+- **Quyết định:**
+  - Backend: Express.js + TypeScript
+  - Frontend: React + TypeScript + Tailwind CSS
+- **Lý do:**
+  - Express.js: Lightweight, phổ biến, dễ maintain
+  - React + Tailwind: Fast development, responsive UI
+  - TypeScript: Type safety cho cả 2 bên
+- **File liên quan:** `backend/`, `frontend/`
+
+---
+
+## [JWT Token Strategy]
+
+- **Bối cảnh:** Cần implement JWT authentication an toàn
+- **Quyết định:**
+  - Access Token: 15 phút, chứa userId/username/role
+  - Refresh Token: 7 ngày (30 ngày nếu remember me)
+  - Token versioning để revoke token
+- **Lý do:**
+  - Access token ngắn giảm thiểu rủi ro nếu bị đánh cắp
+  - Refresh token dài giúp user không cần đăng nhập lại thường xuyên
+  - Token versioning cho phép revoke tất cả token của user
+- **File liên quan:** `backend/src/services/token.service.ts`, `backend/src/services/auth.service.ts`
+
+---
+
+## [Password Hashing Strategy]
+
+- **Bối cảnh:** Lưu trữ password an toàn
+- **Quyết định:** Dùng bcrypt với 10 salt rounds
+- **Lý do:**
+  - bcrypt là industry standard cho password hashing
+  - 10 salt rounds đủ an toàn mà không quá chậm
+  - bcryptjs (pure JS) dễ cài đặt, không cần native dependencies
+- **File liên quan:** `backend/src/services/password.service.ts`
+
+---
+
+## [Account Lockout Policy]
+
+- **Bối cảnh:** Prevent brute force attacks
+- **Quyết định:** Khóa tài khoản 15 phút sau 5 lần đăng nhập sai liên tiếp
+- **Lý do:**
+  - 5 lần là hợp lý (user có thể nhập sai vài lần)
+  - 15 phút đủ dài để ngăn attack nhưng không quá khó chịu
+  - Tự động unlock sau khi hết thời gian khóa
+- **File liên quan:** `backend/src/services/auth.service.ts`
+
+---
+
+## [Database Schema Design]
+
+- **Bối cảnh:** Cần lưu trữ thông tin auth
+- **Quyết định:** Tạo 3 bảng chính:
+  - `users`: Thông tin người dùng
+  - `refresh_tokens`: Lưu refresh tokens (cho phép revoke)
+  - `login_history`: Audit log lịch sử đăng nhập
+- **Lý do:**
+  - Bảng riêng cho refresh tokens giúp revoke linh hoạt
+  - Login history cần cho audit và detect brute force
+  - UUID primary key an toàn hơn integer
+- **File liên quan:** `backend/database/migrations/001_create_auth_tables.sql`
+
+---
+
+## [Token Storage Strategy]
+
+- **Bối cảnh:** Lưu trữ JWT tokens ở client
+- **Quyết định:**
+  - Access Token: Memory (React state/context)
+  - Refresh Token: HttpOnly cookie (production) hoặc localStorage (dev)
+- **Lý do:**
+  - Memory an toàn nhất (không bị XSS)
+  - HttpOnly cookie ngăn theft qua JavaScript
+  - localStorage dễ dùng cho development
+- **File liên quan:** Frontend implementation
+
+---
+
+## [ORM: Sequelize instead of Raw SQL]
+
+- **Bối cảnh:** Cần kết nối database và thực hiện CRUD operations
+- **Quyết định:** Sử dụng Sequelize ORM thay vì raw SQL queries
+- **Lý do:**
+  - **Auto-create database:** Sequelize tự động tạo database nếu chưa có
+  - **Auto-sync models:** Tự động tạo/cập nhật bảng khi thay đổi model
+  - **Type safety:** TypeScript interfaces cho database records
+  - **Associations:** Dễ quản lý relationships giữa các bảng
+  - **Hooks:** Tự động hash password trước khi lưu (beforeCreate/beforeUpdate)
+  - **Query builder:** Dễ viết query phức tạp mà không cần SQL string
+  - **Migration support:** Hỗ trợ migrations nếu cần
+- **Cài đặt:**
+  ```bash
+  npm install sequelize pg pg-hstore
+  ```
+- **File liên quan:**
+  - `backend/src/database/config.ts` - Database connection
+  - `backend/src/database/models/` - Sequelize models
+  - `backend/src/database/models/User.ts` - User model
+  - `backend/src/database/models/RefreshToken.ts` - RefreshToken model
+  - `backend/src/database/models/LoginHistory.ts` - LoginHistory model
+
+---
+
+## [Auto-Create Database Strategy]
+
+- **Bối cảnh:** Developers không cần setup database thủ công
+- **Quyết định:** Sequelize tự động tạo database và tables khi start server
+- **Lý do:**
+  - **Developer experience:** Không cần chạy SQL scripts thủ công
+  - **One command:** Chỉ cần `npm run dev` là server chạy
+  - **Auto-migration:** Tự động sync models với database
+  - **Seed data:** Tự động tạo admin user lần đầu chạy
+- **Cách hoạt động:**
+  1. Server kết nối PostgreSQL
+  2. Kiểm tra database có tồn tại không
+  3. Nếu chưa có → tạo database mới
+  4. Sync tất cả models (tạo bảng)
+  5. Seed admin user nếu chưa có
+- **File liên quan:**
+  - `backend/src/database/config.ts` - initializeDatabase()
+  - `backend/src/index.ts` - startServer()
+
+---
+
+## [MinIO thay vì AWS S3]
+
+- **Bối cảnh:** Cần lưu trữ file backup trên object storage
+- **Quyết định:** Dùng MinIO (self-hosted, S3-compatible) thay vì AWS S3
+- **Lý do:**
+  - MinIO tương thích S3 API → dùng chung AWS SDK v3
+  - Self-hosted → kiểm soát data, không phụ thuộc cloud
+  - Docker compose dễ setup và manage
+  - Free, không có chi phí storage
+- **File liên quan:**
+  - `backend/src/config/minio.ts` - MinIO/S3 client config
+  - `docker-compose.yml` - MinIO container
+
+---
+
+## [Backup Flow: Dump → MinIO → Delete Temp]
+
+- **Bối cảnh:** Cần lưu file backup lên MinIO thay vì local disk
+- **Quyết định:** Dump database → lưu temp file → upload MinIO → xóa temp file
+- **Lý do:**
+  - Không tốn dung lượng ổ đĩa server
+  - File được distribute trên MinIO cluster
+  - Temp file tự động cleanup sau upload
+  - Nếu upload fail, temp file vẫn giữ lại để retry
+- **File liên quan:**
+  - `backend/src/services/backup.service.ts` - executeBackup()
+
+---
+
+## [Restore: 2-step Confirmation + Safety Snapshot]
+
+- **Bối cảnh:** Restore có thể overwrite dữ liệu production
+- **Quyết định:** Yêu cầu 2-step confirmation + tạo safety snapshot trước khi restore
+- **Lý do:**
+  - 2-step confirmation: User phải gõ đúng tên database để confirm
+  - Safety snapshot: Backup target database trước khi restore
+  - Nếu restore fail, có thể rollback từ safety snapshot
+  - Detailed logging tại mỗi stage để audit
+- **File liên quan:**
+  - `backend/src/services/restore.service.ts` - processRestore()
+  - `frontend/src/pages/RestorePage.tsx` - Create modal
+
+---
+
+## [Database Types: PostgreSQL, MySQL, MongoDB, MSSQL]
+
+- **Bối cảnh:** Cần hỗ trợ nhiều loại database
+- **Quyết định:** Hỗ trợ 4 loại: PostgreSQL, MySQL, MongoDB, MSSQL (bỏ Redis)
+- **Lý do:**
+  - PostgreSQL: Database chính cho dự án
+  - MySQL: Phổ biến, nhiều hệ thống sử dụng
+  - MongoDB: NoSQL phổ biến
+  - MSSQL: Enterprise environment
+  - Redis: Không cần backup (in-memory cache)
+- **File liên quan:**
+  - `backend/src/types/connection.types.ts` - DatabaseType
+  - `backend/src/services/database-tester.service.ts` - Test connections
+
+---
+
+## [API Response Unwrapping]
+
+- **Bối cảnh:** Backend trả về `{ success, data }` nhưng frontend cần unwrapped data
+- **Quyết định:** API services tự unwrap `res.data` trước khi return
+- **Lý do:**
+  - Pages không cần `.data`到处
+  - Code sạch hơn, dễ đọc hơn
+  - Consistent pattern across all API services
+- **File liên quan:**
+  - `frontend/src/services/connectionsApi.ts`
+  - `frontend/src/services/backupsApi.ts`
+  - `frontend/src/services/filesApi.ts`
+
+---
+
+## [Dashboard: Empty State vs Overview State]
+
+- **Bối cảnh:** Dashboard cần hiển thị khác nhau khi có/không có data
+- **Quyết định:** 2 states riêng biệt: Empty (Getting Started) và Overview (with data)
+- **Lý do:**
+  - Empty state: Hướng dẫn user 3 bước bắt đầu (Add Connection → Create Backup → Setup Schedules)
+  - Overview state: 4 stat cards, storage chart, recent activity
+  - Kiểm tra `totalConnections > 0` để quyết định hiển thị state nào
+- **File liên quan:**
+  - `frontend/src/pages/DashboardPage.tsx`
+
+---
+
+## [Dashboard Stats: Real-time từ DB]
+
+- **Bối cảnh:** Dashboard cần hiển thị thống kê realtime
+- **Quyết định:** Query trực tiếp từ database, không cache (đơn giản)
+- **Lý do:**
+  - Hiện tại data ít → query nhanh
+  - Sau có thể thêm Redis cache nếu cần
+  - Polling 30s từ frontend để cập nhật
+- **File liên quan:**
+  - `backend/src/services/dashboard.service.ts`
+
+---
+
+## [File Tree: Connection → Files hierarchy]
+
+- **Bối cảnh:** Hiển thị file backup dễ quản lý
+- **Quyết định:** Tree view: Connection (type + name + databaseName) → Files
+- **Lý do:**
+  - Phù hợp cấu trúc MinIO: `{type}/{databaseName}/{filename}`
+  - Dễ thấy每个database có bao nhiêu files
+  - Có thể expand/collapse từng connection
+  - Hiển thị retention days trên mỗi connection
+- **File liên quan:**
+  - `backend/src/services/file.service.ts` - getTree()
+  - `frontend/src/pages/FilesPage.tsx`
+
+---
+
+## [Retention Policy per Connection]
+
+- **Bối cảnh:** Cần tự động xóa file backup cũ
+- **Quyết định:** Thêm field `retentionDays` vào Connection model, API POST /files/retention
+- **Lý do:**
+  - Mỗi database có nhu cầu khác nhau (prod: 30 ngày, dev: 7 ngày)
+  - Auto-delete khi chạy retention job
+  - User có thể cấu hình retention trên từng connection
+  - Default 30 ngày
+- **File liên quan:**
+  - `backend/src/database/models/Connection.ts` - retentionDays
+  - `backend/src/services/file.service.ts` - applyRetention()
+
+---
+
+## [Delete files from MinIO]
+
+- **Bối cảnh:** Cần xóa file backup không chỉ trên DB mà còn trên MinIO
+- **Quyết định:** DELETE /api/files/:id xóa cả DB record và MinIO object
+- **Lý do:**
+  - Giải phóng dung lượng MinIO
+  - Consistent: không có file orphan trên MinIO
+  - Hỗ trợ xóa hàng loạt theo connection
+- **File liên quan:**
+  - `backend/src/services/file.service.ts` - delete(), deleteByConnection()
+
+---
+
+## [Retention Config: Per-connection + File types]
+
+- **Bối cảnh:** Cần cấu hình thời gian sống file backup riêng cho từng database
+- **Quyết định:** Tạo RetentionConfig model với connectionId, retentionDays, fileTypes
+- **Lý do:**
+  - Mỗi database có nhu cầu khác nhau (prod: 90 ngày, dev: 7 ngày)
+  - Có thể lọc theo file type (.sql, .dump, .gz, etc.)
+  - Active/inactive toggle để bật/tắt mà không xóa config
+  - Hiển thị trên Files page với tab riêng
+  - Last run info: thời gian chạy cuối + số file đã xóa
+- **File liên quan:**
+  - `backend/src/database/models/RetentionConfig.ts`
+  - `backend/src/services/retention.service.ts`
+  - `frontend/src/pages/FilesPage.tsx` - Retention tab
+
+---
+

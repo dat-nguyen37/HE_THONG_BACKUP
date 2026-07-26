@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>WebBackupManager - Sign In</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "primary-fixed": "#d8e2ff",
+                    "surface-container-low": "#191b23",
+                    "surface": "#10131a",
+                    "primary-fixed-dim": "#adc6ff",
+                    "tertiary-fixed": "#ffdcc6",
+                    "on-secondary-fixed": "#00174b",
+                    "on-secondary": "#002a78",
+                    "on-primary-fixed-variant": "#004395",
+                    "inverse-primary": "#005ac2",
+                    "tertiary-container": "#df7412",
+                    "surface-container-highest": "#32353c",
+                    "error-container": "#93000a",
+                    "primary": "#adc6ff",
+                    "on-surface-variant": "#c2c6d6",
+                    "error": "#ffb4ab",
+                    "on-primary": "#002e6a",
+                    "on-tertiary-fixed-variant": "#723600",
+                    "surface-bright": "#363941",
+                    "outline-variant": "#424754",
+                    "surface-variant": "#32353c",
+                    "on-secondary-fixed-variant": "#003ea8",
+                    "surface-container": "#1d2027",
+                    "on-secondary-container": "#cdd7ff",
+                    "on-surface": "#e1e2ec",
+                    "secondary-container": "#0053db",
+                    "on-primary-fixed": "#001a42",
+                    "secondary": "#b4c5ff",
+                    "outline": "#8c909f",
+                    "secondary-fixed-dim": "#b4c5ff",
+                    "on-primary-container": "#00285d",
+                    "inverse-on-surface": "#2e3038",
+                    "on-error": "#690005",
+                    "surface-container-high": "#272a31",
+                    "surface-tint": "#adc6ff",
+                    "primary-container": "#4d8eff",
+                    "tertiary": "#ffb786",
+                    "tertiary-fixed-dim": "#ffb786",
+                    "on-tertiary-fixed": "#311400",
+                    "inverse-surface": "#e1e2ec",
+                    "on-error-container": "#ffdad6",
+                    "on-background": "#e1e2ec",
+                    "on-tertiary": "#502400",
+                    "background": "#10131a",
+                    "surface-container-lowest": "#0b0e15",
+                    "surface-dim": "#10131a",
+                    "on-tertiary-container": "#461f00",
+                    "secondary-fixed": "#dbe1ff"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "spacing": {
+                    "base": "4px",
+                    "max-width": "1440px",
+                    "gutter": "16px",
+                    "margin-mobile": "16px",
+                    "margin-desktop": "32px"
+            },
+            "fontFamily": {
+                    "headline-md": ["Inter"],
+                    "headline-lg-mobile": ["Inter"],
+                    "body-sm": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "label-md": ["Inter"],
+                    "label-sm": ["Inter"],
+                    "body-md": ["Inter"]
+            },
+            "fontSize": {
+                    "headline-md": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                    "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+                    "headline-lg": ["30px", {"lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                    "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                    "label-sm": ["11px", {"lineHeight": "14px", "fontWeight": "600"}],
+                    "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0a0a0a;
+            color: #e1e2ec;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .spinner {
+            animation: rotate 2s linear infinite;
+            width: 20px;
+            height: 20px;
+        }
+        .spinner .path {
+            stroke: currentColor;
+            stroke-linecap: round;
+            animation: dash 1.5s ease-in-out infinite;
+        }
+        @keyframes rotate {
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes dash {
+            0% { stroke-dasharray: 1, 150; stroke-dashoffset: 0; }
+            50% { stroke-dasharray: 90, 150; stroke-dashoffset: -35; }
+            100% { stroke-dasharray: 90, 150; stroke-dashoffset: -124; }
+        }
+        .glass-panel {
+            background: rgba(24, 24, 24, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(66, 71, 84, 0.5);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background min-h-screen flex flex-col">
+<!-- TopAppBar -->
+<header class="w-full top-0 left-0 border-b border-outline-variant bg-surface z-50">
+<div class="flex items-center h-16 px-margin-desktop max-w-max-width mx-auto">
+<div class="flex items-center gap-2 font-headline-md text-headline-md font-bold text-primary">
+<span class="material-symbols-outlined" data-icon="shield_with_heart">shield_with_heart</span>
+<span>WebBackupManager</span>
+</div>
+</div>
+</header>
+<!-- Main Content Area -->
+<main class="flex-grow flex items-center justify-center relative overflow-hidden px-margin-mobile md:px-margin-desktop">
+<!-- Background Animation -->
+
+<div class="relative z-10 w-full max-w-[440px]">
+<div class="glass-panel p-8 md:p-10 rounded-xl shadow-2xl">
+<!-- Header -->
+<div class="mb-8 text-center">
+<h1 class="font-headline-lg text-headline-lg text-on-surface mb-2">Access Portal</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">System authentication required for node access.</p>
+</div>
+<!-- Login Form (Loading State) -->
+<form class="space-y-6" onsubmit="return false;">
+<div class="space-y-1.5">
+<label class="font-label-md text-label-md text-on-surface-variant ml-1">ADMINISTRATOR ID</label>
+<div class="relative">
+<span class="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-outline text-[20px]" data-icon="person">person</span>
+<input class="w-full h-10 pl-10 pr-4 bg-surface-container-high border border-outline-variant text-on-surface rounded-lg font-body-md opacity-80 cursor-not-allowed" disabled="" type="text" value="admin@backup-vault-01.sys"/>
+</div>
+</div>
+<div class="space-y-1.5">
+<label class="font-label-md text-label-md text-on-surface-variant ml-1">SECURE TOKEN</label>
+<div class="relative">
+<span class="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-outline text-[20px]" data-icon="lock">lock</span>
+<input class="w-full h-10 pl-10 pr-4 bg-surface-container-high border border-outline-variant text-on-surface rounded-lg font-body-md opacity-80 cursor-not-allowed" disabled="" type="password" value="••••••••••••"/>
+</div>
+</div>
+<div class="flex items-center justify-between py-2">
+<div class="flex items-center gap-2">
+<div class="w-4 h-4 rounded-sm border border-primary bg-primary-container/20 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[14px]" style="font-variation-settings: 'FILL' 1;">check</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Remember node ID</span>
+</div>
+<a class="font-label-sm text-label-sm text-primary hover:underline transition-all" href="#">Emergency Override?</a>
+</div>
+<!-- Loading Button -->
+<button class="w-full h-10 bg-secondary-container text-on-secondary-container font-label-md text-label-md rounded-lg flex items-center justify-center gap-3 transition-all opacity-70 cursor-wait" disabled="">
+<svg class="spinner" viewbox="0 0 50 50">
+<circle class="path" cx="25" cy="25" fill="none" r="20" stroke-width="5"></circle>
+</svg>
+<span>Signing in...</span>
+</button>
+<div class="pt-4 border-t border-outline-variant flex flex-col items-center gap-4">
+<p class="font-label-sm text-label-sm text-on-surface-variant">SSO Integrated Auth</p>
+<div class="flex gap-4">
+<button class="w-10 h-10 rounded-lg border border-outline-variant flex items-center justify-center bg-surface-container-low opacity-50" disabled="">
+<span class="material-symbols-outlined text-[20px]" data-icon="api">api</span>
+</button>
+<button class="w-10 h-10 rounded-lg border border-outline-variant flex items-center justify-center bg-surface-container-low opacity-50" disabled="">
+<span class="material-symbols-outlined text-[20px]" data-icon="hub">hub</span>
+</button>
+<button class="w-10 h-10 rounded-lg border border-outline-variant flex items-center justify-center bg-surface-container-low opacity-50" disabled="">
+<span class="material-symbols-outlined text-[20px]" data-icon="terminal">terminal</span>
+</button>
+</div>
+</div>
+</form>
+</div>
+</div>
+</main>
+<!-- Footer -->
+<footer class="w-full bottom-0 border-t border-outline-variant bg-surface mt-auto">
+<div class="flex flex-col md:flex-row justify-between items-center py-8 px-margin-desktop max-w-max-width mx-auto gap-4">
+<div class="font-label-md text-label-md font-semibold text-on-surface">
+                WebBackupManager
+            </div>
+<div class="flex flex-wrap justify-center gap-6">
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" href="#">Privacy Policy</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" href="#">Terms of Service</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" href="#">Security Documentation</a>
+</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">
+                © 2024 WebBackupManager. All rights reserved.
+            </div>
+</div>
+</footer>
+<!-- Micro-interaction Script -->
+<script>
+        // Subtle parallax effect on the container based on mouse movement
+        document.addEventListener('mousemove', (e) => {
+            const moveX = (e.clientX - window.innerWidth / 2) / 100;
+            const moveY = (e.clientY - window.innerHeight / 2) / 100;
+            const glassPanel = document.querySelector('.glass-panel');
+            if (glassPanel) {
+                glassPanel.style.transform = `translate(${moveX}px, ${moveY}px)`;
+            }
+        });
+    </script>
+</body></html>

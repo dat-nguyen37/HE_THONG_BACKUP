@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>BackupVault | System Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #10131a;
+            color: #e1e2ec;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #191b23;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #424754;
+            border-radius: 10px;
+        }
+        .glass-card {
+            background: rgba(24, 24, 24, 0.8);
+            backdrop-filter: blur(8px);
+            border: 1px solid #424754;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "inverse-primary": "#005ac2",
+                        "background": "#10131a",
+                        "surface-bright": "#363941",
+                        "on-tertiary-fixed-variant": "#723600",
+                        "primary-fixed-dim": "#adc6ff",
+                        "on-secondary": "#002a78",
+                        "inverse-surface": "#e1e2ec",
+                        "secondary": "#b4c5ff",
+                        "on-tertiary-container": "#461f00",
+                        "primary": "#adc6ff",
+                        "on-secondary-container": "#cdd7ff",
+                        "on-tertiary": "#502400",
+                        "on-primary-fixed-variant": "#004395",
+                        "on-tertiary-fixed": "#311400",
+                        "on-secondary-fixed-variant": "#003ea8",
+                        "surface-container-low": "#191b23",
+                        "surface-container-highest": "#32353c",
+                        "tertiary-container": "#df7412",
+                        "outline": "#8c909f",
+                        "tertiary-fixed": "#ffdcc6",
+                        "tertiary-fixed-dim": "#ffb786",
+                        "secondary-fixed": "#dbe1ff",
+                        "on-primary-container": "#00285d",
+                        "surface-container-lowest": "#0b0e15",
+                        "surface": "#10131a",
+                        "on-error-container": "#ffdad6",
+                        "primary-fixed": "#d8e2ff",
+                        "secondary-container": "#0053db",
+                        "on-error": "#690005",
+                        "surface-container": "#1d2027",
+                        "surface-tint": "#adc6ff",
+                        "surface-container-high": "#272a31",
+                        "on-background": "#e1e2ec",
+                        "on-surface": "#e1e2ec",
+                        "on-primary": "#002e6a",
+                        "surface-variant": "#32353c",
+                        "secondary-fixed-dim": "#b4c5ff",
+                        "primary-container": "#4d8eff",
+                        "error": "#ffb4ab",
+                        "on-secondary-fixed": "#00174b",
+                        "inverse-on-surface": "#2e3038",
+                        "surface-dim": "#10131a",
+                        "error-container": "#93000a",
+                        "on-surface-variant": "#c2c6d6",
+                        "outline-variant": "#424754",
+                        "on-primary-fixed": "#001a42",
+                        "tertiary": "#ffb786"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "margin-mobile": "16px",
+                        "margin-desktop": "32px",
+                        "base": "4px",
+                        "max-width": "1440px",
+                        "gutter": "16px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Inter"],
+                        "label-md": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "body-md": ["Inter"],
+                        "headline-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                        "label-sm": ["11px", {"lineHeight": "14px", "fontWeight": "600"}],
+                        "headline-lg-mobile": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                        "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+                        "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "headline-lg": ["30px", {"lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600"}]
+                    }
+                },
+            },
+        }
+    </script>
+</head>
+<body class="bg-background text-on-surface min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center h-14 px-margin-desktop sticky top-0 z-50 bg-background border-b border-outline-variant">
+<div class="flex items-center gap-6">
+<span class="font-headline-md text-headline-md font-bold text-on-surface">BackupVault</span>
+<nav class="hidden md:flex gap-4">
+<a class="text-primary font-bold font-body-md text-body-md hover:bg-surface-container-high transition-colors cursor-pointer active:opacity-80 px-2 py-1 rounded" href="#">Dashboard</a>
+<a class="text-on-surface-variant font-body-md text-body-md hover:bg-surface-container-high transition-colors cursor-pointer active:opacity-80 px-2 py-1 rounded" href="#">Infrastructure</a>
+</nav>
+</div>
+<div class="flex items-center gap-4 flex-1 justify-end">
+<div class="relative w-full max-w-xs">
+<span class="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">search</span>
+<input class="w-full bg-surface-container-low border border-outline-variant rounded-lg pl-8 pr-4 py-1 text-sm focus:outline-none focus:border-primary" placeholder="Search systems..." type="text"/>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary" data-icon="notifications">notifications</span>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary" data-icon="help">help</span>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-outline-variant">
+<img class="w-full h-full object-cover" data-alt="A professional close-up portrait of a system administrator in a dark, tech-focused environment. The lighting is low and cinematic with blue and amber highlights, emphasizing a mood of serious technical expertise and absolute control. The individual has a neutral, focused expression suitable for a high-performance infrastructure management tool." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCBWqH7pqmMt-Q0OLZLu7lIV53Q9fTCv790_7Vlt5xOjthKZpjq5q7aG6dYcSKPcSfq7T7pgs0isk9eAAFGgP9c4wYJlXFZi4CLKb201q7fu9rDRVzZmnJ6YJxzNHuZX6jJRAXxcX77pY23JHnllS4owqY-8bbD9osViufitFwM4ZwkdJsgleyBpEOuYaw2rRWENRe26pAL5ZT8CDCnQaTww-5kHLfAXIhUVD81kU_RxkStGsC_O3KBbKScFfMbXvapVKcPODBmAmIs"/>
+</div>
+</div>
+</div>
+</header>
+<div class="flex flex-1 overflow-hidden">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col h-full py-4 gap-2 bg-surface-container-low border-r border-outline-variant w-64">
+<div class="px-4 mb-6">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 bg-primary-container/20 rounded flex items-center justify-center">
+<span class="material-symbols-outlined text-primary" data-icon="hub">hub</span>
+</div>
+<div>
+<div class="font-label-md text-label-md text-on-surface font-bold">Backup Management</div>
+<div class="text-[10px] text-on-surface-variant uppercase tracking-wider">Global Infrastructure</div>
+</div>
+</div>
+</div>
+<nav class="flex-1 px-2 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 text-primary bg-primary-container/10 border-r-2 border-primary font-label-md text-label-md transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="hub">hub</span>
+<span>Connections</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="cloud_download">cloud_download</span>
+<span>Backups</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="calendar_today">calendar_today</span>
+<span>Schedules</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="folder">folder</span>
+<span>Files</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="settings_backup_restore">settings_backup_restore</span>
+<span>Restore</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="group">group</span>
+<span>Users</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+<div class="px-2 pt-4 border-t border-outline-variant">
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-error-container/20 hover:text-error font-label-md text-label-md transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="logout">logout</span>
+<span>Logout</span>
+</a>
+</div>
+</aside>
+<!-- Main Content -->
+<main class="flex-1 overflow-y-auto custom-scrollbar bg-background p-6">
+<div class="max-w-max-width mx-auto">
+<!-- Stat Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+<div class="bg-surface-container border border-outline-variant p-4 rounded-lg flex flex-col justify-between">
+<div class="flex justify-between items-start">
+<span class="text-on-surface-variant font-label-md text-label-md">Databases</span>
+<span class="material-symbols-outlined text-primary" data-icon="database">database</span>
+</div>
+<div class="mt-4">
+<h2 class="font-headline-lg text-headline-lg">5</h2>
+<p class="text-xs text-on-surface-variant mt-1 flex items-center gap-1">
+<span class="text-primary">+1</span> from last month
+                            </p>
+</div>
+</div>
+<div class="bg-surface-container border border-outline-variant p-4 rounded-lg flex flex-col justify-between">
+<div class="flex justify-between items-start">
+<span class="text-on-surface-variant font-label-md text-label-md">Backups</span>
+<span class="material-symbols-outlined text-primary" data-icon="backup">backup</span>
+</div>
+<div class="mt-4">
+<h2 class="font-headline-lg text-headline-lg">124</h2>
+<p class="text-xs text-on-surface-variant mt-1">Total points across 5 nodes</p>
+</div>
+</div>
+<div class="bg-surface-container border border-outline-variant p-4 rounded-lg flex flex-col justify-between">
+<div class="flex justify-between items-start">
+<span class="text-on-surface-variant font-label-md text-label-md">Storage</span>
+<span class="material-symbols-outlined text-primary" data-icon="storage">storage</span>
+</div>
+<div class="mt-4">
+<h2 class="font-headline-lg text-headline-lg">15.5GB</h2>
+<div class="w-full bg-outline-variant h-1 mt-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full w-[65%]"></div>
+</div>
+</div>
+</div>
+<div class="bg-surface-container border border-outline-variant p-4 rounded-lg flex flex-col justify-between">
+<div class="flex justify-between items-start">
+<span class="text-on-surface-variant font-label-md text-label-md">Alerts</span>
+<span class="material-symbols-outlined text-error" data-icon="warning">warning</span>
+</div>
+<div class="mt-4">
+<h2 class="font-headline-lg text-headline-lg text-error">3</h2>
+<p class="text-xs text-error mt-1">Requires attention</p>
+</div>
+</div>
+</div>
+<!-- Chart and Activity Row -->
+<div class="flex flex-col lg:flex-row gap-6 mb-6">
+<!-- Storage Over Time (60%) -->
+<div class="lg:w-[60%] bg-surface-container border border-outline-variant rounded-lg p-6 flex flex-col">
+<div class="flex justify-between items-center mb-8">
+<h3 class="font-headline-md text-headline-md">Storage Over Time</h3>
+<div class="flex bg-surface-container-low p-1 rounded-lg border border-outline-variant">
+<button class="px-3 py-1 text-xs font-medium rounded bg-primary text-on-primary">7d</button>
+<button class="px-3 py-1 text-xs font-medium rounded text-on-surface-variant hover:text-on-surface">30d</button>
+<button class="px-3 py-1 text-xs font-medium rounded text-on-surface-variant hover:text-on-surface">90d</button>
+</div>
+</div>
+<div class="flex-1 relative min-h-[240px]">
+
+<div class="absolute inset-0 flex items-end justify-between px-2 text-[10px] text-on-surface-variant">
+<span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+</div>
+<!-- Mock Path for Graph -->
+<svg class="absolute inset-0 w-full h-full" preserveaspectratio="none" viewbox="0 0 100 100">
+<path d="M 0 80 Q 20 70, 40 75 T 80 40 T 100 30" fill="none" stroke="#adc6ff" stroke-width="2"></path>
+<path d="M 0 80 Q 20 70, 40 75 T 80 40 T 100 30 V 100 H 0 Z" fill="url(#grad)" opacity="0.1"></path>
+<defs>
+<lineargradient id="grad" x1="0%" x2="0%" y1="0%" y2="100%">
+<stop offset="0%" style="stop-color:#adc6ff;stop-opacity:1"></stop>
+<stop offset="100%" style="stop-color:#adc6ff;stop-opacity:0"></stop>
+</lineargradient>
+</defs>
+</svg>
+</div>
+</div>
+<!-- Recent Activity (40%) -->
+<div class="lg:w-[40%] bg-surface-container border border-outline-variant rounded-lg p-6">
+<h3 class="font-headline-md text-headline-md mb-6">Recent Activity</h3>
+<div class="space-y-4">
+<!-- Success Item -->
+<div class="flex items-start gap-4 p-3 rounded hover:bg-surface-container-high transition-colors group">
+<div class="w-8 h-8 rounded bg-primary/10 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-sm" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start">
+<span class="font-body-md text-body-md font-medium">Backup Success</span>
+<span class="text-[10px] text-on-surface-variant">2m ago</span>
+</div>
+<p class="text-xs text-on-surface-variant">Database: <span class="text-on-surface">prod_db_cluster_01</span></p>
+</div>
+</div>
+<!-- Failure Item -->
+<div class="flex items-start gap-4 p-3 rounded hover:bg-surface-container-high transition-colors group">
+<div class="w-8 h-8 rounded bg-error-container/20 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-error text-sm" data-icon="error" style="font-variation-settings: 'FILL' 1;">error</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start">
+<span class="font-body-md text-body-md font-medium text-error">Backup Failure</span>
+<span class="text-[10px] text-on-surface-variant">45m ago</span>
+</div>
+<p class="text-xs text-on-surface-variant">Node: <span class="text-on-surface">staging-vps-west</span></p>
+<p class="text-[10px] text-error mt-1">Error: Connection timeout after 30s</p>
+</div>
+</div>
+<!-- Restore Success -->
+<div class="flex items-start gap-4 p-3 rounded hover:bg-surface-container-high transition-colors group">
+<div class="w-8 h-8 rounded bg-secondary-container/20 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-secondary text-sm" data-icon="history">history</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start">
+<span class="font-body-md text-body-md font-medium">Restore Complete</span>
+<span class="text-[10px] text-on-surface-variant">2h ago</span>
+</div>
+<p class="text-xs text-on-surface-variant">Target: <span class="text-on-surface">legacy-reports-vol</span></p>
+</div>
+</div>
+</div>
+<button class="w-full mt-6 py-2 border border-outline-variant text-xs font-medium rounded hover:bg-surface-container-high transition-colors">View All Logs</button>
+</div>
+</div>
+<!-- Alerts & Warnings -->
+<div class="bg-surface-container border border-outline-variant rounded-lg overflow-hidden">
+<div class="px-6 py-4 border-b border-outline-variant flex justify-between items-center bg-surface-container-high/30">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-tertiary" data-icon="notification_important">notification_important</span>
+<h3 class="font-headline-md text-headline-md">Alerts &amp; Warnings</h3>
+</div>
+<span class="bg-error-container text-on-error-container px-2 py-0.5 rounded text-[10px] font-bold">CRITICAL ACTION REQUIRED</span>
+</div>
+<div class="p-6">
+<div class="flex items-start gap-4 bg-error-container/10 border border-error/20 p-4 rounded-lg relative overflow-hidden">
+<div class="absolute left-0 top-0 bottom-0 w-1 bg-error"></div>
+<div class="w-10 h-10 rounded-full bg-error/20 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-error" data-icon="cloud_off">cloud_off</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between">
+<h4 class="font-bold text-on-surface text-sm">Critical Security Gap: Unprotected Node</h4>
+<span class="text-xs text-on-surface-variant">Since Oct 24, 08:00 UTC</span>
+</div>
+<p class="text-sm text-on-surface-variant mt-1 leading-relaxed">
+                                    System 'staging' environment has not been successfully backed up for 4 consecutive cycles. Local data at risk of total loss if node failure occurs. No valid snapshots found in secondary storage.
+                                </p>
+<div class="mt-4 flex gap-3">
+<button class="bg-primary text-on-primary px-4 py-1.5 rounded text-xs font-bold hover:opacity-90 transition-opacity">Trigger Manual Backup</button>
+<button class="border border-outline-variant px-4 py-1.5 rounded text-xs font-medium hover:bg-surface-container-high transition-colors">Review Connection</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Micro-interaction Script -->
+<script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const cards = document.querySelectorAll('.bg-surface-container');
+            cards.forEach(card => {
+                card.addEventListener('mouseenter', () => {
+                    card.style.transform = 'translateY(-2px)';
+                    card.style.transition = 'transform 0.2s ease-out';
+                });
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = 'translateY(0)';
+                });
+            });
+
+            // Smooth fade in for content
+            const main = document.querySelector('main');
+            main.style.opacity = '0';
+            main.style.transition = 'opacity 0.5s ease-in';
+            setTimeout(() => main.style.opacity = '1', 100);
+        });
+    </script>
+</body></html>

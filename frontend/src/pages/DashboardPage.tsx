@@ -1,0 +1,431 @@
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import {
+  dashboardApi,
+  DashboardOverview,
+  RecentActivity,
+  StorageByConnection,
+  StorageByTime,
+  formatBytes,
+  formatRelativeTime,
+} from "../services/dashboardApi";
+import { ApiError } from "../services/api";
+import DashboardLayout from "../components/DashboardLayout";
+
+const ACTIVITY_ICONS: Record<
+  string,
+  { icon: string; color: string; bg: string }
+> = {
+  "backup-completed": {
+    icon: "check_circle",
+    color: "text-green-500",
+    bg: "bg-green-500/10",
+  },
+  "backup-failed": { icon: "error", color: "text-error", bg: "bg-error/10" },
+  "backup-dumping": {
+    icon: "cloud_upload",
+    color: "text-primary",
+    bg: "bg-primary/10",
+  },
+  "restore-completed": {
+    icon: "history",
+    color: "text-primary",
+    bg: "bg-primary/10",
+  },
+  "restore-failed": { icon: "error", color: "text-error", bg: "bg-error/10" },
+};
+
+function getActivityIcon(type: string, status: string) {
+  return (
+    ACTIVITY_ICONS[`${type}-${status}`] || {
+      icon: "schedule",
+      color: "text-on-surface-variant",
+      bg: "bg-on-surface-variant/10",
+    }
+  );
+}
+
+const DB_TYPE_COLORS: Record<string, string> = {
+  postgresql: "#336791",
+  mysql: "#00758f",
+  mongodb: "#47a248",
+  mssql: "#cc2927",
+};
+
+export default function DashboardPage() {
+  const [overview, setOverview] = useState<DashboardOverview | null>(null);
+  const [activities, setActivities] = useState<RecentActivity[]>([]);
+  const [storageByConnection, setStorageByConnection] = useState<
+    StorageByConnection[]
+  >([]);
+  const [storageByTime, setStorageByTime] = useState<StorageByTime[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  async function loadData() {
+    try {
+      const [overviewRes, activityRes, storageConnRes, storageTimeRes] =
+        await Promise.all([
+          dashboardApi.getOverview(),
+          dashboardApi.getRecentActivity(5),
+          dashboardApi.getStorageByConnection(),
+          dashboardApi.getStorageByTime(7),
+        ]);
+      setOverview(overviewRes);
+      setActivities(activityRes);
+      setStorageByConnection(storageConnRes);
+      setStorageByTime(storageTimeRes);
+    } catch (err) {
+      if (err instanceof ApiError) console.error(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  const hasData = overview && overview.totalConnections > 0;
+
+  return (
+    <DashboardLayout title="Dashboard">
+      {!hasData && !isLoading ? (
+        /* Empty State - Getting Started */
+        <div className="space-y-6">
+          <div className="bg-surface-container-low border border-outline-variant rounded-xl p-8">
+            <h1 className="font-headline-lg text-headline-lg text-on-surface mb-2">
+              Welcome to WebBackupManager! 👋
+            </h1>
+            <p className="text-on-surface-variant font-body-md mb-6 max-w-xl">
+              Protect your data with automated, encrypted, and distributed
+              backups. Your infrastructure is currently empty—let's secure it.
+            </p>
+            <div className="flex gap-4">
+              <Link
+                to="/connections/new"
+                className="bg-primary text-on-primary px-6 py-3 rounded-lg font-headline-sm flex items-center gap-2 active:scale-95 transition-all"
+              >
+                <span className="material-symbols-outlined text-[20px]">
+                  add
+                </span>
+                Get Started
+              </Link>
+              <a
+                href="#"
+                className="bg-surface-container border border-outline-variant text-on-surface px-6 py-3 rounded-lg font-headline-sm flex items-center gap-2 hover:bg-surface-container-high transition-all"
+              >
+                <span className="material-symbols-outlined text-[20px]">
+                  menu_book
+                </span>
+                View Documentation
+              </a>
+            </div>
+          </div>
+
+          {/* 3 Steps */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Link
+              to="/connections/new"
+              className="bg-surface-container-low border border-outline-variant rounded-xl p-6 hover:border-primary/30 transition-all group"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <span className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
+                  1
+                </span>
+                <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">
+                  database
+                </span>
+              </div>
+              <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1">
+                Add Database Connection
+              </h3>
+              <p className="text-on-surface-variant text-sm">
+                Link your production or staging environments via SSL-encrypted
+                tunnels.
+              </p>
+            </Link>
+
+            <Link
+              to="/backups/new"
+              className="bg-surface-container-low border border-outline-variant rounded-xl p-6 hover:border-primary/30 transition-all group"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <span className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
+                  2
+                </span>
+                <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">
+                  backup
+                </span>
+              </div>
+              <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1">
+                Create Your First Backup
+              </h3>
+              <p className="text-on-surface-variant text-sm">
+                Perform a manual snapshot to verify connectivity and data
+                integrity.
+              </p>
+            </Link>
+
+            <Link
+              to="/backups"
+              className="bg-surface-container-low border border-outline-variant rounded-xl p-6 hover:border-primary/30 transition-all group"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <span className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
+                  3
+                </span>
+                <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">
+                  schedule
+                </span>
+              </div>
+              <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1">
+                Set Up Automated Backups
+              </h3>
+              <p className="text-on-surface-variant text-sm">
+                Configure recurring schedules directly inside the backup flow.
+              </p>
+            </Link>
+          </div>
+
+          {/* Status Bar */}
+          <div className="bg-surface-container-low border border-outline-variant rounded-xl p-8 text-center">
+            <span className="material-symbols-outlined text-on-surface-variant/30 text-5xl mb-3">
+              bar_chart
+            </span>
+            <p className="text-on-surface-variant/50 font-label-md text-label-md uppercase tracking-widest">
+              WAITING FOR DATA STREAM...
+            </p>
+          </div>
+        </div>
+      ) : (
+        /* Dashboard with Data */
+        <div className="space-y-6">
+          {/* Overview Cards */}
+          {overview && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-on-surface-variant text-sm">
+                    Databases
+                  </span>
+                  <span className="material-symbols-outlined text-primary">
+                    database
+                  </span>
+                </div>
+                <p className="font-headline-lg text-headline-lg text-on-surface">
+                  {overview.totalConnections}
+                </p>
+                <p className="text-on-surface-variant text-xs mt-1">
+                  Active connections
+                </p>
+              </div>
+
+              <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-on-surface-variant text-sm">
+                    Backups
+                  </span>
+                  <span className="material-symbols-outlined text-primary">
+                    cloud_upload
+                  </span>
+                </div>
+                <p className="font-headline-lg text-headline-lg text-on-surface">
+                  {overview.totalBackups}
+                </p>
+                <p className="text-on-surface-variant text-xs mt-1">
+                  Total completed
+                </p>
+              </div>
+
+              <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-on-surface-variant text-sm">
+                    Storage
+                  </span>
+                  <span className="material-symbols-outlined text-primary">
+                    storage
+                  </span>
+                </div>
+                <p className="font-headline-lg text-headline-lg text-on-surface">
+                  {formatBytes(overview.totalStorageBytes)}
+                </p>
+                <p className="text-on-surface-variant text-xs mt-1">
+                  Total used
+                </p>
+              </div>
+
+              <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-on-surface-variant text-sm">
+                    Alerts
+                  </span>
+                  <span className="material-symbols-outlined text-error">
+                    warning
+                  </span>
+                </div>
+                <p className="font-headline-lg text-headline-lg text-on-surface">
+                  {overview.unreadAlerts}
+                </p>
+                <p className="text-on-surface-variant text-xs mt-1">
+                  Requires attention
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Storage By Connection */}
+          {storageByConnection.length > 0 && (
+            <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
+              <h3 className="font-headline-sm text-headline-sm text-on-surface mb-4">
+                Storage by Database
+              </h3>
+              <div className="space-y-3">
+                {storageByConnection.map((item) => (
+                  <div
+                    key={item.connectionId}
+                    className="flex items-center gap-4"
+                  >
+                    <div
+                      className="w-3 h-3 rounded-full"
+                      style={{
+                        backgroundColor:
+                          DB_TYPE_COLORS[item.connectionType] || "#666",
+                      }}
+                    />
+                    <span className="text-on-surface text-sm flex-1">
+                      {item.connectionName}
+                    </span>
+                    <span className="text-on-surface-variant text-sm">
+                      {item.backupCount} backups
+                    </span>
+                    <span className="text-on-surface font-medium text-sm">
+                      {formatBytes(item.totalSize)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Storage Over Time (Simple bar chart) */}
+          {storageByTime.length > 0 && (
+            <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
+              <h3 className="font-headline-sm text-headline-sm text-on-surface mb-4">
+                Storage Over Time (7 days)
+              </h3>
+              <div className="flex gap-3 h-40">
+                {storageByTime.map((item, index) => {
+                  const maxVal = Math.max(
+                    ...storageByTime.map((s) => s.totalSize),
+                    1,
+                  );
+                  // dùng sqrt scale để giảm chênh lệch quá lớn giữa các cột
+                  const ratio =
+                    maxVal > 0
+                      ? Math.sqrt(item.totalSize) / Math.sqrt(maxVal)
+                      : 0;
+                  const heightPct = Math.max(
+                    ratio * 100,
+                    item.totalSize > 0 ? 4 : 2,
+                  );
+
+                  return (
+                    <div
+                      key={index}
+                      className="flex-1 flex flex-col items-center gap-1.5 h-full group"
+                    >
+                      <span className="text-[10px] text-on-surface-variant font-medium">
+                        {formatBytes(item.totalSize)}
+                      </span>
+
+                      {/* track nền - luôn bo đều toàn bộ */}
+                      <div className="w-full flex-1 rounded-lg bg-surface-container-highest overflow-hidden flex items-end relative">
+                        {/* thanh giá trị - chỉ bo góc trên */}
+                        <div
+                          className="w-full bg-primary rounded-t-md transition-all duration-500 group-hover:bg-primary/80"
+                          style={{ height: `${heightPct}%` }}
+                        />
+                      </div>
+
+                      <span className="text-[10px] text-on-surface-variant">
+                        {new Date(item.date).toLocaleDateString("en", {
+                          weekday: "short",
+                        })}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Recent Activity */}
+          <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-headline-sm text-headline-sm text-on-surface">
+                Recent Activity
+              </h3>
+              <Link
+                to="/backups"
+                className="text-primary text-sm hover:underline"
+              >
+                View All Logs
+              </Link>
+            </div>
+            {activities.length === 0 ? (
+              <p className="text-on-surface-variant text-sm text-center py-4">
+                No recent activity
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {activities.map((activity) => {
+                  const iconInfo = getActivityIcon(
+                    activity.type,
+                    activity.status,
+                  );
+                  return (
+                    <div
+                      key={activity.id}
+                      className="flex items-center gap-3 p-3 bg-surface-container-lowest rounded-lg border border-outline-variant"
+                    >
+                      <div
+                        className={`w-10 h-10 rounded-lg flex items-center justify-center ${iconInfo.bg}`}
+                      >
+                        <span
+                          className={`material-symbols-outlined ${iconInfo.color}`}
+                        >
+                          {iconInfo.icon}
+                        </span>
+                      </div>
+                      <div className="flex-1">
+                        <p className="text-on-surface text-sm font-medium capitalize">
+                          {activity.type}{" "}
+                          {activity.status === "completed"
+                            ? "Success"
+                            : activity.status === "failed"
+                              ? "Failure"
+                              : activity.status}
+                        </p>
+                        <p className="text-on-surface-variant text-xs">
+                          {activity.connectionName}
+                          {activity.errorMessage && (
+                            <span className="text-error ml-1">
+                              • {activity.errorMessage}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                      <span className="text-on-surface-variant text-xs">
+                        {formatRelativeTime(activity.startedAt)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </DashboardLayout>
+  );
+}

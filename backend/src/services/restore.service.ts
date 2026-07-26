@@ -1,0 +1,339 @@
+import { spawn } from 'child_process';
+import path from 'path';
+import fs from 'fs';
+import { GetObjectCommand } from '@aws-sdk/client-s3';
+import { s3Client, BUCKET_NAME } from '../config/minio';
+import restoreRepository from '../repositories/restore.repository';
+import backupRepository from '../repositories/backup.repository';
+import connectionRepository from '../repositories/connection.repository';
+import encryptionService from './encryption.service';
+import { buildRestoreCommand } from '../utils/restore-command';
+import { NotFoundError, AppError } from '../types/auth.types';
+import { Restore, RestoreProgress, CreateRestoreDTO } from '../types/restore.types';
+
+const TEMP_DIR = path.join(process.cwd(), 'temp_restores');
+if (!fs.existsSync(TEMP_DIR)) {
+  fs.mkdirSync(TEMP_DIR, { recursive: true });
+}
+
+// Active restores for progress tracking
+const activeRestores = new Map<string, {
+  status: string;
+  progress: number;
+  currentStage: string;
+  startedAt: number;
+}>();
+
+/**
+ * Restore Service
+ * Business logic cho restore operations
+ */
+const restoreService = {
+  async create(dto: CreateRestoreDTO, userId: string): Promise<Restore> {
+    // 1. Validate backup exists
+    const backup = await backupRepository.findById(dto.backupId, userId);
+    if (!backup) {
+      throw new NotFoundError('Backup file not found');
+    }
+
+    // 2. Validate target connection exists
+    const targetConn = await connectionRepository.findById(dto.targetConnectionId, userId);
+    if (!targetConn) {
+      throw new NotFoundError('Target connection not found');
+    }
+
+    // 3. Validate database name confirmation
+    if (dto.confirmDatabaseName !== dto.targetDatabaseName) {
+      throw new AppError('Database name confirmation does not match', 400, 'CONFIRMATION_MISMATCH');
+    }
+
+    // 4. Validate same database type
+    const sourceType = (backup as any).connectionType || (backup as any).connection?.type;
+    if (sourceType !== targetConn.type) {
+      throw new AppError(`Cannot restore ${sourceType} backup to ${targetConn.type} database`, 400, 'TYPE_MISMATCH');
+    }
+
+    // 5. Create restore record
+    const restore = await restoreRepository.create({
+      backupId: dto.backupId,
+      backupFilename: backup.filename || 'unknown',
+      sourceConnectionId: backup.connectionId,
+      sourceConnectionName: (backup as any).connectionName || (backup as any).connection?.name || 'Unknown',
+      targetConnectionId: dto.targetConnectionId,
+      targetConnectionName: targetConn.name,
+      targetDatabaseName: dto.targetDatabaseName,
+      createdBy: userId,
+    });
+
+    // 6. Start async restore process
+    this.processRestore(restore.id, {
+      backupId: dto.backupId,
+      backupFilePath: backup.filePath || '',
+      backupFilename: backup.filename || 'unknown',
+      sourceType: sourceType,
+      target: {
+        host: targetConn.host,
+        port: targetConn.port,
+        username: targetConn.username,
+        password: encryptionService.decrypt(targetConn.passwordEncrypted, targetConn.encryptionIv, targetConn.encryptionTag),
+        databaseName: dto.targetDatabaseName,
+        type: targetConn.type,
+      },
+    });
+
+    return this.toResponse(restore);
+  },
+
+  async processRestore(restoreId: string, options: {
+    backupId: string;
+    backupFilePath: string;
+    backupFilename: string;
+    sourceType: string;
+    target: {
+      host: string;
+      port: number;
+      username: string;
+      password: string;
+      databaseName: string;
+      type: string;
+    };
+  }) {
+    const startedAt = Date.now();
+    activeRestores.set(restoreId, {
+      status: 'downloading',
+      progress: 0,
+      currentStage: 'Downloading backup file...',
+      startedAt,
+    });
+
+    try {
+      // Stage 1: Download from MinIO
+      await restoreRepository.updateStatus(restoreId, 'downloading', {
+        progress: 10,
+        currentStage: 'Downloading backup file...',
+        startedAt: new Date(),
+      });
+      await restoreRepository.addLog(restoreId, 'info', 'downloading', 'Starting backup file download');
+
+      let localFilePath: string;
+
+      if (options.backupFilePath.startsWith('minio:')) {
+        const s3Key = options.backupFilePath.replace('minio:', '');
+        localFilePath = path.join(TEMP_DIR, options.backupFilename);
+
+        const command = new GetObjectCommand({ Bucket: BUCKET_NAME, Key: s3Key });
+        const response = await s3Client.send(command);
+
+        const body = await response.Body.transformToByteArray();
+        fs.writeFileSync(localFilePath, Buffer.from(body));
+
+        await restoreRepository.addLog(restoreId, 'info', 'downloading', `Downloaded ${body.length} bytes from MinIO`);
+      } else if (fs.existsSync(options.backupFilePath)) {
+        localFilePath = options.backupFilePath;
+        await restoreRepository.addLog(restoreId, 'info', 'downloading', 'Using local backup file');
+      } else {
+        throw new Error('Backup file not found');
+      }
+
+      // Stage 2: Safety snapshot
+      const progressInfo = activeRestores.get(restoreId);
+      if (progressInfo) {
+        progressInfo.progress = 40;
+        progressInfo.currentStage = 'Creating safety snapshot...';
+      }
+
+      await restoreRepository.updateStatus(restoreId, 'creating_safety_snapshot', {
+        progress: 40,
+        currentStage: 'Creating safety snapshot of target database...',
+      });
+      await restoreRepository.addLog(restoreId, 'info', 'creating_safety_snapshot', 'Creating safety snapshot before restore');
+
+      // Create safety snapshot (backup target before restore)
+      const snapshotFilename = `${options.target.databaseName}_safety_snapshot_${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}${options.target.type === 'postgresql' ? '.dump' : '.sql'}`;
+      const snapshotPath = path.join(TEMP_DIR, snapshotFilename);
+
+      try {
+        const { command: dumpCmd, args: dumpArgs } = buildRestoreCommand({
+          type: options.target.type,
+          host: options.target.host,
+          port: options.target.port,
+          username: options.target.username,
+          password: options.target.password,
+          databaseName: options.target.databaseName,
+          filePath: snapshotPath,
+        });
+
+        // Use dump command for safety snapshot
+        if (dumpCmd === 'pg_restore') {
+          // For PostgreSQL, use pg_dump instead
+          const pgDumpArgs = [
+            `-h ${options.target.host}`,
+            `-p ${options.target.port.toString()}`,
+            `-U ${options.target.username}`,
+            `-d ${options.target.databaseName}`,
+            `-f ${snapshotPath}`,
+            '--no-owner',
+            '--no-acl',
+            '-Fc',
+          ];
+          await this.executeCommand('pg_dump', pgDumpArgs, restoreId, options.target.password);
+        }
+        await restoreRepository.addLog(restoreId, 'info', 'creating_safety_snapshot', `Safety snapshot created: ${snapshotFilename}`);
+      } catch (snapshotError: any) {
+        await restoreRepository.addLog(restoreId, 'warning', 'creating_safety_snapshot', `Safety snapshot failed: ${snapshotError.message}`);
+        // Continue with restore even if snapshot fails
+      }
+
+      // Stage 3: Execute restore
+      if (progressInfo) {
+        progressInfo.progress = 60;
+        progressInfo.currentStage = 'Restoring database...';
+      }
+
+      await restoreRepository.updateStatus(restoreId, 'restoring', {
+        progress: 60,
+        currentStage: 'Restoring database...',
+      });
+      await restoreRepository.addLog(restoreId, 'info', 'restoring', 'Starting database restore');
+
+      const { command, args } = buildRestoreCommand({
+        type: options.target.type,
+        host: options.target.host,
+        port: options.target.port,
+        username: options.target.username,
+        password: options.target.password,
+        databaseName: options.target.databaseName,
+        filePath: localFilePath,
+      });
+
+      await this.executeCommand(command, args, restoreId, options.target.password);
+      await restoreRepository.addLog(restoreId, 'info', 'restoring', 'Database restore completed');
+
+      // Complete
+      if (progressInfo) {
+        progressInfo.progress = 100;
+        progressInfo.currentStage = 'Completed';
+      }
+
+      await restoreRepository.updateStatus(restoreId, 'completed', {
+        progress: 100,
+      });
+      await restoreRepository.addLog(restoreId, 'info', 'completed', 'Restore completed successfully');
+
+      // Cleanup temp files
+      if (options.backupFilePath.startsWith('minio:') && fs.existsSync(localFilePath)) {
+        fs.unlinkSync(localFilePath);
+      }
+
+      activeRestores.delete(restoreId);
+
+    } catch (error: any) {
+      console.error('Restore failed:', error);
+      await restoreRepository.updateStatus(restoreId, 'failed', {
+        errorMessage: error.message || 'Restore failed',
+      });
+      await restoreRepository.addLog(restoreId, 'error', 'failed', error.message || 'Restore failed');
+      activeRestores.delete(restoreId);
+    }
+  },
+
+  executeCommand(command: string, args: string[], restoreId: string, password: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const proc = spawn(command, args, {
+        env: { ...process.env, PGPASSWORD: password },
+        shell: true,
+      });
+
+      let stderr = '';
+      proc.stderr.on('data', (data) => { stderr += data.toString(); });
+      proc.stdout.on('data', (data) => {
+        // Log output
+        const msg = data.toString().trim();
+        if (msg) {
+          restoreRepository.addLog(restoreId, 'debug', 'restoring', msg).catch(() => {});
+        }
+      });
+
+      proc.on('close', (code) => {
+        if (code === 0) resolve();
+        else reject(new Error(`Command failed with code ${code}: ${stderr}`));
+      });
+
+      proc.on('error', reject);
+    });
+  },
+
+  async getById(id: string, userId: string): Promise<Restore> {
+    const restore = await restoreRepository.findById(id, userId);
+    if (!restore) throw new NotFoundError('Restore not found');
+    return this.toResponse(restore);
+  },
+
+  async getProgress(id: string): Promise<RestoreProgress | null> {
+    const info = activeRestores.get(id);
+    if (!info) return null;
+
+    const elapsedMs = Date.now() - info.startedAt;
+    const estimatedRemainingMs = info.progress > 0
+      ? Math.floor((elapsedMs / info.progress) * (100 - info.progress))
+      : null;
+
+    return {
+      restoreId: id,
+      status: info.status as any,
+      progress: info.progress,
+      currentStage: info.currentStage,
+      elapsedMs,
+      estimatedRemainingMs,
+    };
+  },
+
+  async getLogs(id: string, userId: string): Promise<any[]> {
+    await this.getById(id, userId); // Validate exists
+    return restoreRepository.getLogs(id);
+  },
+
+  async cancel(id: string, userId: string): Promise<void> {
+    const restore = await restoreRepository.findById(id, userId);
+    if (!restore) throw new NotFoundError('Restore not found');
+
+    if (!['pending', 'downloading', 'creating_safety_snapshot'].includes(restore.status)) {
+      throw new AppError('Cannot cancel restore in current status', 400, 'INVALID_STATUS');
+    }
+
+    await restoreRepository.updateStatus(id, 'cancelled');
+    activeRestores.delete(id);
+  },
+
+  async getAll(userId: string, page = 1, limit = 20): Promise<Restore[]> {
+    const offset = (page - 1) * limit;
+    return restoreRepository.findAll(userId, limit, offset);
+  },
+
+  toResponse(restore: any): Restore {
+    return {
+      id: restore.id,
+      backupId: restore.backupId,
+      backupFilename: restore.backupFilename,
+      sourceConnectionId: restore.sourceConnectionId,
+      sourceConnectionName: restore.sourceConnectionName,
+      targetConnectionId: restore.targetConnectionId,
+      targetConnectionName: restore.targetConnectionName || restore.targetConnection?.name || 'Unknown',
+      targetDatabaseName: restore.targetDatabaseName,
+      safetySnapshotId: restore.safetySnapshotId,
+      safetySnapshotCreated: restore.safetySnapshotCreated,
+      status: restore.status,
+      progress: restore.progress,
+      currentStage: restore.currentStage,
+      startedAt: restore.startedAt,
+      completedAt: restore.completedAt,
+      durationMs: restore.durationMs,
+      errorMessage: restore.errorMessage,
+      createdBy: restore.createdBy,
+      createdAt: restore.createdAt,
+      updatedAt: restore.updatedAt,
+    };
+  },
+};
+
+export default restoreService;
