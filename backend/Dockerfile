@@ -18,6 +18,8 @@ RUN npm ci
 ## Bundle app source
 COPY . .
 
+RUN npm run build
+
 ## Production port
 EXPOSE 8080
 
