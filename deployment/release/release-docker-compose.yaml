@@ -19,12 +19,11 @@ services:
         max-file: "3"
 
   backup-frontend-service:
-    image: ${REGISTRY}/backup-ecotel-frontend-img:${VERSION}
+    image: ${REGISTRY}/backup-frontend-img:${VERSION}
     # target: development
     stdin_open: true
     volumes:
       # For development only, to synced src code to container
-      # - ./ecotel_frontend:/usr/src/app
       - /usr/src/app/node_modules
     # restart: always
     networks:
@@ -38,7 +37,7 @@ services:
   backup-backend-service:
     env_file:
       - .env_backend
-    image: ${REGISTRY}/backup-ecotel-backend-img:${VERSION}
+    image: ${REGISTRY}/backup-backend-img:${VERSION}
     build:
       context: ./backend
     # target: development
