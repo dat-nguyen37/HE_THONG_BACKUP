@@ -1,25 +1,30 @@
-import { spawn } from 'child_process';
-import path from 'path';
-import fs from 'fs';
-import { PutObjectCommand } from '@aws-sdk/client-s3';
-import { s3Client, BUCKET_NAME } from '../config/minio';
-import backupRepository from '../repositories/backup.repository';
-import connectionRepository from '../repositories/connection.repository';
-import encryptionService from './encryption.service';
-import { AppError, NotFoundError } from '../types/auth.types';
+import { spawn } from "child_process";
+import path from "path";
+import fs from "fs";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { s3Client, BUCKET_NAME } from "../config/minio";
+import backupRepository from "../repositories/backup.repository";
+import connectionRepository from "../repositories/connection.repository";
+import encryptionService from "./encryption.service";
+import { AppError, NotFoundError } from "../types/auth.types";
 import {
   BackupResponse,
   BackupProgress,
   DatabaseType,
-} from '../types/backup.types';
-import { buildDumpCommand, getDumpFileExtension, formatFileSize, formatDuration } from '../utils/dump-command';
+} from "../types/backup.types";
+import {
+  buildDumpCommand,
+  getDumpFileExtension,
+  formatFileSize,
+  formatDuration,
+} from "../utils/dump-command";
 
 /**
  * Backup Service
  * Business logic cho manual backup
  */
 
-const BACKUP_DIR = path.join(process.cwd(), 'backups');
+const BACKUP_DIR = path.join(process.cwd(), "backups");
 
 // Ensure backup directory exists
 if (!fs.existsSync(BACKUP_DIR)) {
@@ -27,24 +32,33 @@ if (!fs.existsSync(BACKUP_DIR)) {
 }
 
 // Store active backups for progress tracking
-const activeBackups = new Map<string, {
-  status: string;
-  progress: number;
-  currentStage: string;
-  startedAt: number;
-  dumpSize: number | null;
-  totalSize: number | null;
-}>();
+const activeBackups = new Map<
+  string,
+  {
+    status: string;
+    progress: number;
+    currentStage: string;
+    startedAt: number;
+    dumpSize: number | null;
+    totalSize: number | null;
+  }
+>();
 
 const backupService = {
   /**
    * Start a manual backup
    */
-  async startBackup(connectionId: string, userId: string): Promise<BackupResponse> {
+  async startBackup(
+    connectionId: string,
+    userId: string,
+  ): Promise<BackupResponse> {
     // 1. Get connection
-    const connection = await connectionRepository.findById(connectionId, userId);
+    const connection = await connectionRepository.findById(
+      connectionId,
+      userId,
+    );
     if (!connection) {
-      throw new NotFoundError('Connection not found');
+      throw new NotFoundError("Connection not found");
     }
 
     // 2. Create backup record
@@ -52,7 +66,7 @@ const backupService = {
       connectionId: connection.id,
       connectionName: connection.name,
       connectionType: connection.type,
-      type: 'manual',
+      type: "manual",
       createdBy: userId,
     });
 
@@ -60,11 +74,11 @@ const backupService = {
     const password = encryptionService.decrypt(
       connection.passwordEncrypted,
       connection.encryptionIv,
-      connection.encryptionTag
+      connection.encryptionTag,
     );
 
     // 4. Start async backup process
-    this.executeBackup(backup.id, {
+    this.executeBackup(backup.id, userId, {
       type: connection.type,
       host: connection.host,
       port: connection.port,
@@ -80,24 +94,31 @@ const backupService = {
    * Execute backup (async, runs in background)
    * Dump to temp file → Upload to MinIO → Delete temp file
    */
-  async executeBackup(backupId: string, connInfo: {
-    type: DatabaseType;
-    host: string;
-    port: number;
-    username: string;
-    password: string;
-    databaseName: string;
-  }) {
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  async executeBackup(
+    backupId: string,
+    userId: string,
+    connInfo: {
+      type: DatabaseType;
+      host: string;
+      port: number;
+      username: string;
+      password: string;
+      databaseName: string;
+    },
+  ) {
+    const timestamp = new Date()
+      .toISOString()
+      .replace(/[:.]/g, "-")
+      .slice(0, 19);
     const filename = `${connInfo.databaseName}_${timestamp}${getDumpFileExtension(connInfo.type)}`;
     const tempFilePath = path.join(BACKUP_DIR, filename);
     const s3Key = `${connInfo.type}/${connInfo.databaseName}/${filename}`;
 
     // Initialize progress tracking
     activeBackups.set(backupId, {
-      status: 'dumping',
+      status: "dumping",
       progress: 0,
-      currentStage: 'Connecting to database...',
+      currentStage: "Connecting to database...",
       startedAt: Date.now(),
       dumpSize: null,
       totalSize: null,
@@ -105,7 +126,7 @@ const backupService = {
 
     try {
       // Update status to dumping
-      await backupRepository.updateStatus(backupId, 'dumping', { filename });
+      await backupRepository.updateStatus(backupId, "dumping", { filename });
 
       // Build dump command
       const { command, args } = buildDumpCommand({
@@ -123,25 +144,27 @@ const backupService = {
       // Update progress to uploading
       const progressInfo = activeBackups.get(backupId);
       if (progressInfo) {
-        progressInfo.status = 'uploading';
+        progressInfo.status = "uploading";
         progressInfo.progress = 70;
-        progressInfo.currentStage = 'Uploading to MinIO...';
+        progressInfo.currentStage = "Uploading to MinIO...";
         progressInfo.dumpSize = fileSize;
       }
 
-      await backupRepository.updateStatus(backupId, 'uploading', {
+      await backupRepository.updateStatus(backupId, "uploading", {
         progress: 70,
         fileSize,
       });
 
       // Upload to MinIO
       const fileBuffer = fs.readFileSync(tempFilePath);
-      await s3Client.send(new PutObjectCommand({
-        Bucket: BUCKET_NAME,
-        Key: s3Key,
-        Body: fileBuffer,
-        ContentType: 'application/octet-stream',
-      }));
+      await s3Client.send(
+        new PutObjectCommand({
+          Bucket: BUCKET_NAME,
+          Key: s3Key,
+          Body: fileBuffer,
+          ContentType: "application/octet-stream",
+        }),
+      );
       console.log(`✅ Uploaded to MinIO: ${s3Key}`);
 
       // Delete temp file
@@ -149,7 +172,7 @@ const backupService = {
       console.log(`🗑️ Deleted temp file: ${tempFilePath}`);
 
       // Complete
-      await backupRepository.updateStatus(backupId, 'completed', {
+      await backupRepository.updateStatus(backupId, "completed", {
         progress: 100,
         compressedSize: fileSize,
         filePath: `minio:${s3Key}`,
@@ -157,26 +180,29 @@ const backupService = {
 
       // Auto-execute retention policy after backup
       try {
-        const retentionService = require('./retention.service').default;
-        const backup = await backupRepository.findById(backupId);
+        const retentionService = require("./retention.service").default;
+        const backup = await backupRepository.findById(backupId, userId);
         if (backup) {
-          const results = await retentionService.executeRetention((backup as any).createdBy);
+          const results = await retentionService.executeRetention(
+            (backup as any).createdBy,
+          );
           if (results.length > 0) {
-            console.log(`🧹 Retention applied: ${results.map(r => `${r.deletedCount} files from ${r.connectionName}`).join(', ')}`);
+            console.log(
+              `🧹 Retention applied: ${results.map((r: any) => `${r.deletedCount} files from ${r.connectionName}`).join(", ")}`,
+            );
           }
         }
       } catch (retentionError) {
-        console.error('Retention execution failed:', retentionError);
+        console.error("Retention execution failed:", retentionError);
       }
 
       // Clean up progress tracking
       activeBackups.delete(backupId);
-
     } catch (error: any) {
-      console.error('Backup failed:', error);
+      console.error("Backup failed:", error);
 
-      await backupRepository.updateStatus(backupId, 'failed', {
-        errorMessage: error.message || 'Backup failed',
+      await backupRepository.updateStatus(backupId, "failed", {
+        errorMessage: error.message || "Backup failed",
         errorStack: error.stack || null,
       });
 
@@ -187,7 +213,12 @@ const backupService = {
   /**
    * Execute a shell command
    */
-  executeCommand(command: string, args: string[], backupId: string, password: string): Promise<void> {
+  executeCommand(
+    command: string,
+    args: string[],
+    backupId: string,
+    password: string,
+  ): Promise<void> {
     return new Promise((resolve, reject) => {
       const proc = spawn(command, args, {
         env: {
@@ -197,9 +228,9 @@ const backupService = {
         shell: true,
       });
 
-      let stderr = '';
+      let stderr = "";
 
-      proc.stderr.on('data', (data) => {
+      proc.stderr.on("data", (data) => {
         stderr += data.toString();
         // Parse progress from stderr if available
         const progressMatch = data.toString().match(/(\d+)%/);
@@ -208,12 +239,12 @@ const backupService = {
           const progressInfo = activeBackups.get(backupId);
           if (progressInfo) {
             progressInfo.progress = Math.min(progress, 60); // Dump is 0-60%
-            progressInfo.currentStage = 'Dumping data...';
+            progressInfo.currentStage = "Dumping data...";
           }
         }
       });
 
-      proc.on('close', (code) => {
+      proc.on("close", (code) => {
         if (code === 0) {
           resolve();
         } else {
@@ -221,7 +252,7 @@ const backupService = {
         }
       });
 
-      proc.on('error', (error) => {
+      proc.on("error", (error) => {
         reject(error);
       });
     });
@@ -233,14 +264,22 @@ const backupService = {
   async cancelBackup(backupId: string, userId: string): Promise<void> {
     const backup = await backupRepository.findById(backupId, userId);
     if (!backup) {
-      throw new NotFoundError('Backup not found');
+      throw new NotFoundError("Backup not found");
     }
 
-    if (!['pending', 'dumping', 'compressing', 'uploading'].includes(backup.status)) {
-      throw new AppError('Cannot cancel backup in current status', 400, 'INVALID_STATUS');
+    if (
+      !["pending", "dumping", "compressing", "uploading"].includes(
+        backup.status,
+      )
+    ) {
+      throw new AppError(
+        "Cannot cancel backup in current status",
+        400,
+        "INVALID_STATUS",
+      );
     }
 
-    await backupRepository.updateStatus(backupId, 'cancelled');
+    await backupRepository.updateStatus(backupId, "cancelled");
     activeBackups.delete(backupId);
   },
 
@@ -252,9 +291,10 @@ const backupService = {
     if (!info) return null;
 
     const elapsedMs = Date.now() - info.startedAt;
-    const estimatedRemainingMs = info.progress > 0
-      ? Math.floor((elapsedMs / info.progress) * (100 - info.progress))
-      : null;
+    const estimatedRemainingMs =
+      info.progress > 0
+        ? Math.floor((elapsedMs / info.progress) * (100 - info.progress))
+        : null;
 
     return {
       backupId,
@@ -271,7 +311,11 @@ const backupService = {
   /**
    * Get all backups for user
    */
-  async getAll(userId: string, page = 1, limit = 20): Promise<BackupResponse[]> {
+  async getAll(
+    userId: string,
+    page = 1,
+    limit = 20,
+  ): Promise<BackupResponse[]> {
     const offset = (page - 1) * limit;
     const backups = await backupRepository.findAll(userId, limit, offset);
     return backups.map(this.toResponse);
@@ -283,7 +327,7 @@ const backupService = {
   async getById(id: string, userId: string): Promise<BackupResponse> {
     const backup = await backupRepository.findById(id, userId);
     if (!backup) {
-      throw new NotFoundError('Backup not found');
+      throw new NotFoundError("Backup not found");
     }
     return this.toResponse(backup);
   },
@@ -291,8 +335,15 @@ const backupService = {
   /**
    * Get recent backups for a connection
    */
-  async getRecentByConnection(connectionId: string, userId: string): Promise<BackupResponse[]> {
-    const backups = await backupRepository.findByConnectionId(connectionId, userId, 10);
+  async getRecentByConnection(
+    connectionId: string,
+    userId: string,
+  ): Promise<BackupResponse[]> {
+    const backups = await backupRepository.findByConnectionId(
+      connectionId,
+      userId,
+      10,
+    );
     return backups.map(this.toResponse);
   },
 

@@ -1,12 +1,47 @@
-import { DataTypes, Model } from 'sequelize';
-import sequelize from '../config';
-import { DatabaseType, ConnectionStatus } from '../../types/connection.types';
+import { DataTypes, Model, Optional } from "sequelize";
+import sequelize from "../config";
+import { DatabaseType, ConnectionStatus } from "../../types/connection.types";
 
 /**
  * Connection Model
  * Lưu trữ thông tin kết nối database
  */
-class Connection extends Model {
+interface ConnectionAttributes {
+  id: string;
+  name: string;
+  type: DatabaseType;
+  host: string;
+  port: number;
+  username: string;
+  passwordEncrypted: string;
+  encryptionIv: string;
+  encryptionTag: string;
+  databaseName: string;
+  status: ConnectionStatus;
+  lastPingAt: Date | null;
+  lastPingMs: number | null;
+  errorMessage: string | null;
+  retentionDays: number;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+interface ConnectionCreationAttributes extends Optional<
+  ConnectionAttributes,
+  | "id"
+  | "port"
+  | "status"
+  | "lastPingAt"
+  | "lastPingMs"
+  | "errorMessage"
+  | "retentionDays"
+  | "createdAt"
+  | "updatedAt"
+> {}
+class Connection
+  extends Model<ConnectionAttributes, ConnectionCreationAttributes>
+  implements ConnectionAttributes
+{
   declare id: string;
   declare name: string;
   declare type: DatabaseType;
@@ -21,6 +56,7 @@ class Connection extends Model {
   declare lastPingAt: Date | null;
   declare lastPingMs: number | null;
   declare errorMessage: string | null;
+  declare retentionDays: number;
   declare createdBy: string;
   declare createdAt: Date;
   declare updatedAt: Date;
@@ -38,7 +74,7 @@ Connection.init(
       allowNull: false,
     },
     type: {
-      type: DataTypes.ENUM('postgresql', 'mysql', 'mongodb', 'mssql'),
+      type: DataTypes.ENUM("postgresql", "mysql", "mongodb", "mssql"),
       allowNull: false,
     },
     host: {
@@ -71,9 +107,9 @@ Connection.init(
       allowNull: false,
     },
     status: {
-      type: DataTypes.ENUM('connected', 'error', 'disconnected', 'testing'),
+      type: DataTypes.ENUM("connected", "error", "disconnected", "testing"),
       allowNull: false,
-      defaultValue: 'disconnected',
+      defaultValue: "disconnected",
     },
     lastPingAt: {
       type: DataTypes.DATE,
@@ -97,22 +133,32 @@ Connection.init(
       type: DataTypes.UUID,
       allowNull: false,
       references: {
-        model: 'users',
-        key: 'id',
+        model: "users",
+        key: "id",
       },
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
     },
   },
   {
     sequelize,
-    modelName: 'Connection',
-    tableName: 'connections',
+    modelName: "Connection",
+    tableName: "connections",
     timestamps: true,
     indexes: [
-      { fields: ['created_by'] },
-      { fields: ['type'] },
-      { fields: ['status'] },
+      { fields: ["created_by"] },
+      { fields: ["type"] },
+      { fields: ["status"] },
     ],
-  }
+  },
 );
 
 export default Connection;

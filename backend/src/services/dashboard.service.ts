@@ -1,8 +1,12 @@
-import { fn, col, literal, Op } from 'sequelize';
-import Backup from '../database/models/Backup';
-import Connection from '../database/models/Connection';
-import Restore from '../database/models/Restore';
-import { DashboardOverview, RecentActivity, StorageByConnection } from '../types/dashboard.types';
+import { fn, col, literal, Op } from "sequelize";
+import Backup from "../database/models/Backup";
+import Connection from "../database/models/Connection";
+import Restore from "../database/models/Restore";
+import {
+  DashboardOverview,
+  RecentActivity,
+  StorageByConnection,
+} from "../types/dashboard.types";
 
 /**
  * Dashboard Service
@@ -13,19 +17,30 @@ const dashboardService = {
     const now = new Date();
     const last24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
-    const [totalConnections, totalBackups, storageResult, backupsLast24h, restoresLast24h] = await Promise.all([
+    const [
+      totalConnections,
+      totalBackups,
+      storageResult,
+      backupsLast24h,
+      restoresLast24h,
+    ] = await Promise.all([
       Connection.count({ where: { createdBy: userId } }),
-      Backup.count({ where: { createdBy: userId, status: 'completed' } }),
+      Backup.count({ where: { createdBy: userId, status: "completed" } }),
       Backup.findAll({
-        where: { createdBy: userId, status: 'completed' },
-        attributes: [[fn('SUM', col('file_size')), 'totalSize']],
+        where: { createdBy: userId, status: "completed" },
+        attributes: [[fn("SUM", col("file_size")), "totalSize"]],
         raw: true,
       }),
-      Backup.count({ where: { createdBy: userId, createdAt: { [Op.gte]: last24h } } }),
-      Restore.count({ where: { createdBy: userId, createdAt: { [Op.gte]: last24h } } }),
+      Backup.count({
+        where: { createdBy: userId, createdAt: { [Op.gte]: last24h } },
+      }),
+      Restore.count({
+        where: { createdBy: userId, createdAt: { [Op.gte]: last24h } },
+      }),
     ]);
 
-    const totalStorageBytes = parseInt((storageResult[0] as any)?.totalSize) || 0;
+    const totalStorageBytes =
+      parseInt((storageResult[0] as any)?.totalSize) || 0;
 
     return {
       totalConnections,
@@ -37,18 +52,39 @@ const dashboardService = {
     };
   },
 
-  async getRecentActivity(userId: string, limit = 10): Promise<RecentActivity[]> {
+  async getRecentActivity(
+    userId: string,
+    limit = 10,
+  ): Promise<RecentActivity[]> {
     const [backups, restores] = await Promise.all([
       Backup.findAll({
         where: { createdBy: userId },
-        attributes: ['id', 'status', 'connectionName', 'connectionType', 'startedAt', 'completedAt', 'errorMessage', 'createdAt'],
-        order: [['createdAt', 'DESC']],
+        attributes: [
+          "id",
+          "status",
+          "connectionName",
+          "connectionType",
+          "startedAt",
+          "completedAt",
+          "errorMessage",
+          "createdAt",
+        ],
+        order: [["createdAt", "DESC"]],
         limit,
       }),
       Restore.findAll({
         where: { createdBy: userId },
-        attributes: ['id', 'status', 'targetConnectionName', 'targetDatabaseName', 'startedAt', 'completedAt', 'errorMessage', 'createdAt'],
-        order: [['createdAt', 'DESC']],
+        attributes: [
+          "id",
+          "status",
+          "targetConnectionName",
+          "targetDatabaseName",
+          "startedAt",
+          "completedAt",
+          "errorMessage",
+          "createdAt",
+        ],
+        order: [["createdAt", "DESC"]],
         limit,
       }),
     ]);
@@ -56,7 +92,7 @@ const dashboardService = {
     const activities: RecentActivity[] = [
       ...backups.map((b: any) => ({
         id: b.id,
-        type: 'backup' as const,
+        type: "backup" as const,
         connectionName: b.connectionName,
         connectionType: b.connectionType,
         status: b.status,
@@ -66,7 +102,7 @@ const dashboardService = {
       })),
       ...restores.map((r: any) => ({
         id: r.id,
-        type: 'restore' as const,
+        type: "restore" as const,
         connectionName: r.targetConnectionName,
         connectionType: r.targetDatabaseName,
         status: r.status,
@@ -77,21 +113,25 @@ const dashboardService = {
     ];
 
     return activities
-      .sort((a, b) => new Date(b.startedAt || b.createdAt || 0).getTime() - new Date(a.startedAt || a.createdAt || 0).getTime())
+      .sort(
+        (a, b) =>
+          new Date(b.startedAt || 0).getTime() -
+          new Date(a.startedAt || 0).getTime(),
+      )
       .slice(0, limit);
   },
 
   async getStorageByConnection(userId: string): Promise<StorageByConnection[]> {
     const results = await Backup.findAll({
-      where: { createdBy: userId, status: 'completed' },
+      where: { createdBy: userId, status: "completed" },
       attributes: [
-        'connectionId',
-        'connectionName',
-        'connectionType',
-        [fn('SUM', col('file_size')), 'totalSize'],
-        [fn('COUNT', col('id')), 'backupCount'],
+        "connectionId",
+        "connectionName",
+        "connectionType",
+        [fn("SUM", col("file_size")), "totalSize"],
+        [fn("COUNT", col("id")), "backupCount"],
       ],
-      group: ['connectionId', 'connectionName', 'connectionType'],
+      group: ["connectionId", "connectionName", "connectionType"],
       raw: true,
     });
 
@@ -111,16 +151,16 @@ const dashboardService = {
     const results = await Backup.findAll({
       where: {
         createdBy: userId,
-        status: 'completed',
+        status: "completed",
         createdAt: { [Op.gte]: startDate },
       },
       attributes: [
-        [fn('DATE', col('created_at')), 'date'],
-        [fn('SUM', col('file_size')), 'totalSize'],
-        [fn('COUNT', col('id')), 'backupCount'],
+        [fn("DATE", col("created_at")), "date"],
+        [fn("SUM", col("file_size")), "totalSize"],
+        [fn("COUNT", col("id")), "backupCount"],
       ],
-      group: [fn('DATE', col('created_at'))],
-      order: [[fn('DATE', col('created_at')), 'ASC']],
+      group: [fn("DATE", col("created_at"))],
+      order: [[fn("DATE", col("created_at")), "ASC"]],
       raw: true,
     });
 

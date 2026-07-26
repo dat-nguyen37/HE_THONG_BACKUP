@@ -1,5 +1,10 @@
-import Connection from '../database/models/Connection';
-import { CreateConnectionDTO, UpdateConnectionDTO, Connection as ConnectionType } from '../types/connection.types';
+import Connection from "../database/models/Connection";
+import {
+  CreateConnectionDTO,
+  UpdateConnectionDTO,
+  Connection as ConnectionType,
+  ConnectionStatus,
+} from "../types/connection.types";
 
 /**
  * Connection Repository
@@ -9,7 +14,7 @@ const connectionRepository = {
   async findAll(userId: string): Promise<Connection[]> {
     return Connection.findAll({
       where: { createdBy: userId },
-      order: [['createdAt', 'DESC']],
+      order: [["createdAt", "DESC"]],
     });
   },
 
@@ -25,30 +30,43 @@ const connectionRepository = {
     });
   },
 
-  async findByHostPortDb(host: string, port: number, databaseName: string, userId: string): Promise<Connection | null> {
+  async findByHostPortDb(
+    host: string,
+    port: number,
+    databaseName: string,
+    userId: string,
+  ): Promise<Connection | null> {
     return Connection.findOne({
       where: { host, port, databaseName, createdBy: userId },
     });
   },
 
-  async create(data: CreateConnectionDTO & {
-    passwordEncrypted: string;
-    encryptionIv: string;
-    encryptionTag: string;
-    createdBy: string;
-  }): Promise<Connection> {
+  async create(
+    data: CreateConnectionDTO & {
+      passwordEncrypted: string;
+      encryptionIv: string;
+      encryptionTag: string;
+      createdBy: string;
+    },
+  ): Promise<Connection> {
     return Connection.create(data);
   },
 
-  async update(id: string, userId: string, data: Partial<UpdateConnectionDTO & {
-    passwordEncrypted?: string;
-    encryptionIv?: string;
-    encryptionTag?: string;
-    status?: string;
-    lastPingAt?: Date;
-    lastPingMs?: number;
-    errorMessage?: string;
-  }>): Promise<Connection | null> {
+  async update(
+    id: string,
+    userId: string,
+    data: Partial<
+      UpdateConnectionDTO & {
+        passwordEncrypted?: string;
+        encryptionIv?: string;
+        encryptionTag?: string;
+        status?: ConnectionStatus;
+        lastPingAt?: Date | null;
+        lastPingMs?: number | null;
+        errorMessage?: string | null;
+      }
+    >,
+  ): Promise<Connection | null> {
     const connection = await this.findById(id, userId);
     if (!connection) return null;
     await connection.update(data);
@@ -68,18 +86,21 @@ const connectionRepository = {
     });
   },
 
-  async getStatusCounts(userId: string): Promise<{ connected: number; error: number; disconnected: number }> {
+  async getStatusCounts(
+    userId: string,
+  ): Promise<{ connected: number; error: number; disconnected: number }> {
     const connections = await Connection.findAll({
       where: { createdBy: userId },
-      attributes: ['status'],
+      attributes: ["status"],
     });
 
     return connections.reduce(
       (acc, conn) => {
-        acc[conn.status as keyof typeof acc] = (acc[conn.status as keyof typeof acc] || 0) + 1;
+        acc[conn.status as keyof typeof acc] =
+          (acc[conn.status as keyof typeof acc] || 0) + 1;
         return acc;
       },
-      { connected: 0, error: 0, disconnected: 0 }
+      { connected: 0, error: 0, disconnected: 0 },
     );
   },
 };

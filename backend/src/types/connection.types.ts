@@ -3,9 +3,13 @@
  * TypeScript interfaces cho database connection module
  */
 
-export type DatabaseType = 'postgresql' | 'mysql' | 'mongodb' | 'mssql';
+export type DatabaseType = "postgresql" | "mysql" | "mongodb" | "mssql";
 
-export type ConnectionStatus = 'connected' | 'error' | 'disconnected' | 'testing';
+export type ConnectionStatus =
+  | "connected"
+  | "error"
+  | "disconnected"
+  | "testing";
 
 export interface Connection {
   id: string;
@@ -19,9 +23,9 @@ export interface Connection {
   encryptionTag: string;
   databaseName: string;
   status: ConnectionStatus;
-  lastPingAt: Date | null;
-  lastPingMs: number | null;
-  errorMessage: string | null;
+  lastPingAt?: Date | null;
+  lastPingMs?: number | null;
+  errorMessage?: string | null;
   retentionDays: number;
   createdBy: string;
   createdAt: Date;
@@ -59,9 +63,9 @@ export interface ConnectionResponse {
   username: string;
   databaseName: string;
   status: ConnectionStatus;
-  lastPingAt: Date | null;
-  lastPingMs: number | null;
-  errorMessage: string | null;
+  lastPingAt?: Date | null;
+  lastPingMs?: number | null;
+  errorMessage?: string | null;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;

@@ -124,6 +124,10 @@ const restoreService = {
         const command = new GetObjectCommand({ Bucket: BUCKET_NAME, Key: s3Key });
         const response = await s3Client.send(command);
 
+        if (!response.Body) {
+          throw new Error(`No data returned for S3 key: ${s3Key}`);
+        }
+
         const body = await response.Body.transformToByteArray();
         fs.writeFileSync(localFilePath, Buffer.from(body));
 

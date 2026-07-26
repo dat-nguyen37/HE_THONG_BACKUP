@@ -47,9 +47,9 @@ LoginHistory.init(
       allowNull: true,
       references: {
         model: User,
-        key: 'id',
+        key: "id",
       },
-      onDelete: 'SET NULL',
+      onDelete: "SET NULL",
     },
     username: {
       type: DataTypes.STRING(100),
@@ -67,7 +67,9 @@ LoginHistory.init(
       type: DataTypes.STRING(50),
       allowNull: false,
       validate: {
-        isIn: [['success', 'failed_password', 'failed_locked', 'failed_inactive']],
+        isIn: [
+          ["success", "failed_password", "failed_locked", "failed_inactive"],
+        ],
       },
     },
     failure_reason: {
@@ -82,23 +84,27 @@ LoginHistory.init(
   },
   {
     sequelize,
-    tableName: 'login_history',
+    tableName: "login_history",
     timestamps: true,
-    createdAt: 'created_at',
+    createdAt: "created_at",
     updatedAt: false, // No updated_at for login history
     indexes: [
       {
-        fields: ['user_id'],
+        fields: ["user_id"],
       },
       {
-        fields: ['created_at'],
-        order: 'DESC',
+        fields: [
+          {
+            name: "created_at",
+            order: "DESC",
+          },
+        ],
       },
       {
-        fields: ['status'],
+        fields: ["status"],
       },
     ],
-  }
+  },
 );
 
 // Set up associations

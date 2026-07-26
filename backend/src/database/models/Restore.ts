@@ -1,6 +1,7 @@
-import { DataTypes, Model } from 'sequelize';
-import sequelize from '../config';
-import Connection from './Connection';
+import { DataTypes, Model } from "sequelize";
+import sequelize from "../config";
+import Connection from "./Connection";
+import { RestoreStatus } from "@/types/restore.types";
 
 /**
  * Restore Model
@@ -17,7 +18,7 @@ class Restore extends Model {
   declare targetDatabaseName: string;
   declare safetySnapshotId: string | null;
   declare safetySnapshotCreated: boolean;
-  declare status: string;
+  declare status: RestoreStatus;
   declare progress: number;
   declare currentStage: string | null;
   declare startedAt: Date | null;
@@ -74,9 +75,17 @@ Restore.init(
       defaultValue: false,
     },
     status: {
-      type: DataTypes.ENUM('pending', 'downloading', 'creating_safety_snapshot', 'restoring', 'completed', 'failed', 'cancelled'),
+      type: DataTypes.ENUM(
+        "pending",
+        "downloading",
+        "creating_safety_snapshot",
+        "restoring",
+        "completed",
+        "failed",
+        "cancelled",
+      ),
       allowNull: false,
-      defaultValue: 'pending',
+      defaultValue: "pending",
     },
     progress: {
       type: DataTypes.INTEGER,
@@ -111,19 +120,22 @@ Restore.init(
   },
   {
     sequelize,
-    modelName: 'Restore',
-    tableName: 'restores',
+    modelName: "Restore",
+    tableName: "restores",
     timestamps: true,
     indexes: [
-      { fields: ['backup_id'] },
-      { fields: ['target_connection_id'] },
-      { fields: ['status'] },
-      { fields: ['created_by'] },
-      { fields: ['created_at'] },
+      { fields: ["backup_id"] },
+      { fields: ["target_connection_id"] },
+      { fields: ["status"] },
+      { fields: ["created_by"] },
+      { fields: ["created_at"] },
     ],
-  }
+  },
 );
 
-Restore.belongsTo(Connection, { foreignKey: 'targetConnectionId', as: 'targetConnection' });
+Restore.belongsTo(Connection, {
+  foreignKey: "targetConnectionId",
+  as: "targetConnection",
+});
 
 export default Restore;

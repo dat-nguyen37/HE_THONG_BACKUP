@@ -10,8 +10,8 @@ export interface User {
   email: string;
   passwordHash: string;
   fullName: string | null;
-  role: 'admin' | 'viewer';
-  status: 'active' | 'locked' | 'inactive';
+  role: "admin" | "viewer";
+  status: "active" | "locked" | "inactive";
 
   // Password reset
   resetToken: string | null;
@@ -36,14 +36,14 @@ export interface CreateUserDTO {
   email: string;
   password: string;
   fullName?: string;
-  role?: 'admin' | 'viewer';
+  role?: "admin" | "viewer";
 }
 
 export interface UpdateUserDTO {
   email?: string;
   fullName?: string;
-  role?: 'admin' | 'viewer';
-  status?: 'active' | 'locked' | 'inactive';
+  role?: "admin" | "viewer";
+  status?: "active" | "locked" | "inactive";
 }
 
 export interface UserResponse {
@@ -51,8 +51,8 @@ export interface UserResponse {
   username: string;
   email: string;
   fullName: string | null;
-  role: 'admin' | 'viewer';
-  status: 'active' | 'locked' | 'inactive';
+  role: "admin" | "viewer";
+  status: "active" | "locked" | "inactive";
   lastLoginAt: Date | null;
   createdAt: Date;
 }
@@ -72,7 +72,7 @@ export interface RefreshToken {
 export interface TokenPayload {
   userId: string;
   username: string;
-  role: 'admin' | 'viewer';
+  role: "admin" | "viewer";
 }
 
 export interface RefreshTokenPayload {
@@ -105,7 +105,7 @@ export interface LoginHistory {
   username: string;
   ipAddress: string;
   userAgent: string | null;
-  status: 'success' | 'failed_password' | 'failed_locked' | 'failed_inactive';
+  status: "success" | "failed_password" | "failed_locked" | "failed_inactive";
   failureReason: string | null;
   createdAt: Date;
 }
@@ -135,37 +135,38 @@ export class AppError extends Error {
     super(message);
     this.statusCode = statusCode;
     this.code = code;
-    this.name = 'AppError';
+    this.name = "AppError";
   }
 }
 
 export class UnauthorizedError extends AppError {
-  constructor(message: string = 'Unauthorized') {
-    super(message, 401, 'UNAUTHORIZED');
+  constructor(message: string = "Unauthorized") {
+    super(message, 401, "UNAUTHORIZED");
   }
 }
 
 export class ForbiddenError extends AppError {
-  constructor(message: string = 'Forbidden') {
-    super(message, 403, 'FORBIDDEN');
+  constructor(message: string = "Forbidden") {
+    super(message, 403, "FORBIDDEN");
   }
 }
 
 export class NotFoundError extends AppError {
-  constructor(message: string = 'Not found') {
-    super(message, 404, 'NOT_FOUND');
+  constructor(message: string = "Not found") {
+    super(message, 404, "NOT_FOUND");
   }
 }
 
 export class ConflictError extends AppError {
-  constructor(message: string = 'Conflict') {
-    super(message, 409, 'CONFLICT');
+  constructor(message: string = "Conflict") {
+    super(message, 409, "CONFLICT");
   }
 }
 
 export class ValidationError extends AppError {
-  constructor(message: string = 'Validation error', details?: any) {
-    super(message, 400, 'VALIDATION_ERROR');
+  details?: any;
+  constructor(message: string = "Validation error", details?: any) {
+    super(message, 400, "VALIDATION_ERROR");
     this.details = details;
   }
 }

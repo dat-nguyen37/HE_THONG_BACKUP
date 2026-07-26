@@ -1,14 +1,14 @@
-import connectionRepository from '../repositories/connection.repository';
-import encryptionService from './encryption.service';
-import databaseTester from './database-tester.service';
-import { AppError, NotFoundError, ConflictError } from '../types/auth.types';
+import connectionRepository from "../repositories/connection.repository";
+import encryptionService from "./encryption.service";
+import databaseTester from "./database-tester.service";
+import { AppError, NotFoundError, ConflictError } from "../types/auth.types";
 import {
   CreateConnectionDTO,
   UpdateConnectionDTO,
   ConnectionResponse,
   ConnectionStats,
   ConnectionHealth,
-} from '../types/connection.types';
+} from "../types/connection.types";
 
 /**
  * Connection Service
@@ -31,16 +31,19 @@ const connectionService = {
   async getById(id: string, userId: string): Promise<ConnectionResponse> {
     const connection = await connectionRepository.findById(id, userId);
     if (!connection) {
-      throw new NotFoundError('Connection not found');
+      throw new NotFoundError("Connection not found");
     }
     return this.toResponse(connection);
   },
 
-  async create(data: CreateConnectionDTO, userId: string): Promise<ConnectionResponse> {
+  async create(
+    data: CreateConnectionDTO,
+    userId: string,
+  ): Promise<ConnectionResponse> {
     // Check duplicate name
     const existing = await connectionRepository.findByName(data.name, userId);
     if (existing) {
-      throw new ConflictError('Connection name already exists');
+      throw new ConflictError("Connection name already exists");
     }
 
     // Encrypt password
@@ -59,12 +62,12 @@ const connectionService = {
     try {
       const result = await databaseTester.test(data);
       await connectionRepository.update(connection.id, userId, {
-        status: result.success ? 'connected' : 'error',
+        status: result.success ? "connected" : "error",
         lastPingAt: new Date(),
-        lastPingMs: result.latencyMs || null,
-        errorMessage: result.success ? null : result.message,
+        lastPingMs: result.latencyMs ?? undefined,
+        errorMessage: result.success ? undefined : result.message,
       });
-      connection.status = result.success ? 'connected' : 'error';
+      connection.status = result.success ? "connected" : "error";
       connection.lastPingAt = new Date();
       connection.lastPingMs = result.latencyMs || null;
       connection.errorMessage = result.success ? null : result.message;
@@ -75,17 +78,21 @@ const connectionService = {
     return this.toResponse(connection);
   },
 
-  async update(id: string, data: UpdateConnectionDTO, userId: string): Promise<ConnectionResponse> {
+  async update(
+    id: string,
+    data: UpdateConnectionDTO,
+    userId: string,
+  ): Promise<ConnectionResponse> {
     const connection = await connectionRepository.findById(id, userId);
     if (!connection) {
-      throw new NotFoundError('Connection not found');
+      throw new NotFoundError("Connection not found");
     }
 
     // Check duplicate name if changed
     if (data.name && data.name !== connection.name) {
       const existing = await connectionRepository.findByName(data.name, userId);
       if (existing) {
-        throw new ConflictError('Connection name already exists');
+        throw new ConflictError("Connection name already exists");
       }
     }
 
@@ -109,23 +116,26 @@ const connectionService = {
   async delete(id: string, userId: string): Promise<void> {
     const connection = await connectionRepository.findById(id, userId);
     if (!connection) {
-      throw new NotFoundError('Connection not found');
+      throw new NotFoundError("Connection not found");
     }
 
     await connectionRepository.delete(id, userId);
   },
 
-  async testConnection(id: string, userId: string): Promise<{ success: boolean; message: string; latencyMs?: number }> {
+  async testConnection(
+    id: string,
+    userId: string,
+  ): Promise<{ success: boolean; message: string; latencyMs?: number }> {
     const connection = await connectionRepository.findById(id, userId);
     if (!connection) {
-      throw new NotFoundError('Connection not found');
+      throw new NotFoundError("Connection not found");
     }
 
     // Decrypt password
     const password = encryptionService.decrypt(
       connection.passwordEncrypted,
       connection.encryptionIv,
-      connection.encryptionTag
+      connection.encryptionTag,
     );
 
     // Test connection
@@ -135,21 +145,23 @@ const connectionService = {
       port: connection.port,
       username: connection.username,
       password,
-      database: connection.databaseName,
+      databaseName: connection.databaseName,
     });
 
     // Update status
     await connectionRepository.update(id, userId, {
-      status: result.success ? 'connected' : 'error',
+      status: result.success ? "connected" : "error",
       lastPingAt: new Date(),
-      lastPingMs: result.latencyMs || null,
-      errorMessage: result.success ? null : result.message,
+      lastPingMs: result.latencyMs ?? undefined,
+      errorMessage: result.success ? undefined : result.message,
     });
 
     return result;
   },
 
-  async testNewConnection(data: CreateConnectionDTO): Promise<{ success: boolean; message: string; latencyMs?: number }> {
+  async testNewConnection(
+    data: CreateConnectionDTO,
+  ): Promise<{ success: boolean; message: string; latencyMs?: number }> {
     return databaseTester.test(data);
   },
 
@@ -170,17 +182,20 @@ const connectionService = {
     const connections = await connectionRepository.findAll(userId);
 
     const errors = connections
-      .filter(c => c.status === 'error')
-      .map(c => c.name);
+      .filter((c) => c.status === "error")
+      .map((c) => c.name);
 
     return {
       total: stats.totalConnections,
       connected: stats.connectedCount,
       errors,
-      uptime: stats.totalConnections > 0
-        ? Math.round((stats.connectedCount / stats.totalConnections) * 100 * 10) / 10
-        : 100,
-      lastSync: 'N/A',
+      uptime:
+        stats.totalConnections > 0
+          ? Math.round(
+              (stats.connectedCount / stats.totalConnections) * 100 * 10,
+            ) / 10
+          : 100,
+      lastSync: "N/A",
     };
   },
 

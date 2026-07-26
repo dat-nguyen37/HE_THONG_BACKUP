@@ -89,7 +89,7 @@ const scheduleRepository = {
       cronExpression: string;
       timezone: string;
       maxBackups: number;
-      nextRunAt: Date;
+      nextRunAt: Date | null;
       isActive: boolean;
       lastRunAt: Date;
       lastRunStatus: string;
