@@ -2,7 +2,7 @@
 # Build: $ docker build --no-cache -t ecotel_backend:latest .
 # Run: $ docker run -d -p 8888:8888 ecotel_backend:latest
 
-FROM node:18
+FROM node:20
 
 ## Create app directory
 WORKDIR /usr/src/app
