@@ -46,6 +46,7 @@ services:
       # For development only, to synced src code to container
       # - ./Backend:/usr/src/app
       - /usr/src/app/node_modules
+      - backup-temp:/usr/src/app/backups
     depends_on:
       backup-postgres:
         condition: service_healthy
@@ -121,4 +122,10 @@ volumes:
     driver_opts:
       type: none
       device: /mnt/hdd/backup/backup_postgres_data
+      o: bind
+  backup-temp:
+    driver: local
+    driver_opts:
+      type: none
+      device: /mnt/hdd/backup/backup_temp
       o: bind

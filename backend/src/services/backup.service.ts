@@ -24,7 +24,7 @@ import {
  * Business logic cho manual backup
  */
 
-const BACKUP_DIR = process.env.BACKUP_DIR || "E:\\SQLBackups";
+const BACKUP_DIR = process.env.BACKUP_DIR || path.join(process.cwd(), "backups");
 
 // Ensure backup directory exists
 if (!fs.existsSync(BACKUP_DIR)) {

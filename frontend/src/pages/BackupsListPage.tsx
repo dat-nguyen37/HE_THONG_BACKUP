@@ -313,19 +313,19 @@ export default function BackupsListPage() {
                             {selectedConnectionSummary?.typeLabel}
                           </p>
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <p className="text-[11px] uppercase tracking-widest text-on-surface-variant">
                             Host
                           </p>
-                          <p className="mt-1 text-sm text-on-surface font-mono">
+                          <p className="mt-1 text-sm text-on-surface font-mono truncate">
                             {selectedConnectionSummary?.hostLabel}
                           </p>
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <p className="text-[11px] uppercase tracking-widest text-on-surface-variant">
                             Database
                           </p>
-                          <p className="mt-1 text-sm text-on-surface">
+                          <p className="mt-1 text-sm text-on-surface truncate">
                             {selectedConnection.databaseName}
                           </p>
                         </div>
@@ -629,7 +629,7 @@ export default function BackupsListPage() {
                         <td className="px-6 py-4 text-on-surface text-sm">
                           {formatTimestamp(backup.createdAt)}
                         </td>
-                        <td className="px-6 py-4 text-on-surface text-sm">
+                        <td className="px-6 py-4 text-on-surface text-sm max-w-[150px] truncate">
                           {backup.connectionName}
                         </td>
                         <td className="px-6 py-4">

@@ -232,12 +232,12 @@ export default function ConnectionsPage() {
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between text-sm cursor-pointer" onClick={() => navigate(`/connections/${conn.id}`)}>
-                    <div className="flex items-center gap-2">
-                      <span className="text-on-surface-variant text-xs capitalize px-2 py-0.5 rounded bg-surface-container-highest">{conn.type}</span>
-                      <span className="text-on-surface-variant">{conn.host}:{conn.port}</span>
+                  <div className="flex items-center justify-between text-sm cursor-pointer min-w-0" onClick={() => navigate(`/connections/${conn.id}`)}>
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <span className="text-on-surface-variant text-xs capitalize px-2 py-0.5 rounded bg-surface-container-highest shrink-0">{conn.type}</span>
+                      <span className="text-on-surface-variant truncate">{conn.host}:{conn.port}</span>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 shrink-0 ml-2">
                       <div className={`w-2 h-2 rounded-full ${statusInfo.dotColor} ${conn.status === 'connected' ? 'status-pulse' : ''}`} />
                       <span className={`text-xs ${statusInfo.color}`}>{statusInfo.label}</span>
                     </div>
