@@ -5,6 +5,9 @@
 FROM node:20
 
 ## Install MongoDB Database Tools + PostgreSQL client (pg_dump) + MySQL client (mysqldump) + MSSQL client (sqlcmd)
+ENV ACCEPT_EULA=Y
+ENV DEBIAN_FRONTEND=noninteractive
+
 RUN apt-get update && apt-get install -y \
     gnupg \
     curl \
@@ -14,7 +17,7 @@ RUN apt-get update && apt-get install -y \
     && echo "deb [ signed-by=/usr/share/keyrings/mongodb-server-7.0.gpg ] http://repo.mongodb.org/apt/debian bookworm/mongodb-org/7.0 main" | tee /etc/apt/sources.list.d/mongodb-org-7.0.list \
     && curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg \
     && echo "deb [ signed-by=/usr/share/keyrings/microsoft-prod.gpg ] https://packages.microsoft.com/debian/12/prod bookworm main" | tee /etc/apt/sources.list.d/mssql-release.list \
-    && ACCEPT_EULA=Y apt-get update \
+    && apt-get update \
     && apt-get install -y mongodb-database-tools mssql-tools18 \
     && echo 'export PATH="$PATH:/opt/mssql-tools18/bin"' >> ~/.bashrc \
     && apt-get clean \
