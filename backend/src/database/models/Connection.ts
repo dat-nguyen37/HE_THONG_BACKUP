@@ -17,6 +17,7 @@ interface ConnectionAttributes {
   encryptionIv: string;
   encryptionTag: string;
   databaseName: string;
+  uri: string | null;
   status: ConnectionStatus;
   lastPingAt: Date | null;
   lastPingMs: number | null;
@@ -52,6 +53,7 @@ class Connection
   declare encryptionIv: string;
   declare encryptionTag: string;
   declare databaseName: string;
+  declare uri: string | null;
   declare status: ConnectionStatus;
   declare lastPingAt: Date | null;
   declare lastPingMs: number | null;
@@ -105,6 +107,10 @@ Connection.init(
     databaseName: {
       type: DataTypes.STRING(255),
       allowNull: false,
+    },
+    uri: {
+      type: DataTypes.TEXT,
+      allowNull: true,
     },
     status: {
       type: DataTypes.ENUM("connected", "error", "disconnected", "testing"),

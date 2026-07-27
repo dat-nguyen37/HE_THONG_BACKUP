@@ -84,7 +84,7 @@ export default function FileDetailPage() {
 
   return (
     <DashboardLayout title="File Details">
-      <div className="max-w-4xl">
+      <div className="">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-on-surface-variant text-sm mb-6">
           <button onClick={() => navigate('/files')} className="hover:text-primary transition-colors">Files</button>

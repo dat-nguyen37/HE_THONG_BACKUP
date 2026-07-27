@@ -1,4 +1,7 @@
-import { DatabaseType } from '../types/backup.types';
+import { DatabaseType } from "../types/backup.types";
+import os from "os"
+import fs from "fs"
+
 
 /**
  * Dump Command Utility
@@ -13,30 +16,35 @@ interface DumpOptions {
   password: string;
   databaseName: string;
   outputPath: string;
+  uri?: string;
 }
 
-export function buildDumpCommand(options: DumpOptions): { command: string; args: string[] } {
-  const { type, host, port, username, password, databaseName, outputPath } = options;
+export function buildDumpCommand(options: DumpOptions): {
+  command: string;
+  args: string[];
+} {
+  const { type, host, port, username, password, databaseName, outputPath, uri } =
+    options;
 
   switch (type) {
-    case 'postgresql':
+    case "postgresql":
       return {
-        command: 'pg_dump',
+        command: "pg_dump",
         args: [
           `-h ${host}`,
           `-p ${port.toString()}`,
           `-U ${username}`,
           `-d ${databaseName}`,
           `-f ${outputPath}`,
-          '--no-owner',
-          '--no-acl',
-          '-Fc',
+          "--no-owner",
+          "--no-acl",
+          "-Fc",
         ],
       };
 
-    case 'mysql':
+    case "mysql":
       return {
-        command: 'mysqldump',
+        command: "mysqldump",
         args: [
           `-h ${host}`,
           `-P ${port.toString()}`,
@@ -47,37 +55,63 @@ export function buildDumpCommand(options: DumpOptions): { command: string; args:
         ],
       };
 
-    case 'mongodb':
+    case "mongodb":
+      // Use URI for mongodb+srv (Atlas), otherwise use host/port
+      if (uri) {
+        return {
+          command: "mongodump",
+          args: [
+            `--uri=${uri}`,
+            `--db=${databaseName}`,
+            `--out=${outputPath}`,
+          ],
+        };
+      }
       return {
-        command: 'mongodump',
-        args: username ? [
-          `--host ${host}`,
-          `--port ${port.toString()}`,
-          `--username ${username}`,
-          `--password ${password}`,
-          `--db ${databaseName}`,
-          `--out ${outputPath}`,
-          '--authenticationDatabase admin',
-        ] : [
-          `--host ${host}`,
-          `--port ${port.toString()}`,
-          `--db ${databaseName}`,
-          `--out ${outputPath}`,
-        ],
+        command: "mongodump",
+        args: username
+          ? [
+              `--host ${host}`,
+              `--port ${port.toString()}`,
+              `--username ${username}`,
+              `--password ${password}`,
+              `--db ${databaseName}`,
+              `--out ${outputPath}`,
+              "--authenticationDatabase admin",
+            ]
+          : [
+              `--host ${host}`,
+              `--port ${port.toString()}`,
+              `--db ${databaseName}`,
+              `--out ${outputPath}`,
+            ],
       };
 
-    case 'mssql':
+    case "mssql": {
+      const mssqlOutputPath = outputPath.replace(/\//g, "\\");
+
+      const sqlContent = `BACKUP DATABASE [${databaseName}] TO DISK = N'${mssqlOutputPath}' WITH FORMAT;`;
+      const tempSqlFile = `${os.tmpdir()}\\backup_${Date.now()}.sql`;
+      fs.writeFileSync(tempSqlFile, sqlContent, "utf8");
+
       return {
-        command: 'sqlcmd',
+        command: "sqlcmd",
         args: [
-          `-S ${host},${port}`,
-          `-U ${username}`,
-          `-P ${password}`,
-          `-d ${databaseName}`,
-          `-Q "BACKUP DATABASE [${databaseName}] TO DISK = N'${outputPath}' WITH FORMAT, COMPRESSION"`,
-          `-o ${outputPath}.log`,
+          "-S",
+          `${host},${port}`,
+          "-U",
+          username,
+          "-P",
+          password,
+          "-d",
+          databaseName,
+          "-i",
+          tempSqlFile, // 👈 đọc từ file .sql tạm, KHÔNG phải outputPath
+          "-o",
+          `${mssqlOutputPath}.log`,
         ],
       };
+    }
 
     default:
       throw new Error(`Unsupported database type: ${type}`);
@@ -86,20 +120,25 @@ export function buildDumpCommand(options: DumpOptions): { command: string; args:
 
 export function getDumpFileExtension(type: DatabaseType): string {
   switch (type) {
-    case 'postgresql': return '.dump';
-    case 'mysql': return '.sql';
-    case 'mongodb': return '.bson';
-    case 'mssql': return '.bak';
-    default: return '.dump';
+    case "postgresql":
+      return ".dump";
+    case "mysql":
+      return ".sql";
+    case "mongodb":
+      return ".bson";
+    case "mssql":
+      return ".bak";
+    default:
+      return ".dump";
   }
 }
 
 export function formatFileSize(bytes: number): string {
-  if (bytes === 0) return '0 B';
+  if (bytes === 0) return "0 B";
   const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const sizes = ["B", "KB", "MB", "GB", "TB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
 }
 
 export function formatDuration(ms: number): string {

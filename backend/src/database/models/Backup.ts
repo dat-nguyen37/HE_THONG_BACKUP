@@ -52,7 +52,7 @@ Backup.init(
       allowNull: false,
     },
     connectionType: {
-      type: DataTypes.ENUM('postgresql', 'mysql', 'mongodb', 'redis'),
+      type: DataTypes.ENUM('postgresql', 'mysql', 'mongodb', 'redis', 'mssql'),
       allowNull: false,
     },
     type: {

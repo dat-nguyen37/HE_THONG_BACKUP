@@ -22,6 +22,7 @@ export interface Connection {
   encryptionIv: string;
   encryptionTag: string;
   databaseName: string;
+  uri?: string | null;
   status: ConnectionStatus;
   lastPingAt?: Date | null;
   lastPingMs?: number | null;
@@ -40,6 +41,7 @@ export interface CreateConnectionDTO {
   username: string;
   password: string;
   databaseName: string;
+  uri?: string;
   retentionDays?: number;
 }
 
@@ -52,6 +54,7 @@ export interface UpdateConnectionDTO {
   username?: string;
   password?: string;
   databaseName?: string;
+  uri?: string;
 }
 
 export interface ConnectionResponse {
@@ -62,6 +65,7 @@ export interface ConnectionResponse {
   port: number;
   username: string;
   databaseName: string;
+  uri?: string | null;
   status: ConnectionStatus;
   lastPingAt?: Date | null;
   lastPingMs?: number | null;
@@ -78,6 +82,7 @@ export interface TestConnectionDTO {
   username: string;
   password: string;
   databaseName: string;
+  uri?: string;
 }
 
 export interface TestConnectionResult {

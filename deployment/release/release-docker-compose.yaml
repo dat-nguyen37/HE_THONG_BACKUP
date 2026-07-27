@@ -47,7 +47,10 @@ services:
       # - ./Backend:/usr/src/app
       - /usr/src/app/node_modules
     depends_on:
-      - backup-postgres
+      backup-postgres:
+        condition: service_healthy
+      backup-minio:
+        condition: service_healthy
     # ports:
     #   - "8080:8080"
     # restart: always
@@ -70,12 +73,14 @@ services:
     ports:
       - "5423:5432"
     volumes:
-      - backup-postgres-data:/var/lib/postgresql/data
+      - backup-postgres-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - backup-backnet
 
   # MinIO Object Storage (S3-compatible)
   backup-minio:
@@ -96,6 +101,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - backup-backnet
 
 networks:
   backup-frontnet:

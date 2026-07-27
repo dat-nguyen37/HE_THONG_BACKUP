@@ -33,6 +33,7 @@ const EMPTY_FORM: CreateConnectionDTO = {
   username: '',
   password: '',
   databaseName: '',
+  uri: '',
 }
 
 export default function ConnectionsPage() {
@@ -51,6 +52,7 @@ export default function ConnectionsPage() {
   const [isTesting, setIsTesting] = useState(false)
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null)
   const [showPassword, setShowPassword] = useState(false)
+  const [connectionMode, setConnectionMode] = useState<'fields' | 'uri'>('fields')
 
   useEffect(() => { loadData() }, [])
 
@@ -74,11 +76,14 @@ export default function ConnectionsPage() {
     setForm(EMPTY_FORM)
     setTestResult(null)
     setShowPassword(false)
+    setConnectionMode('fields')
     setShowModal(true)
   }
 
   function openEditModal(conn: Connection) {
     setEditingConnection(conn)
+    const hasUri = conn.uri && conn.uri.trim() !== ''
+    setConnectionMode(hasUri ? 'uri' : 'fields')
     setForm({
       name: conn.name,
       type: conn.type,
@@ -87,6 +92,7 @@ export default function ConnectionsPage() {
       username: conn.username,
       password: '',
       databaseName: conn.databaseName,
+      uri: conn.uri || '',
     })
     setTestResult(null)
     setShowPassword(false)
@@ -95,7 +101,8 @@ export default function ConnectionsPage() {
 
   function handleTypeChange(type: DatabaseType) {
     const dbType = DB_TYPES.find(d => d.value === type)
-    setForm(prev => ({ ...prev, type, port: dbType?.defaultPort || 5432 }))
+    setForm(prev => ({ ...prev, type, port: dbType?.defaultPort || 5432, uri: '' }))
+    setConnectionMode('fields')
   }
 
   async function handleTest() {
@@ -304,80 +311,155 @@ export default function ConnectionsPage() {
                 </div>
               </div>
 
-              {/* Host + Port */}
-              <div className="grid grid-cols-12 gap-3">
-                <div className="col-span-8 flex flex-col gap-1.5">
-                  <label className="font-label-md text-label-md text-on-surface-variant">Host</label>
+              {/* Connection Mode Toggle for MongoDB */}
+              {form.type === 'mongodb' && (
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-label-md text-label-md text-on-surface-variant">Connection Mode</label>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setConnectionMode('fields')}
+                      className={`flex-1 py-2.5 rounded-lg font-label-md text-label-md transition-all ${
+                        connectionMode === 'fields'
+                          ? 'bg-primary text-on-primary'
+                          : 'bg-surface-container border border-outline-variant text-on-surface-variant hover:bg-surface-container-high'
+                      }`}
+                    >
+                      Host / Port
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConnectionMode('uri')}
+                      className={`flex-1 py-2.5 rounded-lg font-label-md text-label-md transition-all ${
+                        connectionMode === 'uri'
+                          ? 'bg-primary text-on-primary'
+                          : 'bg-surface-container border border-outline-variant text-on-surface-variant hover:bg-surface-container-high'
+                      }`}
+                    >
+                      URI (MongoDB Atlas)
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* URI Input for MongoDB Atlas */}
+              {form.type === 'mongodb' && connectionMode === 'uri' ? (
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-label-md text-label-md text-on-surface-variant">Connection URI</label>
                   <input
                     type="text"
-                    placeholder="localhost"
-                    value={form.host}
-                    onChange={(e) => setForm({ ...form, host: e.target.value })}
-                    className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none transition-all"
+                    placeholder="mongodb+srv://username:password@cluster0.xxxxx.mongodb.net/databaseName"
+                    value={form.uri || ''}
+                    onChange={(e) => {
+                      const uri = e.target.value
+                      // Parse URI to extract host, username, password, databaseName
+                      try {
+                        if (uri.startsWith('mongodb+srv://') || uri.startsWith('mongodb://')) {
+                          const url = new URL(uri)
+                          const hostname = url.hostname
+                          const databaseName = url.pathname.replace('/', '') || ''
+                          const username = decodeURIComponent(url.username)
+                          const password = decodeURIComponent(url.password)
+                          setForm({
+                            ...form,
+                            uri,
+                            host: hostname,
+                            port: 27017,
+                            username: username || form.username,
+                            password: password || form.password,
+                            databaseName: databaseName || form.databaseName,
+                          })
+                          return
+                        }
+                      } catch {}
+                      setForm({ ...form, uri })
+                    }}
+                    className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none transition-all font-mono text-sm"
                   />
+                  <p className="text-xs text-on-surface-variant">Paste your MongoDB Atlas connection string</p>
                 </div>
-                <div className="col-span-4 flex flex-col gap-1.5">
-                  <label className="font-label-md text-label-md text-on-surface-variant">Port</label>
-                  <input
-                    type="number"
-                    value={form.port}
-                    onChange={(e) => setForm({ ...form, port: parseInt(e.target.value) || 5432 })}
-                    className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none transition-all"
-                  />
-                </div>
-              </div>
+              ) : (
+                <>
+                  {/* Host + Port */}
+                  <div className="grid grid-cols-12 gap-3">
+                    <div className="col-span-8 flex flex-col gap-1.5">
+                      <label className="font-label-md text-label-md text-on-surface-variant">Host</label>
+                      <input
+                        type="text"
+                        placeholder="localhost"
+                        value={form.host}
+                        onChange={(e) => setForm({ ...form, host: e.target.value })}
+                        className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none transition-all"
+                      />
+                    </div>
+                    <div className="col-span-4 flex flex-col gap-1.5">
+                      <label className="font-label-md text-label-md text-on-surface-variant">Port</label>
+                      <input
+                        type="number"
+                        value={form.port}
+                        onChange={(e) => setForm({ ...form, port: parseInt(e.target.value) || 5432 })}
+                        className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none transition-all"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
 
-              {/* Username */}
-              <div className="flex flex-col gap-1.5">
-                <label className="font-label-md text-label-md text-on-surface-variant">Username</label>
-                <input
-                  type="text"
-                  placeholder="admin"
-                  value={form.username}
-                  onChange={(e) => setForm({ ...form, username: e.target.value })}
-                  className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none transition-all"
-                />
-              </div>
+              {/* Username - Hidden when using URI mode */}
+              {!(form.type === 'mongodb' && connectionMode === 'uri') && (
+                <>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-label-md text-label-md text-on-surface-variant">Username</label>
+                    <input
+                      type="text"
+                      placeholder="admin"
+                      value={form.username}
+                      onChange={(e) => setForm({ ...form, username: e.target.value })}
+                      className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none transition-all"
+                    />
+                  </div>
 
-              {/* Password */}
-              <div className="flex flex-col gap-1.5">
-                <label className="font-label-md text-label-md text-on-surface-variant">
-                  Password {editingConnection && <span className="text-on-surface-variant/50">(leave blank to keep current)</span>}
-                </label>
-                <div className="relative">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder={editingConnection ? '••••••••' : 'Enter password'}
-                    value={form.password}
-                    onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-3 pr-10 text-on-surface focus:border-primary outline-none transition-all"
-                  />
-                  <button
-                    type="button"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors"
-                    onClick={() => setShowPassword(!showPassword)}
-                  >
-                    <span className="material-symbols-outlined text-[20px]">{showPassword ? 'visibility_off' : 'visibility'}</span>
-                  </button>
-                </div>
-              </div>
+                  {/* Password */}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-label-md text-label-md text-on-surface-variant">
+                      Password {editingConnection && <span className="text-on-surface-variant/50">(leave blank to keep current)</span>}
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder={editingConnection ? '••••••••' : 'Enter password'}
+                        value={form.password}
+                        onChange={(e) => setForm({ ...form, password: e.target.value })}
+                        className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-3 pr-10 text-on-surface focus:border-primary outline-none transition-all"
+                      />
+                      <button
+                        type="button"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors"
+                        onClick={() => setShowPassword(!showPassword)}
+                      >
+                        <span className="material-symbols-outlined text-[20px]">{showPassword ? 'visibility_off' : 'visibility'}</span>
+                      </button>
+                    </div>
+                  </div>
 
-              {/* Database Name */}
-              <div className="flex flex-col gap-1.5">
-                <label className="font-label-md text-label-md text-on-surface-variant">Database Name</label>
-                <input
-                  type="text"
-                  placeholder="main_db"
-                  value={form.databaseName}
-                  onChange={(e) => setForm({ ...form, databaseName: e.target.value })}
-                  className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none transition-all"
-                />
-              </div>
+                  {/* Database Name */}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-label-md text-label-md text-on-surface-variant">Database Name</label>
+                    <input
+                      type="text"
+                      placeholder="main_db"
+                      value={form.databaseName}
+                      onChange={(e) => setForm({ ...form, databaseName: e.target.value })}
+                      className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none transition-all"
+                    />
+                  </div>
+                </>
+              )}
 
               {/* Test Connection */}
               <button
                 onClick={handleTest}
-                disabled={isTesting || !form.host || !form.username || !form.databaseName}
+                disabled={isTesting || (form.type === 'mongodb' && connectionMode === 'uri' ? !form.uri : (!form.host || !form.username)) || !form.databaseName}
                 className="w-full py-3 bg-surface-container border border-outline-variant text-on-surface rounded-lg font-headline-sm flex items-center justify-center gap-2 hover:bg-surface-container-high active:scale-[0.99] transition-all disabled:opacity-50"
               >
                 {isTesting ? (
@@ -413,7 +495,7 @@ export default function ConnectionsPage() {
               </button>
               <button
                 onClick={handleSubmit}
-                disabled={isSubmitting || !form.name || !form.host || !form.username || !form.databaseName || (!editingConnection && !form.password)}
+                disabled={isSubmitting || !form.name || (form.type === 'mongodb' && connectionMode === 'uri' ? !form.uri : (!form.host || !form.username)) || !form.databaseName || (!editingConnection && !form.password)}
                 className="flex-[2] py-2.5 bg-primary text-on-primary rounded-lg font-headline-sm active:scale-95 transition-all disabled:opacity-50"
               >
                 {isSubmitting ? 'Saving...' : editingConnection ? 'Update Connection' : 'Save Connection'}

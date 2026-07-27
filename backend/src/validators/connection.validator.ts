@@ -17,15 +17,27 @@ export const createConnectionSchema = Joi.object({
     'any.only': `Database type must be one of: ${databaseTypes.join(', ')}`,
     'any.required': 'Database type is required',
   }),
-  host: Joi.string().min(1).max(255).required().messages({
+  host: Joi.string().min(1).max(255).when('uri', {
+    is: Joi.exist(),
+    then: Joi.optional(),
+    otherwise: Joi.required(),
+  }).messages({
     'string.empty': 'Host is required',
   }),
-  port: Joi.number().integer().min(1).max(65535).required().messages({
+  port: Joi.number().integer().min(1).max(65535).when('uri', {
+    is: Joi.exist(),
+    then: Joi.optional(),
+    otherwise: Joi.required(),
+  }).messages({
     'number.base': 'Port must be a number',
     'number.min': 'Port must be at least 1',
     'number.max': 'Port must be at most 65535',
   }),
-  username: Joi.string().min(1).max(255).required().messages({
+  username: Joi.string().min(1).max(255).when('uri', {
+    is: Joi.exist(),
+    then: Joi.optional(),
+    otherwise: Joi.required(),
+  }).messages({
     'string.empty': 'Username is required',
   }),
   password: Joi.string().min(1).required().messages({
@@ -34,6 +46,7 @@ export const createConnectionSchema = Joi.object({
   databaseName: Joi.string().min(1).max(255).required().messages({
     'string.empty': 'Database name is required',
   }),
+  uri: Joi.string().uri().optional(),
 });
 
 export const updateConnectionSchema = Joi.object({
@@ -44,15 +57,29 @@ export const updateConnectionSchema = Joi.object({
   username: Joi.string().min(1).max(255),
   password: Joi.string().min(1),
   databaseName: Joi.string().min(1).max(255),
+  uri: Joi.string().uri().allow(null, ''),
 }).min(1).messages({
   'object.min': 'At least one field must be provided for update',
 });
 
 export const testConnectionSchema = Joi.object({
   type: Joi.string().valid(...databaseTypes).required(),
-  host: Joi.string().min(1).max(255).required(),
-  port: Joi.number().integer().min(1).max(65535).required(),
-  username: Joi.string().min(1).max(255).required(),
+  host: Joi.string().min(1).max(255).when('uri', {
+    is: Joi.exist(),
+    then: Joi.optional(),
+    otherwise: Joi.required(),
+  }),
+  port: Joi.number().integer().min(1).max(65535).when('uri', {
+    is: Joi.exist(),
+    then: Joi.optional(),
+    otherwise: Joi.required(),
+  }),
+  username: Joi.string().min(1).max(255).when('uri', {
+    is: Joi.exist(),
+    then: Joi.optional(),
+    otherwise: Joi.required(),
+  }),
   password: Joi.string().min(1).required(),
   databaseName: Joi.string().min(1).max(255).required(),
+  uri: Joi.string().uri().optional(),
 });

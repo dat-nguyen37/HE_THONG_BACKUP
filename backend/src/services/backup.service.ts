@@ -1,4 +1,4 @@
-import { spawn } from "child_process";
+import { spawn, execSync } from "child_process";
 import path from "path";
 import fs from "fs";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
@@ -24,7 +24,7 @@ import {
  * Business logic cho manual backup
  */
 
-const BACKUP_DIR = path.join(process.cwd(), "backups");
+const BACKUP_DIR = process.env.BACKUP_DIR || "E:\\SQLBackups";
 
 // Ensure backup directory exists
 if (!fs.existsSync(BACKUP_DIR)) {
@@ -85,6 +85,7 @@ const backupService = {
       username: connection.username,
       password,
       databaseName: connection.databaseName,
+      uri: connection.uri || undefined,
     });
 
     return this.toResponse(backup);
@@ -104,6 +105,7 @@ const backupService = {
       username: string;
       password: string;
       databaseName: string;
+      uri?: string;
     },
   ) {
     const timestamp = new Date()
@@ -111,7 +113,10 @@ const backupService = {
       .replace(/[:.]/g, "-")
       .slice(0, 19);
     const filename = `${connInfo.databaseName}_${timestamp}${getDumpFileExtension(connInfo.type)}`;
-    const tempFilePath = path.join(BACKUP_DIR, filename);
+    // For MongoDB, --out needs a directory path (no extension)
+    const tempFilePath = connInfo.type === "mongodb"
+      ? path.join(BACKUP_DIR, `${connInfo.databaseName}_${timestamp}`)
+      : path.join(BACKUP_DIR, filename);
     const s3Key = `${connInfo.type}/${connInfo.databaseName}/${filename}`;
 
     // Initialize progress tracking
@@ -133,12 +138,22 @@ const backupService = {
         ...connInfo,
         outputPath: tempFilePath,
       });
-
       // Execute dump
       await this.executeCommand(command, args, backupId, connInfo.password);
 
-      // Get file size
-      const stats = fs.statSync(tempFilePath);
+      // Get file size - for MongoDB it's a directory, need to tar.gz it first
+      let uploadFilePath = tempFilePath;
+      if (connInfo.type === "mongodb") {
+        const tarPath = `${tempFilePath}.tar.gz`;
+        // mongodump --out=<path> creates <path>/<databaseName>/ directory
+        // tempFilePath for MongoDB is already a directory path (no extension)
+        const dumpDirName = path.basename(tempFilePath);
+        execSync(`tar -czf "${tarPath}" -C "${BACKUP_DIR}" "${dumpDirName}"`, { stdio: "ignore" });
+        uploadFilePath = tarPath;
+        console.log(`📦 Compressed MongoDB dump: ${tarPath}`);
+      }
+
+      const stats = fs.statSync(uploadFilePath);
       const fileSize = stats.size;
 
       // Update progress to uploading
@@ -156,7 +171,7 @@ const backupService = {
       });
 
       // Upload to MinIO
-      const fileBuffer = fs.readFileSync(tempFilePath);
+      const fileBuffer = fs.readFileSync(uploadFilePath);
       await s3Client.send(
         new PutObjectCommand({
           Bucket: BUCKET_NAME,
@@ -167,9 +182,24 @@ const backupService = {
       );
       console.log(`✅ Uploaded to MinIO: ${s3Key}`);
 
-      // Delete temp file
-      fs.unlinkSync(tempFilePath);
-      console.log(`🗑️ Deleted temp file: ${tempFilePath}`);
+      // Delete temp files
+      if (connInfo.type === "mongodb") {
+        // Delete tar.gz file
+        if (fs.existsSync(uploadFilePath)) {
+          fs.unlinkSync(uploadFilePath);
+          console.log(`🗑️ Deleted tar.gz: ${uploadFilePath}`);
+        }
+        // Delete dump directory (mongodump creates <outputPath>/<databaseName>/)
+        const dumpDirName = path.basename(tempFilePath);
+        const dumpDir = path.join(BACKUP_DIR, dumpDirName);
+        if (fs.existsSync(dumpDir)) {
+          fs.rmSync(dumpDir, { recursive: true, force: true });
+          console.log(`🗑️ Deleted dump dir: ${dumpDir}`);
+        }
+      } else {
+        fs.unlinkSync(tempFilePath);
+        console.log(`🗑️ Deleted temp file: ${tempFilePath}`);
+      }
 
       // Complete
       await backupRepository.updateStatus(backupId, "completed", {

@@ -22,6 +22,22 @@ const DB_TYPE_PORTS: Record<string, number> = {
   redis: 6379,
 };
 
+/**
+ * Parse MongoDB URI to extract host, username, password, databaseName
+ */
+function parseMongoUri(uri: string): { host: string; username: string; password: string; databaseName: string } | null {
+  try {
+    const url = new URL(uri)
+    const host = url.hostname
+    const databaseName = url.pathname.replace('/', '') || ''
+    const username = decodeURIComponent(url.username)
+    const password = decodeURIComponent(url.password)
+    return { host, username, password, databaseName }
+  } catch {
+    return null
+  }
+}
+
 const connectionService = {
   async getAll(userId: string): Promise<ConnectionResponse[]> {
     const connections = await connectionRepository.findAll(userId);
@@ -46,12 +62,27 @@ const connectionService = {
       throw new ConflictError("Connection name already exists");
     }
 
+    // Parse URI if provided (MongoDB Atlas)
+    let createData = { ...data };
+    if (data.uri && data.type === 'mongodb') {
+      const parsed = parseMongoUri(data.uri);
+      if (parsed) {
+        createData = {
+          ...createData,
+          host: parsed.host || data.host,
+          username: parsed.username || data.username,
+          password: parsed.password || data.password,
+          databaseName: parsed.databaseName || data.databaseName,
+        };
+      }
+    }
+
     // Encrypt password
-    const { encrypted, iv, tag } = encryptionService.encrypt(data.password);
+    const { encrypted, iv, tag } = encryptionService.encrypt(createData.password);
 
     // Create connection
     const connection = await connectionRepository.create({
-      ...data,
+      ...createData,
       passwordEncrypted: encrypted,
       encryptionIv: iv,
       encryptionTag: tag,
@@ -96,10 +127,24 @@ const connectionService = {
       }
     }
 
-    // Re-encrypt password if changed
+    // Parse URI if provided (MongoDB Atlas)
     let updateData: any = { ...data };
-    if (data.password) {
-      const { encrypted, iv, tag } = encryptionService.encrypt(data.password);
+    if (data.uri && data.type === 'mongodb') {
+      const parsed = parseMongoUri(data.uri);
+      if (parsed) {
+        updateData = {
+          ...updateData,
+          host: parsed.host || data.host,
+          username: parsed.username || data.username,
+          password: parsed.password || data.password,
+          databaseName: parsed.databaseName || data.databaseName,
+        };
+      }
+    }
+
+    // Re-encrypt password if changed
+    if (updateData.password) {
+      const { encrypted, iv, tag } = encryptionService.encrypt(updateData.password);
       updateData = {
         ...updateData,
         passwordEncrypted: encrypted,
@@ -212,6 +257,7 @@ const connectionService = {
       port: connection.port,
       username: connection.username,
       databaseName: connection.databaseName,
+      uri: connection.uri,
       status: connection.status,
       lastPingAt: connection.lastPingAt,
       lastPingMs: connection.lastPingMs,

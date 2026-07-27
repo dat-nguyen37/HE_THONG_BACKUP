@@ -91,9 +91,11 @@ const databaseTester = {
     try {
       const { MongoClient } = await import('mongodb');
 
-      // Build connection URL (support both auth and no-auth)
+      // Use URI if provided (for mongodb+srv), otherwise build URL
       let url: string;
-      if (data.username && data.password) {
+      if (data.uri) {
+        url = data.uri;
+      } else if (data.username && data.password) {
         url = `mongodb://${data.username}:${data.password}@${data.host}:${data.port}/${data.databaseName}?authSource=admin`;
       } else {
         url = `mongodb://${data.host}:${data.port}/${data.databaseName}`;
@@ -101,7 +103,7 @@ const databaseTester = {
 
       const client = new MongoClient(url, {
         serverSelectionTimeoutMS: 5000,
-        directConnection: true,
+        directConnection: !data.uri, // directConnection only for non-SRV
       });
 
       await client.connect();
