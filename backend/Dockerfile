@@ -4,6 +4,22 @@
 
 FROM node:20
 
+## Install MongoDB Database Tools + PostgreSQL client (pg_dump) + MySQL client (mysqldump) + MSSQL client (sqlcmd)
+RUN apt-get update && apt-get install -y \
+    gnupg \
+    curl \
+    postgresql-client \
+    default-mysql-client \
+    && curl -fsSL https://www.mongodb.org/static/pgp/server-7.0.asc | gpg --dearmor -o /usr/share/keyrings/mongodb-server-7.0.gpg \
+    && echo "deb [ signed-by=/usr/share/keyrings/mongodb-server-7.0.gpg ] http://repo.mongodb.org/apt/debian bookworm/mongodb-org/7.0 main" | tee /etc/apt/sources.list.d/mongodb-org-7.0.list \
+    && curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg \
+    && echo "deb [ signed-by=/usr/share/keyrings/microsoft-prod.gpg ] https://packages.microsoft.com/debian/12/prod bookworm main" | tee /etc/apt/sources.list.d/mssql-release.list \
+    && ACCEPT_EULA=Y apt-get update \
+    && apt-get install -y mongodb-database-tools mssql-tools18 \
+    && echo 'export PATH="$PATH:/opt/mssql-tools18/bin"' >> ~/.bashrc \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
 ## Create app directory
 WORKDIR /usr/src/app
 
