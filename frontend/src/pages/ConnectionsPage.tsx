@@ -122,10 +122,15 @@ export default function ConnectionsPage() {
     setIsSubmitting(true)
     setError(null)
     try {
+      // Only send uri for MongoDB with URI mode
+      const submitData = {
+        ...form,
+        uri: form.type === 'mongodb' && connectionMode === 'uri' ? form.uri : undefined,
+      }
       if (editingConnection) {
-        await connectionsApi.update(editingConnection.id, form)
+        await connectionsApi.update(editingConnection.id, submitData)
       } else {
-        await connectionsApi.create(form)
+        await connectionsApi.create(submitData)
       }
       setShowModal(false)
       await loadData()

@@ -46,7 +46,7 @@ export const createConnectionSchema = Joi.object({
   databaseName: Joi.string().min(1).max(255).required().messages({
     'string.empty': 'Database name is required',
   }),
-  uri: Joi.string().uri().optional(),
+  uri: Joi.string().allow(null, '').optional(),
 });
 
 export const updateConnectionSchema = Joi.object({
@@ -81,5 +81,5 @@ export const testConnectionSchema = Joi.object({
   }),
   password: Joi.string().min(1).required(),
   databaseName: Joi.string().min(1).max(255).required(),
-  uri: Joi.string().uri().optional(),
+  uri: Joi.string().allow(null, '').optional(),
 });
