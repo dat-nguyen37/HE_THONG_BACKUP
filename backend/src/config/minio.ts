@@ -1,15 +1,23 @@
-import { S3Client, ListObjectsV2Command, GetObjectCommand, DeleteObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import dotenv from 'dotenv';
+import {
+  S3Client,
+  ListObjectsV2Command,
+  GetObjectCommand,
+  DeleteObjectCommand,
+  HeadObjectCommand,
+} from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import dotenv from "dotenv";
 
 dotenv.config();
 
 // MinIO Configuration (S3-compatible)
-const MINIO_ENDPOINT = process.env.MINIO_ENDPOINT || 'http://localhost:9000';
-const MINIO_ACCESS_KEY = process.env.MINIO_ACCESS_KEY || 'minioadmin';
-const MINIO_SECRET_KEY = process.env.MINIO_SECRET_KEY || 'minioadmin';
-const MINIO_BUCKET = process.env.MINIO_BUCKET || 'webbackupmanager';
-const MINIO_REGION = process.env.MINIO_REGION || 'us-east-1';
+const MINIO_ENDPOINT = process.env.MINIO_ENDPOINT || "http://localhost:9000";
+const MINIO_PUBLIC_ENDPOINT =
+  process.env.MINIO_PUBLIC_ENDPOINT || MINIO_ENDPOINT;
+const MINIO_ACCESS_KEY = process.env.MINIO_ACCESS_KEY || "minioadmin";
+const MINIO_SECRET_KEY = process.env.MINIO_SECRET_KEY || "minioadmin";
+const MINIO_BUCKET = process.env.MINIO_BUCKET || "webbackupmanager";
+const MINIO_REGION = process.env.MINIO_REGION || "us-east-1";
 
 /**
  * Create S3-compatible client for MinIO
@@ -24,6 +32,19 @@ export const s3Client = new S3Client({
   forcePathStyle: true, // Required for MinIO
 });
 
+/**
+ * Client PUBLIC - chỉ dùng để tạo presigned URL cho browser tải file
+ */
+export const s3PublicClient = new S3Client({
+  endpoint: MINIO_PUBLIC_ENDPOINT,
+  region: MINIO_REGION,
+  credentials: {
+    accessKeyId: MINIO_ACCESS_KEY,
+    secretAccessKey: MINIO_SECRET_KEY,
+  },
+  forcePathStyle: true,
+});
+
 export const BUCKET_NAME = MINIO_BUCKET;
 
 /**
@@ -31,16 +52,16 @@ export const BUCKET_NAME = MINIO_BUCKET;
  */
 export async function initMinIO(): Promise<void> {
   try {
-    const { HeadBucketCommand } = await import('@aws-sdk/client-s3');
+    const { HeadBucketCommand } = await import("@aws-sdk/client-s3");
     await s3Client.send(new HeadBucketCommand({ Bucket: MINIO_BUCKET }));
     console.log(`✅ MinIO bucket '${MINIO_BUCKET}' exists`);
   } catch (error: any) {
-    if (error.name === 'NotFound' || error.$metadata?.httpStatusCode === 404) {
-      const { CreateBucketCommand } = await import('@aws-sdk/client-s3');
+    if (error.name === "NotFound" || error.$metadata?.httpStatusCode === 404) {
+      const { CreateBucketCommand } = await import("@aws-sdk/client-s3");
       await s3Client.send(new CreateBucketCommand({ Bucket: MINIO_BUCKET }));
       console.log(`✅ MinIO bucket '${MINIO_BUCKET}' created`);
     } else {
-      console.error('❌ MinIO initialization failed:', error.message);
+      console.error("❌ MinIO initialization failed:", error.message);
     }
   }
 }
@@ -51,7 +72,7 @@ export async function initMinIO(): Promise<void> {
 export async function listMinIOFiles(prefix?: string): Promise<any[]> {
   const command = new ListObjectsV2Command({
     Bucket: MINIO_BUCKET,
-    Prefix: prefix || '',
+    Prefix: prefix || "",
   });
 
   const response = await s3Client.send(command);
@@ -73,13 +94,16 @@ export async function getMinIOFileMetadata(key: string): Promise<any> {
 /**
  * Generate presigned download URL
  */
-export async function getMinIODownloadUrl(key: string, expiresIn = 3600): Promise<string> {
+export async function getMinIODownloadUrl(
+  key: string,
+  expiresIn = 3600,
+): Promise<string> {
   const command = new GetObjectCommand({
     Bucket: MINIO_BUCKET,
     Key: key,
   });
 
-  return getSignedUrl(s3Client, command, { expiresIn });
+  return getSignedUrl(s3PublicClient, command, { expiresIn });
 }
 
 /**
@@ -96,6 +120,7 @@ export async function deleteMinIOFile(key: string): Promise<void> {
 
 export default {
   s3Client,
+  s3PublicClient,
   BUCKET_NAME,
   initMinIO,
   listMinIOFiles,
