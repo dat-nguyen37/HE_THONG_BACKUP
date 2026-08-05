@@ -1,0 +1,332 @@
+import scheduleRepository from "../repositories/schedule.repository";
+import connectionRepository from "../repositories/connection.repository";
+import backupRepository from "../repositories/backup.repository";
+import encryptionService from "./encryption.service";
+import { getNextRunTime } from "./cron.service";
+import { AppError } from "../types/auth.types";
+import { spawn, execSync } from "child_process";
+import path from "path";
+import fs from "fs";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { s3Client, BUCKET_NAME } from "../config/minio";
+import { buildDumpCommand, getDumpFileExtension } from "../utils/dump-command";
+
+const BACKUP_DIR =
+  process.env.BACKUP_DIR || path.join(process.cwd(), "backups");
+
+// Ensure backup directory exists
+if (!fs.existsSync(BACKUP_DIR)) {
+  fs.mkdirSync(BACKUP_DIR, { recursive: true });
+}
+
+// Store active scheduled backups for progress tracking
+const activeScheduledBackups = new Map<string, boolean>();
+
+/**
+ * Scheduler Service
+ * Background scheduler để chạy backup theo lịch
+ * Chạy mỗi phút, kiểm tra schedule nào đến hạn
+ */
+const schedulerService = {
+  intervalId: null as NodeJS.Timeout | null,
+
+  /**
+   * Start the scheduler
+   * Chạy mỗi 60 giây để kiểm tra schedule
+   */
+  start(): void {
+    console.log("⏰ Starting backup scheduler...");
+
+    // Run immediately on start
+    this.checkAndExecuteDueSchedules().catch((err) => {
+      console.error("❌ Scheduler initial check failed:", err);
+    });
+
+    // Then run every 60 seconds
+    this.intervalId = setInterval(() => {
+      this.checkAndExecuteDueSchedules().catch((err) => {
+        console.error("❌ Scheduler check failed:", err);
+      });
+    }, 60_000);
+
+    console.log("✅ Backup scheduler started (checking every 60 seconds)");
+  },
+
+  /**
+   * Stop the scheduler
+   */
+  stop(): void {
+    if (this.intervalId) {
+      clearInterval(this.intervalId);
+      this.intervalId = null;
+      console.log("⏹️ Backup scheduler stopped");
+    }
+  },
+
+  /**
+   * Check for due schedules and execute them
+   */
+  async checkAndExecuteDueSchedules(): Promise<void> {
+    try {
+      const dueSchedules = await scheduleRepository.findActiveSchedules();
+      const now = new Date();
+
+      for (const schedule of dueSchedules) {
+        if (!schedule.nextRunAt) continue;
+
+        const nextRunAt = new Date(schedule.nextRunAt);
+        if (nextRunAt <= now) {
+          // Check if this schedule is already being executed
+          if (activeScheduledBackups.has(schedule.id)) {
+            console.log(
+              `⏭️ Schedule "${schedule.name}" (${schedule.id}) already running, skipping`,
+            );
+            continue;
+          }
+
+          console.log(
+            `🚀 Executing scheduled backup: "${schedule.name}" (${schedule.id})`,
+          );
+          this.executeScheduledBackup(schedule).catch((err) => {
+            console.error(
+              `❌ Scheduled backup failed for "${schedule.name}":`,
+              err,
+            );
+          });
+        }
+      }
+    } catch (error) {
+      console.error("❌ Error checking due schedules:", error);
+    }
+  },
+
+  /**
+   * Execute a scheduled backup
+   */
+  async executeScheduledBackup(schedule: any): Promise<void> {
+    const scheduleId = schedule.id;
+    const connection = schedule.connection;
+    console.log("dss", connection.uri);
+
+    if (!connection) {
+      console.error(`❌ Schedule "${schedule.name}" has no connection`);
+      await this.updateScheduleFailure(scheduleId, "No connection found");
+      return;
+    }
+
+    // Mark as running
+    activeScheduledBackups.set(scheduleId, true);
+
+    try {
+      // 1. Decrypt password
+      const password = encryptionService.decrypt(
+        connection.passwordEncrypted,
+        connection.encryptionIv,
+        connection.encryptionTag,
+      );
+
+      // 2. Create backup record
+      const backup = await backupRepository.create({
+        connectionId: schedule.connectionId,
+        connectionName: connection.name,
+        connectionType: connection.type,
+        type: "scheduled",
+        createdBy: schedule.createdBy,
+      });
+
+      // 3. Execute backup
+      const timestamp = new Date()
+        .toISOString()
+        .replace(/[:.]/g, "-")
+        .slice(0, 19);
+      // For MongoDB, final file is tar.gz
+      const filename =
+        connection.type === "mongodb"
+          ? `${connection.databaseName}_${timestamp}.tar.gz`
+          : `${connection.databaseName}_${timestamp}${getDumpFileExtension(connection.type)}`;
+      const tempFilePath =
+        connection.type === "mongodb"
+          ? path.join(BACKUP_DIR, `${connection.databaseName}_${timestamp}`)
+          : path.join(BACKUP_DIR, filename);
+      const s3Key = `${connection.type}/${connection.databaseName}/${filename}`;
+
+      // Update status to dumping
+      await backupRepository.updateStatus(backup.id, "dumping", { filename });
+
+      // Build dump command
+      const { command, args } = buildDumpCommand({
+        type: connection.type,
+        host: connection.host,
+        port: connection.port,
+        username: connection.username,
+        password,
+        databaseName: connection.databaseName,
+        outputPath: tempFilePath,
+        uri: connection.uri || undefined,
+      });
+
+      // Execute dump
+      await this.executeCommand(command, args, password);
+
+      // Get file size
+      let uploadFilePath = tempFilePath;
+      if (connection.type === "mongodb") {
+        const tarPath = `${tempFilePath}.tar.gz`;
+        const dumpDirName = path.basename(tempFilePath);
+        execSync(`tar -czf "${tarPath}" -C "${BACKUP_DIR}" "${dumpDirName}"`, {
+          stdio: "ignore",
+        });
+        uploadFilePath = tarPath;
+        console.log(`📦 Compressed MongoDB dump: ${tarPath}`);
+      }
+
+      const stats = fs.statSync(uploadFilePath);
+      const fileSize = stats.size;
+
+      // Update progress to uploading
+      await backupRepository.updateStatus(backup.id, "uploading", {
+        progress: 70,
+        fileSize,
+      });
+
+      // Upload to MinIO
+      const fileBuffer = fs.readFileSync(uploadFilePath);
+      await s3Client.send(
+        new PutObjectCommand({
+          Bucket: BUCKET_NAME,
+          Key: s3Key,
+          Body: fileBuffer,
+          ContentType: "application/octet-stream",
+        }),
+      );
+      console.log(`✅ Uploaded to MinIO: ${s3Key}`);
+
+      // Delete temp files
+      if (connection.type === "mongodb") {
+        if (fs.existsSync(uploadFilePath)) {
+          fs.unlinkSync(uploadFilePath);
+        }
+        const dumpDirName = path.basename(tempFilePath);
+        const dumpDir = path.join(BACKUP_DIR, dumpDirName);
+        if (fs.existsSync(dumpDir)) {
+          fs.rmSync(dumpDir, { recursive: true, force: true });
+        }
+      } else {
+        fs.unlinkSync(tempFilePath);
+      }
+
+      // Complete
+      await backupRepository.updateStatus(backup.id, "completed", {
+        progress: 100,
+        compressedSize: fileSize,
+        filePath: `minio:${s3Key}`,
+      });
+
+      // 4. Update schedule: nextRunAt, lastRunAt, lastRunStatus
+      const nextRunAt = getNextRunTime(schedule.cronExpression);
+      await scheduleRepository.update(scheduleId, schedule.createdBy, {
+        lastRunAt: new Date(),
+        lastRunStatus: "completed",
+        nextRunAt,
+        consecutiveFailures: 0,
+        lastErrorMessage: null,
+      });
+
+      console.log(`✅ Scheduled backup completed: "${schedule.name}"`);
+    } catch (error: any) {
+      console.error(`❌ Scheduled backup failed: "${schedule.name}"`, error);
+      await this.updateScheduleFailure(
+        scheduleId,
+        error.message || "Unknown error",
+        schedule.createdBy,
+      );
+    } finally {
+      activeScheduledBackups.delete(scheduleId);
+    }
+  },
+
+  /**
+   * Update schedule failure
+   */
+  async updateScheduleFailure(
+    scheduleId: string,
+    errorMessage: string,
+    createdBy?: string,
+  ): Promise<void> {
+    try {
+      // If createdBy not provided, we need to find it from the schedule
+      let userId = createdBy;
+      if (!userId) {
+        // Find schedule without userId filter (for scheduled backups)
+        const { default: BackupSchedule } =
+          await import("../database/models/BackupSchedule");
+        const schedule = await BackupSchedule.findByPk(scheduleId);
+        if (!schedule) return;
+        userId = schedule.createdBy;
+      }
+
+      // Get current schedule to increment consecutiveFailures
+      const schedule = await scheduleRepository.findById(scheduleId, userId);
+      if (!schedule) return;
+
+      const consecutiveFailures = (schedule.consecutiveFailures || 0) + 1;
+      const nextRunAt = getNextRunTime(schedule.cronExpression);
+
+      await scheduleRepository.update(scheduleId, userId, {
+        lastRunAt: new Date(),
+        lastRunStatus: "failed",
+        nextRunAt,
+        consecutiveFailures,
+        lastErrorMessage: errorMessage,
+      });
+    } catch (error) {
+      console.error("Error updating schedule failure:", error);
+    }
+  },
+
+  /**
+   * Execute command (same as backup.service.ts)
+   */
+  executeCommand(
+    command: string,
+    args: string[],
+    password: string,
+  ): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const child = spawn(command, args, {
+        stdio: ["pipe", "pipe", "pipe"],
+        env: {
+          ...process.env,
+          PGPASSWORD: password,
+        },
+        shell: true,
+      });
+
+      let stderr = "";
+
+      child.stderr?.on("data", (data) => {
+        stderr += data.toString();
+      });
+
+      child.on("close", (code) => {
+        if (code === 0) {
+          resolve();
+        } else {
+          reject(new Error(`Command failed with code ${code}: ${stderr}`));
+        }
+      });
+
+      child.on("error", (error) => {
+        reject(error);
+      });
+
+      // For MySQL, write password to stdin
+      if (command === "mysqldump" || command === "mysql") {
+        child.stdin?.write(password);
+        child.stdin?.end();
+      }
+    });
+  },
+};
+
+export default schedulerService;

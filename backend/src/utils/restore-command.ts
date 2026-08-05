@@ -11,31 +11,39 @@ interface RestoreOptions {
   password: string;
   databaseName: string;
   filePath: string;
+  uri?: string;
 }
 
-export function buildRestoreCommand(options: RestoreOptions): { command: string; args: string[] } {
-  const { type, host, port, username, password, databaseName, filePath } = options;
+export interface RestoreCommand {
+  command: string;
+  args: string[];
+  useStdin?: boolean;
+  stdinFile?: string;
+}
+
+export function buildRestoreCommand(options: RestoreOptions): RestoreCommand {
+  const { type, host, port, username, password, databaseName, filePath, uri } = options;
 
   switch (type) {
-    case 'postgresql':
+    case "postgresql":
       return {
-        command: 'pg_restore',
+        command: "pg_restore",
         args: [
           `-h ${host}`,
           `-p ${port.toString()}`,
           `-U ${username}`,
           `-d ${databaseName}`,
-          '--clean',
-          '--if-exists',
-          '--no-owner',
-          '--no-acl',
+          "--clean",
+          "--if-exists",
+          "--no-owner",
+          "--no-acl",
           filePath,
         ],
       };
 
-    case 'mysql':
+    case "mysql":
       return {
-        command: 'mysql',
+        command: "mysql",
         args: [
           `-h ${host}`,
           `-P ${port.toString()}`,
@@ -43,32 +51,34 @@ export function buildRestoreCommand(options: RestoreOptions): { command: string;
           `-p${password}`,
           databaseName,
         ],
-        // stdin redirect needed
+        useStdin: true,
+        stdinFile: filePath,
       };
 
-    case 'mongodb':
+    case "mongodb":
+      if (uri) {
+        return {
+          command: "mongorestore",
+          args: [`--uri=${uri}`, `--db=${databaseName}`, "--drop", filePath],
+        };
+      }
       return {
-        command: 'mongorestore',
-        args: username ? [
+        command: "mongorestore",
+        args: [
           `--host ${host}`,
           `--port ${port.toString()}`,
-          `--username ${username}`,
-          `--password ${password}`,
-          `--db ${databaseName}`,
-          '--drop',
-          filePath,
-        ] : [
-          `--host ${host}`,
-          `--port ${port.toString()}`,
-          `--db ${databaseName}`,
-          '--drop',
+          ...(username
+            ? [`--username ${username}`, `--password ${password}`]
+            : []),
+          `--db=${databaseName}`,
+          "--drop",
           filePath,
         ],
       };
 
-    case 'mssql':
+    case "mssql":
       return {
-        command: 'sqlcmd',
+        command: "sqlcmd",
         args: [
           `-S ${host},${port}`,
           `-U ${username}`,

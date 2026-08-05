@@ -31,6 +31,7 @@
 - Fixed `SequelizeEagerLoadingError`: Added `belongsTo` association between BackupSchedule and Connection
 - Fixed `connectionName: "Unknown"`: Fetch schedule with connection info after create
 - Removed foreign key references from Backup/BackupSchedule models (caused constraint errors)
+- **[2026-08-04] Fixed: Scheduled backups not executing** - Thêm scheduler.service.ts chạy mỗi phút để kiểm tra và thực thi backup theo lịch
 
 ---
 
@@ -60,6 +61,7 @@
 - `backend/src/repositories/schedule.repository.ts` - DB operations
 - `backend/src/services/cron.service.ts` - Cron expression parser
 - `backend/src/services/schedule.service.ts` - Business logic
+- `backend/src/services/scheduler.service.ts` - Background scheduler (thực thi backup theo lịch)
 - `backend/src/validators/schedule.validator.ts` - Joi validation
 - `backend/src/controllers/schedule.controller.ts` - HTTP handlers
 - `backend/src/routes/schedule.routes.ts` - Express routes
@@ -78,3 +80,33 @@
 - Every weekday at 2:00 AM: `0 2 * * 1-5`
 - Every 6 hours: `0 */6 * * *`
 - Every 12 hours: `0 */12 * * *`
+
+## Scheduler Architecture (Added 2026-08-04)
+
+### Vấn đề ban đầu
+- Schedule có `nextRunAt` nhưng không có scheduler chạy trong backend
+- Frontend hiển thị "Overdue" khi `nextRunAt < now` nhưng backup không được tạo
+
+### Giải pháp
+- Tạo `scheduler.service.ts` với background scheduler chạy mỗi 60 giây
+- Scheduler kiểm tra các schedule có `isActive=true` và `nextRunAt <= now`
+- Với mỗi schedule đến hạn:
+  1. Tạo backup record với `type: "scheduled"`
+  2. Execute backup (dump → upload MinIO → cleanup)
+  3. Cập nhật `nextRunAt`, `lastRunAt`, `lastRunStatus`
+  4. Nếu fail, tăng `consecutiveFailures` và lưu `lastErrorMessage`
+
+### Flow
+```
+Server Start → schedulerService.start()
+    ↓
+Every 60s → checkAndExecuteDueSchedules()
+    ↓
+For each due schedule → executeScheduledBackup()
+    ↓
+Backup complete → update schedule (nextRunAt, lastRunAt, status)
+```
+
+### Files
+- `backend/src/services/scheduler.service.ts` - Background scheduler
+- `backend/src/index.ts` - Start scheduler on server boot

@@ -17,7 +17,6 @@ export interface Schedule {
   name: string;
   cronExpression: string;
   timezone: string;
-  maxBackups: number;
   isActive: boolean;
   lastRunAt: string | null;
   lastRunStatus: ScheduleStatus | null;
@@ -34,14 +33,12 @@ export interface CreateScheduleDTO {
   name: string;
   cronExpression: string;
   timezone?: string;
-  maxBackups?: number;
 }
 
 export interface UpdateScheduleDTO {
   name?: string;
   cronExpression?: string;
   timezone?: string;
-  maxBackups?: number;
 }
 
 export interface CronValidation {

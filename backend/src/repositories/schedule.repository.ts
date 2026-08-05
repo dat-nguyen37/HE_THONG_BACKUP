@@ -49,10 +49,11 @@ const scheduleRepository = {
             "host",
             "port",
             "username",
-            "password_encrypted",
-            "encryption_iv",
-            "encryption_tag",
-            "database_name",
+            "passwordEncrypted",
+            "encryptionIv",
+            "encryptionTag",
+            "databaseName",
+            "uri",
           ],
         },
       ],
@@ -74,7 +75,6 @@ const scheduleRepository = {
     name: string;
     cronExpression: string;
     timezone: string;
-    maxBackups: number;
     nextRunAt: Date;
     createdBy: string;
   }): Promise<any> {
@@ -88,13 +88,12 @@ const scheduleRepository = {
       name: string;
       cronExpression: string;
       timezone: string;
-      maxBackups: number;
       nextRunAt: Date | null;
       isActive: boolean;
       lastRunAt: Date;
       lastRunStatus: string;
       consecutiveFailures: number;
-      lastErrorMessage: string;
+      lastErrorMessage: string | null;
     }>,
   ): Promise<any | null> {
     const schedule = await BackupSchedule.findOne({

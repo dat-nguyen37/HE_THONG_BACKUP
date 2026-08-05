@@ -13,6 +13,7 @@ import { createFileRoutes } from "./routes/file.routes";
 import { createRestoreRoutes } from "./routes/restore.routes";
 import { createDashboardRoutes } from "./routes/dashboard.routes";
 import { createRetentionRoutes } from "./routes/retention.routes";
+import schedulerService from "./services/scheduler.service";
 
 // Load environment variables
 dotenv.config();
@@ -124,6 +125,8 @@ const startServer = async (): Promise<void> => {
       console.log("   GET  /api/backups/:id/progress - Get backup progress");
       console.log("   POST /api/backups/:id/cancel - Cancel backup");
       console.log("");
+      console.log("⏰ Starting backup scheduler...");
+      schedulerService.start();
 
       // Seed admin user
       seedAdminUser();
@@ -167,5 +170,18 @@ const seedAdminUser = async (): Promise<void> => {
 
 // Start the server
 startServer();
+
+// Graceful shutdown
+process.on("SIGTERM", () => {
+  console.log("SIGTERM received, shutting down gracefully...");
+  schedulerService.stop();
+  process.exit(0);
+});
+
+process.on("SIGINT", () => {
+  console.log("SIGINT received, shutting down gracefully...");
+  schedulerService.stop();
+  process.exit(0);
+});
 
 export default app;

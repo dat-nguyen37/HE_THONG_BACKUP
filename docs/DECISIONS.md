@@ -306,3 +306,19 @@
 
 ---
 
+## [Background Scheduler for Scheduled Backups]
+
+- **Bối cảnh:** Schedule có `nextRunAt` nhưng backup không được execute khi đến hạn. Frontend hiển thị "Overdue" nhưng không có file backup nào được tạo.
+- **Quyết định:** Tạo `scheduler.service.ts` với background scheduler chạy mỗi 60 giây để kiểm tra và thực thi backup theo lịch.
+- **Lý do:**
+  - Không có scheduler → scheduled backups không bao giờ chạy
+  - Dùng `setInterval` mỗi 60s để check schedules due
+  - Mỗi schedule chạy xong tự động tính `nextRunAt` tiếp theo
+  - Handle errors: tăng `consecutiveFailures`, lưu `lastErrorMessage`
+  - Graceful shutdown khi server stop
+- **File liên quan:**
+  - `backend/src/services/scheduler.service.ts` - Background scheduler
+  - `backend/src/index.ts` - Start scheduler on server boot
+
+---
+

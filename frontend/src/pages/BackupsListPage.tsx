@@ -81,7 +81,6 @@ export default function BackupsListPage() {
     connectionId: "",
     name: "",
     cronExpression: "0 2 * * *",
-    maxBackups: 7,
   });
 
   useEffect(() => {
@@ -148,7 +147,6 @@ export default function BackupsListPage() {
         connectionId: selectedConnection?.id || "",
         name: "",
         cronExpression: "0 2 * * *",
-        maxBackups: 7,
       });
       await loadData();
       setActiveTab("schedule");
@@ -455,25 +453,6 @@ export default function BackupsListPage() {
                   <p className="text-sm text-on-surface-variant">
                     {describeCron(createForm.cronExpression)}
                   </p>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="font-label-md text-label-md text-on-surface-variant">
-                    Max Backups
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={100}
-                    value={createForm.maxBackups}
-                    onChange={(e) =>
-                      setCreateForm({
-                        ...createForm,
-                        maxBackups: parseInt(e.target.value) || 7,
-                      })
-                    }
-                    className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none"
-                  />
                 </div>
 
                 <div className="flex justify-end">

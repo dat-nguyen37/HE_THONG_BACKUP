@@ -18,14 +18,12 @@ export const createScheduleSchema = Joi.object({
     'string.empty': 'Cron expression is required',
   }),
   timezone: Joi.string().default('Asia/Ho_Chi_Minh'),
-  maxBackups: Joi.number().integer().min(1).max(100).default(7),
 });
 
 export const updateScheduleSchema = Joi.object({
   name: Joi.string().min(1).max(255),
   cronExpression: Joi.string(),
   timezone: Joi.string(),
-  maxBackups: Joi.number().integer().min(1).max(100),
 }).min(1).messages({
   'object.min': 'At least one field must be provided for update',
 });

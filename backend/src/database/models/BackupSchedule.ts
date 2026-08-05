@@ -12,7 +12,6 @@ class BackupSchedule extends Model {
   declare name: string;
   declare cronExpression: string;
   declare timezone: string;
-  declare maxBackups: number;
   declare isActive: boolean;
   declare lastRunAt: Date | null;
   declare lastRunStatus: string | null;
@@ -47,14 +46,6 @@ BackupSchedule.init(
       type: DataTypes.STRING(100),
       allowNull: false,
       defaultValue: 'Asia/Ho_Chi_Minh',
-    },
-    maxBackups: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-      defaultValue: 7,
-      validate: {
-        min: 1,
-      },
     },
     isActive: {
       type: DataTypes.BOOLEAN,

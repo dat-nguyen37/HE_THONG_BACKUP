@@ -99,7 +99,6 @@ const scheduleService = {
       name: data.name,
       cronExpression: data.cronExpression,
       timezone: data.timezone || "Asia/Ho_Chi_Minh",
-      maxBackups: data.maxBackups || 7,
       nextRunAt,
       createdBy: userId,
     });
@@ -200,7 +199,6 @@ const scheduleService = {
       name: schedule.name,
       cronExpression: schedule.cronExpression,
       timezone: schedule.timezone,
-      maxBackups: schedule.maxBackups,
       isActive: schedule.isActive,
       lastRunAt: schedule.lastRunAt,
       lastRunStatus: schedule.lastRunStatus,

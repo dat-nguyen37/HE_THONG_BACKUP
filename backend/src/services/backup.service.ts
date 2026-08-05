@@ -112,7 +112,10 @@ const backupService = {
       .toISOString()
       .replace(/[:.]/g, "-")
       .slice(0, 19);
-    const filename = `${connInfo.databaseName}_${timestamp}${getDumpFileExtension(connInfo.type)}`;
+    // For MongoDB, final file is tar.gz
+    const filename = connInfo.type === "mongodb"
+      ? `${connInfo.databaseName}_${timestamp}.tar.gz`
+      : `${connInfo.databaseName}_${timestamp}${getDumpFileExtension(connInfo.type)}`;
     // For MongoDB, --out needs a directory path (no extension)
     const tempFilePath = connInfo.type === "mongodb"
       ? path.join(BACKUP_DIR, `${connInfo.databaseName}_${timestamp}`)

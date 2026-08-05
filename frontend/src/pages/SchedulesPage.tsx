@@ -26,7 +26,6 @@ export default function SchedulesPage() {
     connectionId: "",
     name: "",
     cronExpression: "0 2 * * *",
-    maxBackups: 7,
   });
   const [isCreating, setIsCreating] = useState(false);
 
@@ -59,7 +58,6 @@ export default function SchedulesPage() {
         connectionId: "",
         name: "",
         cronExpression: "0 2 * * *",
-        maxBackups: 7,
       });
       await loadData();
     } catch (err) {
@@ -197,24 +195,6 @@ export default function SchedulesPage() {
                 <p className="text-on-surface-variant text-xs mt-1">
                   {describeCron(createForm.cronExpression)}
                 </p>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="font-label-md text-label-md text-on-surface-variant">
-                  Max Backups
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={100}
-                  value={createForm.maxBackups}
-                  onChange={(e) =>
-                    setCreateForm({
-                      ...createForm,
-                      maxBackups: parseInt(e.target.value) || 7,
-                    })
-                  }
-                  className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none"
-                />
               </div>
             </div>
             <div className="flex gap-3 mt-6">
