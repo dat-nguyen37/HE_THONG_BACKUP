@@ -13,6 +13,7 @@ import FileDetailPage from "./pages/FileDetailPage";
 import RestorePage from "./pages/RestorePage";
 import RestoreDetailPage from "./pages/RestoreDetailPage";
 import SettingsPage from "./pages/SettingsPage";
+import LogsPage from "./pages/LogsPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
@@ -107,6 +108,14 @@ function App() {
         element={
           <ProtectedRoute>
             <SettingsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/logs"
+        element={
+          <ProtectedRoute>
+            <LogsPage />
           </ProtectedRoute>
         }
       />

@@ -9,6 +9,8 @@ export const createFileRoutes = (): Router => {
   router.use(authMiddleware.requireAuth);
 
   router.get('/stats', controller.getStats);
+  router.get('/directories', controller.getDirectories);
+  router.get('/connection/:connectionId/files', controller.getFilesByConnection);
   router.get('/tree', controller.getTree);
   router.post('/retention', controller.applyRetention);
   router.get('/', controller.getAll);

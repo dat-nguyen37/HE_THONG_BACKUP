@@ -86,3 +86,27 @@ MINIO_SECRET_KEY=minioadmin
 MINIO_BUCKET=webbackupmanager
 MINIO_REGION=us-east-1
 ```
+
+---
+
+## Pagination Feature - Added 2026-08-09
+
+- **Trạng thái:** In Progress
+- **Mô tả:** Thêm phân trang cho directories và files trong Files tab, và retention rules trong Retention tab
+
+### Changes:
+1. **Files Tab - Directories**: Chỉ list các connections (directories), mỗi trang 10 items
+2. **Files Tab - Files**: Khi mở 1 connection, list files của connection đó với pagination
+3. **Retention Tab**: Phân trang retention rules
+
+### API Changes:
+- `GET /api/files/tree` → `GET /api/files/directories?page=1&limit=10` (paginated directories)
+- `GET /api/files/connection/:id?page=1&limit=10` (paginated files in connection)
+- `GET /api/retention?page=1&limit=10` (paginated retention rules)
+
+### Files:
+- `backend/src/services/file.service.ts` - Thêm getDirectories(), getFilesByConnection()
+- `backend/src/controllers/file.controller.ts` - Thêm getDirectories(), getFilesByConnection()
+- `backend/src/routes/file.routes.ts` - Thêm routes mới
+- `frontend/src/services/filesApi.ts` - Thêm API calls mới
+- `frontend/src/pages/FilesPage.tsx` - Cập nhật UI với pagination

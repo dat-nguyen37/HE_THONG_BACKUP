@@ -422,6 +422,37 @@
 
 ---
 
+## [Alert System: Auto-generate Alerts for Backup/Restore Events]
+
+- **Bối cảnh:** Cần hệ thống cảnh báo tự động khi có sự kiện quan trọng (backup fail, restore fail, storage warning)
+- **Quyết định:** Tạo bảng `alerts` + alert service, tự động tạo alerts khi backup/restore fail
+- **Lý do:**
+  - User cần biết khi nào có vấn đề mà không cần check từng backup
+  - Alerts giúp detect issues nhanh hơn là check logs thủ công
+  - Dashboard hiển thị unread count để user thấy có vấn đề
+  - Logs page để xem chi tiết tất cả alerts
+- **Alert Types:**
+  - `backup_failed` (error): Backup thất bại
+  - `restore_failed` (error): Restore thất bại
+  - `no_backup` (warning): Chưa có backup X ngày
+  - `storage_warning` (warning): Dung lượng > 80%
+- **Flow:**
+  - Backup fail → alertService.create() → Lưu DB → Dashboard hiển thị count
+  - User vào Logs page → Xem chi tiết alerts → Mark as read / Dismiss
+- **File liên quan:**
+  - `backend/src/database/models/Alert.ts` - Model
+  - `backend/src/services/alert.service.ts` - Service
+  - `backend/src/controllers/alert.controller.ts` - Controller
+  - `backend/src/routes/alert.routes.ts` - Routes
+  - `backend/src/services/backup.service.ts` - Tạo alert khi backup fail
+  - `backend/src/services/restore.service.ts` - Tạo alert khi restore fail
+  - `backend/src/services/dashboard.service.ts` - Đếm unread alerts
+  - `frontend/src/services/alertsApi.ts` - API service
+  - `frontend/src/components/AlertDropdown.tsx` - Header dropdown
+  - `frontend/src/pages/LogsPage.tsx` - Logs page với pagination
+
+---
+
 ## [2FA: Temp Token for Login Flow]
 
 - **Bối cảnh:** Khi login với 2FA, cần liên kết login request với 2FA verification

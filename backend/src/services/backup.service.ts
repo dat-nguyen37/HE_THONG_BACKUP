@@ -20,6 +20,7 @@ import {
 } from "../utils/dump-command";
 import { calculateBufferChecksum } from "../utils/checksum";
 import notificationService from "./notification.service";
+import alertService from "./alert.service";
 
 /**
  * Backup Service
@@ -283,6 +284,17 @@ const backupService = {
             userId,
             error,
           );
+
+          // Create alert for failed backup
+          await alertService.create({
+            userId,
+            type: "backup_failed",
+            severity: "error",
+            title: "Backup Failed",
+            message: `Backup for "${(backup as any).connectionName}" failed: ${error.message}`,
+            connectionId: (backup as any).connectionId,
+            backupId: backup.id,
+          });
         }
       } catch (notifError) {
         console.error("Notification failed:", notifError);

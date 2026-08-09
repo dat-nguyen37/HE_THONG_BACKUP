@@ -16,6 +16,7 @@ import {
 } from "../types/restore.types";
 import { calculateFileChecksum, calculateBufferChecksum } from "../utils/checksum";
 import notificationService from "./notification.service";
+import alertService from "./alert.service";
 
 const TEMP_DIR = path.join(process.cwd(), "temp_restores");
 if (!fs.existsSync(TEMP_DIR)) {
@@ -525,6 +526,16 @@ const restoreService = {
             (restore as any).createdBy,
             error,
           );
+
+          // Create alert for failed restore
+          await alertService.create({
+            userId: (restore as any).createdBy,
+            type: "restore_failed",
+            severity: "error",
+            title: "Restore Failed",
+            message: `Restore to "${(restore as any).targetDatabaseName}" failed: ${error.message}`,
+            restoreId: restore.id,
+          });
         }
       } catch (notifError) {
         console.error("Notification failed:", notifError);

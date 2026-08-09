@@ -93,7 +93,32 @@ export function getDbIcon(type: DatabaseType): string {
 
 // ─── API Calls ──────────────────────────────────────────────────────────────
 
+export interface PaginatedDirectories {
+  directories: ConnectionTree[]
+  total: number
+  page: number
+  totalPages: number
+}
+
+export interface PaginatedFiles {
+  files: FileItem[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+}
+
 export const filesApi = {
+  getDirectories: async (page = 1, limit = 10) => {
+    const res = await request<{ success: boolean; data: PaginatedDirectories }>(`/files/directories?page=${page}&limit=${limit}`, { method: 'GET' })
+    return res.data
+  },
+
+  getFilesByConnection: async (connectionId: string, page = 1, limit = 10) => {
+    const res = await request<{ success: boolean; data: PaginatedFiles }>(`/files/connection/${connectionId}/files?page=${page}&limit=${limit}`, { method: 'GET' })
+    return res.data
+  },
+
   getTree: async () => {
     const res = await request<{ success: boolean; data: ConnectionTree[] }>('/files/tree', { method: 'GET' })
     return res.data

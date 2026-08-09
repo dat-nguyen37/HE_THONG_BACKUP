@@ -13,6 +13,94 @@ import { BackupFile, FileDetail, StorageStats, PaginatedFiles, FileListQuery } f
  */
 const fileService = {
   /**
+   * List directories (connections) with pagination
+   */
+  async getDirectories(userId: string, page = 1, limit = 10): Promise<{ directories: any[]; total: number; page: number; totalPages: number }> {
+    const offset = (page - 1) * limit;
+
+    // Get connections with file counts
+    const { count, rows: connections } = await Connection.findAndCountAll({
+      where: { createdBy: userId },
+      attributes: ['id', 'name', 'type', 'databaseName'],
+      order: [['name', 'ASC']],
+      limit,
+      offset,
+    });
+
+    // Get retention configs
+    const retentionConfigs = await RetentionConfig.findAll({
+      where: { createdBy: userId, isActive: true },
+      attributes: ['connectionId', 'retentionDays'],
+    });
+    const retentionMap = new Map(retentionConfigs.map((r: any) => [r.connectionId, r.retentionDays]));
+
+    // Get file stats for each connection
+    const directories = await Promise.all(connections.map(async (conn: any) => {
+      const stats = await Backup.findAll({
+        where: { createdBy: userId, connectionId: conn.id, status: 'completed' },
+        attributes: [
+          [fn('COUNT', col('id')), 'fileCount'],
+          [fn('SUM', col('file_size')), 'totalSize'],
+        ],
+        raw: true,
+      });
+
+      const fileCount = parseInt((stats[0] as any)?.fileCount) || 0;
+      const totalSize = parseInt((stats[0] as any)?.totalSize) || 0;
+
+      return {
+        connectionId: conn.id,
+        connectionName: conn.name,
+        connectionType: conn.type,
+        databaseName: conn.databaseName,
+        retentionDays: retentionMap.get(conn.id) || 30,
+        fileCount,
+        totalSize,
+      };
+    }));
+
+    // Filter out connections with no files
+    const filteredDirectories = directories.filter(d => d.fileCount > 0);
+
+    return {
+      directories: filteredDirectories,
+      total: filteredDirectories.length,
+      page,
+      totalPages: Math.ceil(filteredDirectories.length / limit),
+    };
+  },
+
+  /**
+   * List files by connection with pagination
+   */
+  async getFilesByConnection(userId: string, connectionId: string, page = 1, limit = 10): Promise<any> {
+    const offset = (page - 1) * limit;
+
+    const { count, rows } = await Backup.findAndCountAll({
+      where: { createdBy: userId, connectionId, status: 'completed' },
+      attributes: ['id', 'filename', 'fileSize', 'compressedSize', 'filePath', 'createdAt'],
+      order: [['createdAt', 'DESC']],
+      limit,
+      offset,
+    });
+
+    return {
+      files: rows.map((b: any) => ({
+        id: b.id,
+        filename: b.filename || 'unknown',
+        fileSize: b.fileSize ? parseInt(b.fileSize) : null,
+        compressedSize: b.compressedSize ? parseInt(b.compressedSize) : null,
+        filePath: b.filePath,
+        createdAt: b.createdAt,
+      })),
+      total: count,
+      page,
+      limit,
+      totalPages: Math.ceil(count / limit),
+    };
+  },
+
+  /**
    * List files grouped by connection (database type → database name → files)
    */
   async getTree(userId: string): Promise<any[]> {

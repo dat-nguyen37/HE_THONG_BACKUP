@@ -7,6 +7,28 @@ import fs from 'fs';
  * File Controller
  */
 export class FileController {
+  getDirectories = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.userId;
+      if (!userId) { res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } }); return; }
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const result = await fileService.getDirectories(userId, page, limit);
+      res.status(200).json({ success: true, data: result } as ApiResponse);
+    } catch (error) { this.handleError(res, error); }
+  };
+
+  getFilesByConnection = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.userId;
+      if (!userId) { res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } }); return; }
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const result = await fileService.getFilesByConnection(userId, req.params.connectionId, page, limit);
+      res.status(200).json({ success: true, data: result } as ApiResponse);
+    } catch (error) { this.handleError(res, error); }
+  };
+
   getTree = async (req: Request, res: Response): Promise<void> => {
     try {
       const userId = req.user?.userId;

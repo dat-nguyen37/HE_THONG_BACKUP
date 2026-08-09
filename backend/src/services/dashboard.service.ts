@@ -2,6 +2,7 @@ import { fn, col, literal, Op } from "sequelize";
 import Backup from "../database/models/Backup";
 import Connection from "../database/models/Connection";
 import Restore from "../database/models/Restore";
+import Alert from "../database/models/Alert";
 import {
   DashboardOverview,
   RecentActivity,
@@ -23,6 +24,7 @@ const dashboardService = {
       storageResult,
       backupsLast24h,
       restoresLast24h,
+      unreadAlerts,
     ] = await Promise.all([
       Connection.count({ where: { createdBy: userId } }),
       Backup.count({ where: { createdBy: userId, status: "completed" } }),
@@ -37,6 +39,9 @@ const dashboardService = {
       Restore.count({
         where: { createdBy: userId, createdAt: { [Op.gte]: last24h } },
       }),
+      Alert.count({
+        where: { userId, isRead: false, isDismissed: false },
+      }),
     ]);
 
     const totalStorageBytes =
@@ -48,7 +53,7 @@ const dashboardService = {
       totalStorageBytes,
       backupsLast24h,
       restoresLast24h,
-      unreadAlerts: 0,
+      unreadAlerts,
     };
   },
 

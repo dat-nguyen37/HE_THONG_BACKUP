@@ -16,6 +16,7 @@ import EmailConfig from './EmailConfig';
 import EmailRecipient from './EmailRecipient';
 import NotificationPreference from './NotificationPreference';
 import TwoFactorConfig from './TwoFactorConfig';
+import Alert from './Alert';
 
 export {
   User,
@@ -31,6 +32,7 @@ export {
   EmailRecipient,
   NotificationPreference,
   TwoFactorConfig,
+  Alert,
 };
 
 // Export default as object with all models
@@ -48,4 +50,5 @@ export default {
   EmailRecipient,
   NotificationPreference,
   TwoFactorConfig,
+  Alert,
 };

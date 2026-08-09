@@ -61,3 +61,62 @@
 - **Mô tả:** Verify SHA256 checksum khi restore để đảm bảo file không bị corrupt
 - **Files:**
   - `backend/src/services/restore.service.ts` - Verify checksum sau khi download
+
+---
+
+## Storage by Database Chart - Added 2026-08-09
+
+- **Trạng thái:** Done
+- **Mô tả:** Chuyển đổi danh sách "Storage by Database" từ text list sang horizontal bar chart
+- **Changes:**
+  - Hiển thị bar chart với màu sắc theo database type
+  - Thêm percentage bar so sánh giữa các databases
+  - Thêm legend ở dưới cùng
+  - Hiển thị total storage
+- **Files:**
+  - `frontend/src/pages/DashboardPage.tsx` - Cập nhật Storage by Database section
+
+---
+
+## Alert System - Added 2026-08-09
+
+- **Trạng thái:** Done
+- **Mô tả:** Hệ thống cảnh báo tự động cho backup/restore failures và storage warnings
+
+### Alert Types:
+| Type | Severity | Mô tả |
+|------|----------|-------|
+| `backup_failed` | error | Backup thất bại |
+| `restore_failed` | error | Restore thất bại |
+| `no_backup` | warning | Chưa có backup X ngày |
+| `storage_warning` | warning | Dung lượng gần đầy |
+
+### Files:
+- `backend/src/database/models/Alert.ts` - Model
+- `backend/src/services/alert.service.ts` - Service
+- `backend/src/controllers/alert.controller.ts` - Controller
+- `backend/src/routes/alert.routes.ts` - Routes
+- `frontend/src/services/alertsApi.ts` - API service
+- `frontend/src/components/AlertDropdown.tsx` - Alert dropdown component
+- `frontend/src/components/DashboardLayout.tsx` - Integrate AlertDropdown
+
+### API Endpoints:
+| Method | Endpoint | Mô tả |
+|--------|----------|-------|
+| GET | /api/alerts | Get all alerts |
+| GET | /api/alerts/unread-count | Get unread count |
+| PATCH | /api/alerts/:id/read | Mark as read |
+| PATCH | /api/alerts/read-all | Mark all as read |
+| PATCH | /api/alerts/:id/dismiss | Dismiss alert |
+
+### Frontend Pages:
+| Route | Page | Mô tả |
+|-------|------|-------|
+| /logs | LogsPage | Danh sách alerts với filters và pagination |
+
+### Sidebar:
+- Thêm link "Logs" vào sidebar navigation
+
+### Pagination:
+- Backend: `GET /api/alerts?page=1&limit=10&severity=error`
+- Frontend: LogsPage với pagination controls
