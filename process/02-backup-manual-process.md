@@ -73,3 +73,15 @@
 - ✅ MySQL backup: quanlytaisan database → 25MB dump → 17.5MB compressed (4.4s)
 - ✅ Backup progress tracking works
 - ✅ Backup status updates (pending → dumping → compressing → uploading → completed)
+
+---
+
+## Checksum (SHA256) - Added 2026-08-09
+
+- **Trạng thái:** Done
+- **Mô tả:** Tính SHA256 checksum khi backup để verify tính toàn vẹn file
+- **Files:**
+  - `backend/src/utils/checksum.ts` - SHA256 utilities (mới)
+  - `backend/src/database/models/Backup.ts` - Thêm field `checksum`
+  - `backend/src/services/backup.service.ts` - Tính checksum sau khi upload
+  - `backend/database/migrations/005_add_checksum_to_backups.sql` - Migration

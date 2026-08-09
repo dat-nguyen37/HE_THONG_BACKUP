@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { useState, ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 
@@ -25,6 +25,7 @@ export default function DashboardLayout({
   children,
   title,
 }: DashboardLayoutProps) {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -34,10 +35,27 @@ export default function DashboardLayout({
     navigate("/login");
   }
 
+  function handleNavClick() {
+    // Close sidebar on mobile after clicking nav item
+    setSidebarOpen(false);
+  }
+
   return (
     <div className="min-h-screen flex bg-background">
+      {/* Mobile Overlay */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className="hidden lg:flex flex-col w-[240px] bg-surface-container-low border-r border-outline-variant fixed left-0 top-0 h-full z-40">
+      <aside
+        className={`fixed left-0 top-0 h-full z-50 w-[240px] bg-surface-container-low border-r border-outline-variant transform transition-transform duration-200 ease-in-out lg:translate-x-0 flex flex-col ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
         {/* Logo */}
         <div className="flex items-center gap-3 px-6 py-5 border-b border-outline-variant">
           <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
@@ -87,6 +105,7 @@ export default function DashboardLayout({
               <Link
                 key={item.path}
                 to={item.disabled ? "#" : item.path}
+                onClick={handleNavClick}
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
                   item.disabled
                     ? "opacity-40 cursor-not-allowed"
@@ -94,7 +113,6 @@ export default function DashboardLayout({
                       ? "bg-primary/10 text-primary"
                       : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
                 }`}
-                onClick={(e) => item.disabled && e.preventDefault()}
               >
                 <span
                   className="material-symbols-outlined text-[20px]"
@@ -112,8 +130,8 @@ export default function DashboardLayout({
           })}
         </nav>
 
-        {/* Logout */}
-        <div className="px-3 py-4 border-t border-outline-variant">
+        {/* Logout - pushed to bottom */}
+        <div className="px-3 py-4 border-t border-outline-variant mt-auto">
           <button
             onClick={handleLogout}
             className="flex items-center gap-3 px-4 py-3 w-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-all"
@@ -129,10 +147,13 @@ export default function DashboardLayout({
       {/* Main Content */}
       <div className="flex-1 lg:pl-[240px] flex flex-col min-h-screen">
         {/* Top Header */}
-        <header className="sticky top-0 z-50 flex items-center justify-between h-16 px-6 bg-surface-container-low/80 backdrop-blur-md border-b border-outline-variant">
+        <header className="sticky top-0 z-30 flex items-center justify-between h-16 px-4 sm:px-6 bg-surface-container-low/80 backdrop-blur-md border-b border-outline-variant">
           <div className="flex items-center gap-4">
             {/* Mobile menu button */}
-            <button className="lg:hidden material-symbols-outlined text-primary">
+            <button
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="lg:hidden material-symbols-outlined text-on-surface-variant hover:text-primary transition-colors p-2 rounded-lg hover:bg-surface-container-high"
+            >
               menu
             </button>
             {/* Breadcrumb / Title */}
@@ -144,7 +165,7 @@ export default function DashboardLayout({
               )}
             </div>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <button className="material-symbols-outlined text-on-surface-variant hover:text-primary transition-colors p-2 rounded-lg hover:bg-surface-container-high">
               notifications
             </button>
@@ -155,7 +176,7 @@ export default function DashboardLayout({
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 p-6 overflow-auto">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 overflow-auto">{children}</main>
       </div>
     </div>
   );

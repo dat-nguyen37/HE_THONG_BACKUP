@@ -53,6 +53,7 @@ const backupRepository = {
       filePath: string;
       fileSize: number;
       compressedSize: number;
+      checksum: string;
       dumpStartedAt: Date;
       dumpCompletedAt: Date;
       completedAt: Date;

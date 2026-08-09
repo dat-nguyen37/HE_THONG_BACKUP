@@ -52,3 +52,12 @@
 
 - `frontend/src/services/dashboardApi.ts` - API service + helpers
 - `frontend/src/pages/DashboardPage.tsx` - Dashboard with empty/overview states
+
+---
+
+## Checksum Verification (Restore) - Added 2026-08-09
+
+- **Trạng thái:** Done
+- **Mô tả:** Verify SHA256 checksum khi restore để đảm bảo file không bị corrupt
+- **Files:**
+  - `backend/src/services/restore.service.ts` - Verify checksum sau khi download

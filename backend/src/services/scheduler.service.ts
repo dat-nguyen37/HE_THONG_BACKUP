@@ -10,6 +10,7 @@ import fs from "fs";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { s3Client, BUCKET_NAME } from "../config/minio";
 import { buildDumpCommand, getDumpFileExtension } from "../utils/dump-command";
+import { calculateBufferChecksum } from "../utils/checksum";
 import notificationService from "./notification.service";
 
 const BACKUP_DIR =
@@ -192,6 +193,11 @@ const schedulerService = {
 
       // Upload to MinIO
       const fileBuffer = fs.readFileSync(uploadFilePath);
+
+      // Calculate SHA256 checksum
+      const checksum = calculateBufferChecksum(fileBuffer);
+      console.log(`🔐 Checksum: ${checksum}`);
+
       await s3Client.send(
         new PutObjectCommand({
           Bucket: BUCKET_NAME,
@@ -221,6 +227,7 @@ const schedulerService = {
         progress: 100,
         compressedSize: fileSize,
         filePath: `minio:${s3Key}`,
+        checksum,
       });
 
       // 4. Update schedule: nextRunAt, lastRunAt, lastRunStatus

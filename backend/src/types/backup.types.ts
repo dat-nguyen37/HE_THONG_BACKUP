@@ -21,6 +21,7 @@ export interface Backup {
   filePath: string | null;
   fileSize: number | null; // bytes
   compressedSize: number | null;
+  checksum: string | null; // SHA256
 
   // Dump info
   dumpStartedAt: Date | null;
@@ -56,6 +57,7 @@ export interface BackupResponse {
   filename: string | null;
   fileSize: number | null;
   compressedSize: number | null;
+  checksum: string | null;
   startedAt: Date;
   completedAt: Date | null;
   durationMs: number | null;

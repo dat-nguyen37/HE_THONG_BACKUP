@@ -44,6 +44,7 @@ export default function RestorePage() {
   async function handleCreate() {
     if (!selectedBackup || !targetConnection || !targetDbName || targetDbName !== confirmDbName) return
     setIsCreating(true)
+    setError(null)
     try {
       const res = await restoresApi.create({
         backupId: selectedBackup,

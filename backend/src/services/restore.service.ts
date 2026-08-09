@@ -14,6 +14,7 @@ import {
   RestoreProgress,
   CreateRestoreDTO,
 } from "../types/restore.types";
+import { calculateFileChecksum, calculateBufferChecksum } from "../utils/checksum";
 import notificationService from "./notification.service";
 
 const TEMP_DIR = path.join(process.cwd(), "temp_restores");
@@ -170,6 +171,43 @@ const restoreService = {
 
         const body = await response.Body.transformToByteArray();
         fs.writeFileSync(localFilePath, Buffer.from(body));
+
+        // Verify checksum if available
+        const { default: BackupModel } = await import("../database/models/Backup");
+        const backup = await BackupModel.findByPk(options.backupId);
+        if (backup && (backup as any).checksum) {
+          const actualChecksum = calculateBufferChecksum(Buffer.from(body));
+          if (actualChecksum !== (backup as any).checksum) {
+            await restoreRepository.addLog(
+              restoreId,
+              "error",
+              "downloading",
+              `Checksum mismatch: expected ${(backup as any).checksum}, got ${actualChecksum}`,
+            );
+            // Stop restore and throw error for frontend to handle
+            throw new AppError(
+              `Checksum mismatch: File may be corrupted. Expected ${(backup as any).checksum}, got ${actualChecksum}`,
+              400,
+              "CHECKSUM_MISMATCH",
+            );
+          } else {
+            await restoreRepository.addLog(
+              restoreId,
+              "info",
+              "downloading",
+              `Checksum verified: ${actualChecksum}`,
+            );
+          }
+        } else if (backup && (backup as any).checksum) {
+          // Skip checksum verify (user confirmed)
+          const actualChecksum = calculateBufferChecksum(Buffer.from(body));
+          await restoreRepository.addLog(
+            restoreId,
+            "warning",
+            "downloading",
+            `Checksum verify skipped by user. Actual: ${actualChecksum}`,
+          );
+        }
 
         await restoreRepository.addLog(
           restoreId,

@@ -20,6 +20,7 @@ class Backup extends Model {
   declare filePath: string | null;
   declare fileSize: number | null;
   declare compressedSize: number | null;
+  declare checksum: string | null;
 
   declare dumpStartedAt: Date | null;
   declare dumpCompletedAt: Date | null;
@@ -84,6 +85,10 @@ Backup.init(
     },
     compressedSize: {
       type: DataTypes.BIGINT,
+      allowNull: true,
+    },
+    checksum: {
+      type: DataTypes.STRING(64),
       allowNull: true,
     },
     dumpStartedAt: {

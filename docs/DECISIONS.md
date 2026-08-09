@@ -375,3 +375,28 @@
 
 ---
 
+## [Backup Checksum: SHA256 Verification]
+
+- **Bối cảnh:** Cần đảm bảo tính toàn vẹn của file backup, phát hiện file bị corrupt hoặc bị sửa đổi
+- **Quyết định:** Tính SHA256 checksum khi backup và verify khi restore. Checksum mismatch → FAIL restore
+- **Lý do:**
+  - SHA256 là standard industry cho file integrity verification
+  - Tính checksum từ buffer trước khi upload MinIO (không cần đọc lại file)
+  - Khi restore: verify checksum, nếu mismatch → throw error `CHECKSUM_MISMATCH` → Restore FAILED
+  - KHÔNG cho restore tiếp khi checksum sai (an toàn data)
+  - Backup cũ không có checksum vẫn restore được (backward compatible)
+- **Flow:**
+  - Backup: Read file → Calculate SHA256 → Upload MinIO → Save checksum to DB
+  - Restore: Download file → Calculate SHA256 → Compare with DB
+    - Match → Continue restore
+    - Mismatch → FAIL restore, hiển thị lỗi trên trang detail
+- **File liên quan:**
+  - `backend/src/utils/checksum.ts` - SHA256 utilities
+  - `backend/src/database/models/Backup.ts` - checksum field
+  - `backend/src/services/backup.service.ts` - calculate checksum
+  - `backend/src/services/scheduler.service.ts` - calculate checksum
+  - `backend/src/services/restore.service.ts` - verify checksum
+  - `backend/database/migrations/005_add_checksum_to_backups.sql`
+
+---
+

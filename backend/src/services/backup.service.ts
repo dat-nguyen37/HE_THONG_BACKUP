@@ -18,6 +18,7 @@ import {
   formatFileSize,
   formatDuration,
 } from "../utils/dump-command";
+import { calculateBufferChecksum } from "../utils/checksum";
 import notificationService from "./notification.service";
 
 /**
@@ -176,6 +177,11 @@ const backupService = {
 
       // Upload to MinIO
       const fileBuffer = fs.readFileSync(uploadFilePath);
+
+      // Calculate SHA256 checksum
+      const checksum = calculateBufferChecksum(fileBuffer);
+      console.log(`🔐 Checksum: ${checksum}`);
+
       await s3Client.send(
         new PutObjectCommand({
           Bucket: BUCKET_NAME,
@@ -210,6 +216,7 @@ const backupService = {
         progress: 100,
         compressedSize: fileSize,
         filePath: `minio:${s3Key}`,
+        checksum,
       });
 
       // Send success notification
@@ -444,6 +451,7 @@ const backupService = {
       filename: backup.filename,
       fileSize: backup.fileSize,
       compressedSize: backup.compressedSize,
+      checksum: backup.checksum,
       startedAt: backup.startedAt,
       completedAt: backup.completedAt,
       durationMs: backup.durationMs,

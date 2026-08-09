@@ -84,7 +84,7 @@ export default function RestoreDetailPage() {
 
   return (
     <DashboardLayout title={`Restore - ${restore.targetDatabaseName}`}>
-      <div className="max-w-4xl">
+      <div className="">
         <button onClick={() => navigate('/restore')} className="flex items-center gap-2 text-on-surface-variant hover:text-on-surface mb-6 transition-colors">
           <span className="material-symbols-outlined">arrow_back</span> Back to restores
         </button>

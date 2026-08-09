@@ -110,3 +110,12 @@ Backup complete → update schedule (nextRunAt, lastRunAt, status)
 ### Files
 - `backend/src/services/scheduler.service.ts` - Background scheduler
 - `backend/src/index.ts` - Start scheduler on server boot
+
+---
+
+## Checksum (SHA256) - Added 2026-08-09
+
+- **Trạng thái:** Done
+- **Mô tả:** Tính SHA256 checksum khi scheduled backup để verify tính toàn vẹn file
+- **Files:**
+  - `backend/src/services/scheduler.service.ts` - Thêm checksum calculation
