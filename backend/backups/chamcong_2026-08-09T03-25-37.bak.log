@@ -1,0 +1,4 @@
+Msg 3201, Level 16, State 1, Server DESKTOP-CIF917C, Line 1
+Cannot open backup device 'E:\Workspace\backup_ecotel\backend\backups\chamcong_2026-08-09T03-25-37.bak'. Operating system error 3(The system cannot find the path specified.).
+Msg 3013, Level 16, State 1, Server DESKTOP-CIF917C, Line 1
+BACKUP DATABASE is terminating abnormally.

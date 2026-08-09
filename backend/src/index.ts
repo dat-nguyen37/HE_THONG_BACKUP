@@ -14,6 +14,7 @@ import { createRestoreRoutes } from "./routes/restore.routes";
 import { createDashboardRoutes } from "./routes/dashboard.routes";
 import { createRetentionRoutes } from "./routes/retention.routes";
 import schedulerService from "./services/scheduler.service";
+import retentionScheduler from "./services/retention-scheduler.service";
 
 // Load environment variables
 dotenv.config();
@@ -128,6 +129,9 @@ const startServer = async (): Promise<void> => {
       console.log("⏰ Starting backup scheduler...");
       schedulerService.start();
 
+      console.log("🧹 Starting retention scheduler...");
+      retentionScheduler.start();
+
       // Seed admin user
       seedAdminUser();
     });
@@ -175,12 +179,14 @@ startServer();
 process.on("SIGTERM", () => {
   console.log("SIGTERM received, shutting down gracefully...");
   schedulerService.stop();
+  retentionScheduler.stop();
   process.exit(0);
 });
 
 process.on("SIGINT", () => {
   console.log("SIGINT received, shutting down gracefully...");
   schedulerService.stop();
+  retentionScheduler.stop();
   process.exit(0);
 });
 
