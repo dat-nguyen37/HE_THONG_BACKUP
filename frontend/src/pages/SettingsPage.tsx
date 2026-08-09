@@ -5,10 +5,12 @@ import {
   EmailRecipient,
   NotificationPreference,
 } from '../services/settingsApi'
+import { twoFactorApi, TwoFactorStatus } from '../services/twoFactorApi'
 import { ApiError } from '../services/api'
 import DashboardLayout from '../components/DashboardLayout'
+import TwoFactorSetup from '../components/auth/TwoFactorSetup'
 
-type TabType = 'smtp' | 'recipients' | 'notifications'
+type TabType = 'smtp' | 'recipients' | 'notifications' | 'security'
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<TabType>('smtp')
@@ -49,6 +51,15 @@ export default function SettingsPage() {
   const [notifPrefs, setNotifPrefs] = useState<NotificationPreference | null>(null)
   const [isSavingPrefs, setIsSavingPrefs] = useState(false)
 
+  // 2FA state
+  const [twoFactorStatus, setTwoFactorStatus] = useState<TwoFactorStatus | null>(null)
+  const [showTwoFactorSetup, setShowTwoFactorSetup] = useState(false)
+  const [showTwoFactorDisable, setShowTwoFactorDisable] = useState(false)
+  const [disablePassword, setDisablePassword] = useState('')
+  const [disableCode, setDisableCode] = useState('')
+  const [isDisabling2fa, setIsDisabling2fa] = useState(false)
+  const [isRegeneratingCodes, setIsRegeneratingCodes] = useState(false)
+
   useEffect(() => {
     loadData()
   }, [])
@@ -57,12 +68,14 @@ export default function SettingsPage() {
     try {
       setIsLoading(true)
       setError(null)
-      const [config, recips, prefs] = await Promise.all([
+      const [config, recips, prefs, twoFaStatus] = await Promise.all([
         settingsApi.getEmailConfig(),
         settingsApi.getRecipients(),
         settingsApi.getNotificationPreferences(),
+        twoFactorApi.getStatus(),
       ])
       setEmailConfig(config)
+      setTwoFactorStatus(twoFaStatus)
       if (config) {
         setSmtpForm({
           smtpHost: config.smtpHost,
@@ -217,14 +230,61 @@ export default function SettingsPage() {
     }
   }
 
+  // ============================================
+  // 2FA Handlers
+  // ============================================
+
+  async function handleTwoFactorSetupSuccess() {
+    setShowTwoFactorSetup(false)
+    // Reload 2FA status
+    const status = await twoFactorApi.getStatus()
+    setTwoFactorStatus(status)
+    setSuccess('2FA enabled successfully')
+  }
+
+  async function handleDisable2FA() {
+    if (!disablePassword || !disableCode) return
+    setIsDisabling2fa(true)
+    setError(null)
+    try {
+      await twoFactorApi.disable(disablePassword, disableCode)
+      setShowTwoFactorDisable(false)
+      setDisablePassword('')
+      setDisableCode('')
+      // Reload 2FA status
+      const status = await twoFactorApi.getStatus()
+      setTwoFactorStatus(status)
+      setSuccess('2FA disabled successfully')
+    } catch (err) {
+      if (err instanceof ApiError) setError(err.message)
+    } finally {
+      setIsDisabling2fa(false)
+    }
+  }
+
+  async function handleRegenerateBackupCodes() {
+    setIsRegeneratingCodes(true)
+    setError(null)
+    try {
+      const result = await twoFactorApi.regenerateBackupCodes()
+      // Show backup codes in an alert or modal
+      alert('New backup codes:\n' + result.backupCodes.join('\n'))
+      setSuccess('Backup codes regenerated')
+    } catch (err) {
+      if (err instanceof ApiError) setError(err.message)
+    } finally {
+      setIsRegeneratingCodes(false)
+    }
+  }
+
   return (
-    <DashboardLayout title="Email Settings">
+    <DashboardLayout title="Settings">
       <div className="">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-white">Email Settings</h1>
+          <h1 className="text-2xl font-bold text-white">Settings</h1>
           <p className="text-gray-400 mt-1">
-            Configure email notifications for backup and restore events
+            Manage your application settings
           </p>
         </div>
 
@@ -271,6 +331,16 @@ export default function SettingsPage() {
             }`}
           >
             🔔 Notifications
+          </button>
+          <button
+            onClick={() => setActiveTab("security")}
+            className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
+              activeTab === "security"
+                ? "bg-blue-600 text-white"
+                : "text-gray-400 hover:text-white"
+            }`}
+          >
+            🔒 Security
           </button>
         </div>
 
@@ -670,8 +740,168 @@ export default function SettingsPage() {
               </div>
             </div>
           )}
+
+          {/* Security Tab */}
+          {activeTab === "security" && (
+            <div>
+              <h2 className="text-lg font-semibold text-white mb-4">
+                Security Settings
+              </h2>
+              <p className="text-gray-400 text-sm mb-6">
+                Manage two-factor authentication and security settings
+              </p>
+
+              {/* 2FA Section */}
+              <div className="bg-gray-700/50 rounded-lg p-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="material-symbols-outlined text-2xl text-blue-400">
+                      security
+                    </span>
+                    <div>
+                      <h3 className="text-white font-medium">
+                        Two-Factor Authentication
+                      </h3>
+                      <p className="text-gray-400 text-sm">
+                        {twoFactorStatus?.isEnabled
+                          ? "Enabled - Your account is protected"
+                          : "Disabled - Add extra security to your account"}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {twoFactorStatus?.isEnabled ? (
+                      <>
+                        <span className="px-3 py-1 bg-green-600/20 text-green-400 rounded-full text-sm">
+                          Enabled
+                        </span>
+                        <button
+                          onClick={() => setShowTwoFactorDisable(true)}
+                          className="px-4 py-2 bg-red-600/20 text-red-400 rounded-lg hover:bg-red-600/30 transition-colors"
+                        >
+                          Disable
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        onClick={() => setShowTwoFactorSetup(true)}
+                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                      >
+                        Enable 2FA
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* 2FA Status Details */}
+                {twoFactorStatus?.isEnabled && (
+                  <div className="mt-4 pt-4 border-t border-gray-600">
+                    <div className="grid grid-cols-2 gap-4 text-sm">
+                      <div>
+                        <p className="text-gray-400">Last used</p>
+                        <p className="text-white">
+                          {twoFactorStatus.lastUsedAt
+                            ? new Date(twoFactorStatus.lastUsedAt).toLocaleString()
+                            : "Never"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-gray-400">Backup codes remaining</p>
+                        <p className="text-white">
+                          {twoFactorStatus.backupCodesRemaining} codes
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={handleRegenerateBackupCodes}
+                      disabled={isRegeneratingCodes}
+                      className="mt-4 px-4 py-2 border border-gray-600 text-gray-300 rounded-lg hover:bg-gray-700 transition-colors disabled:opacity-50"
+                    >
+                      {isRegeneratingCodes
+                        ? "Regenerating..."
+                        : "Regenerate Backup Codes"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Two-Factor Setup Modal */}
+      {showTwoFactorSetup && (
+        <TwoFactorSetup
+          onSuccess={handleTwoFactorSetupSuccess}
+          onCancel={() => setShowTwoFactorSetup(false)}
+        />
+      )}
+
+      {/* Disable 2FA Modal */}
+      {showTwoFactorDisable && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-gray-800 rounded-lg p-6 w-full max-w-md">
+            <h3 className="text-lg font-semibold text-white mb-4">
+              Disable Two-Factor Authentication
+            </h3>
+            <p className="text-gray-400 text-sm mb-4">
+              Enter your password and a verification code to disable 2FA.
+            </p>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-1">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  value={disablePassword}
+                  onChange={(e) => setDisablePassword(e.target.value)}
+                  className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-red-500"
+                  placeholder="Enter your password"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-1">
+                  Verification Code
+                </label>
+                <input
+                  type="text"
+                  value={disableCode}
+                  onChange={(e) => setDisableCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white text-center text-lg font-mono tracking-widest focus:outline-none focus:ring-2 focus:ring-red-500"
+                  placeholder="000000"
+                  maxLength={6}
+                />
+              </div>
+            </div>
+            {error && (
+              <div className="mt-4 p-3 rounded bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
+                {error}
+              </div>
+            )}
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => {
+                  setShowTwoFactorDisable(false)
+                  setDisablePassword('')
+                  setDisableCode('')
+                  setError(null)
+                }}
+                className="flex-1 py-2.5 text-gray-400 hover:text-white transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDisable2FA}
+                disabled={isDisabling2fa || !disablePassword || !disableCode}
+                className="flex-[2] py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors"
+              >
+                {isDisabling2fa ? "Disabling..." : "Disable 2FA"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Recipient Modal */}
       {showRecipientModal && (

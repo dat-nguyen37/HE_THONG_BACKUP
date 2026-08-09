@@ -180,6 +180,11 @@ export async function request<T>(
       );
     }
 
+    // 2FA errors - don't trigger session expired
+    if (err.code === "2FA_ERROR") {
+      throw new ApiError(response.status, err.code, err.message);
+    }
+
     throw new ApiError(response.status, err.code, err.message);
   }
 
@@ -205,10 +210,12 @@ export interface LoginResponse {
   success: true;
   data: {
     user: User;
-    tokens: {
+    tokens?: {
       accessToken: string;
       refreshToken: string;
     };
+    requires2fa?: boolean;
+    tempToken?: string;
   };
 }
 

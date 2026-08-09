@@ -400,3 +400,44 @@
 
 ---
 
+## [2FA: TOTP with speakeasy + Backup Codes]
+
+- **Bối cảnh:** Cần tăng cường bảo mật cho tài khoản bằng xác thực 2 lớp (2FA)
+- **Quyết định:** Dùng TOTP (Time-based One-Time Password) với library speakeasy, backup codes dự phòng
+- **Lý do:**
+  - TOTP là standard industry cho 2FA (Google Authenticator, Authy, etc.)
+  - speakeasy: phổ biến, dễ dùng, support TOTP/HOTP
+  - Backup codes: 8 mã dự phòng, hash bcrypt, mỗi code dùng 1 lần
+  - Secret được encrypt AES-256-GCM (reuse encryption.service.ts)
+- **Flow:**
+  - Setup: Generate secret → QR code → User verify TOTP → Enable 2FA
+  - Login: Password ✓ → Check 2FA → If enabled → Verify TOTP → Return tokens
+  - Backup: Nếu TOTP fail → Dùng backup code → Code bị xóa sau khi dùng
+- **File liên quan:**
+  - `backend/src/services/two-factor.service.ts` - Logic 2FA
+  - `backend/src/database/models/TwoFactorConfig.ts` - Model
+  - `frontend/src/components/auth/TwoFactorSetup.tsx` - Setup UI
+  - `frontend/src/components/auth/TwoFactorVerify.tsx` - Login verify UI
+  - `plan/08-two-factor-authentication-plan.md` - Chi tiết plan
+
+---
+
+## [2FA: Temp Token for Login Flow]
+
+- **Bối cảnh:** Khi login với 2FA, cần liên kết login request với 2FA verification
+- **Quyết định:** Dùng temp token (JWT) có thời hạn 5 phút, purpose: '2fa'
+- **Lý do:**
+  - Temp token liên kết username/password với 2FA verification
+  - Hạn chế 5 phút để tránh attack
+  - JWT claims: `{ userId, purpose: '2fa' }`
+  - Không lưu temp token trong DB (stateless)
+- **Flow:**
+  1. Login với password → Backend trả `{ requires2fa: true, tempToken }`
+  2. Frontend hiển thị form nhập TOTP
+  3. Verify TOTP với tempToken → Return actual tokens
+- **File liên quan:**
+  - `backend/src/services/auth.service.ts` - Login flow
+  - `backend/src/services/token.service.ts` - JWT generation
+
+---
+

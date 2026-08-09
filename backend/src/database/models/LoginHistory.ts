@@ -9,7 +9,7 @@ interface LoginHistoryAttributes {
   username: string;
   ip_address: string;
   user_agent: string | null;
-  status: 'success' | 'failed_password' | 'failed_locked' | 'failed_inactive';
+  status: 'success' | 'failed_password' | 'failed_locked' | 'failed_inactive' | 'pending_2fa' | 'failed_2fa';
   failure_reason: string | null;
   created_at: Date;
 }
@@ -29,7 +29,7 @@ class LoginHistory extends Model<LoginHistoryAttributes, LoginHistoryCreationAtt
   declare username: string;
   declare ip_address: string;
   declare user_agent: string | null;
-  declare status: 'success' | 'failed_password' | 'failed_locked' | 'failed_inactive';
+  declare status: 'success' | 'failed_password' | 'failed_locked' | 'failed_inactive' | 'pending_2fa' | 'failed_2fa';
   declare failure_reason: string | null;
   declare created_at: Date;
 }
@@ -68,7 +68,7 @@ LoginHistory.init(
       allowNull: false,
       validate: {
         isIn: [
-          ["success", "failed_password", "failed_locked", "failed_inactive"],
+          ["success", "failed_password", "failed_locked", "failed_inactive", "pending_2fa", "failed_2fa"],
         ],
       },
     },

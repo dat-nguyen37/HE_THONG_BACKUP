@@ -37,6 +37,37 @@ export class AuthController {
   };
 
   /**
+   * POST /api/auth/login/2fa
+   * Verify 2FA code and complete login
+   */
+  verifyTwoFactor = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { tempToken, code } = req.body;
+
+      // Get client info
+      const ipAddress = req.ip || req.connection.remoteAddress || 'unknown';
+      const userAgent = req.headers['user-agent'] || null;
+
+      // Call service
+      const result = await authService.verifyTwoFactor(
+        tempToken,
+        code,
+        ipAddress,
+        userAgent
+      );
+
+      const response: ApiResponse = {
+        success: true,
+        data: result,
+      };
+
+      res.status(200).json(response);
+    } catch (error: any) {
+      this.handleError(res, error);
+    }
+  };
+
+  /**
    * POST /api/auth/logout
    */
   logout = async (req: Request, res: Response): Promise<void> => {

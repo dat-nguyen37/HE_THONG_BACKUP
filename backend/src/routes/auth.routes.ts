@@ -26,6 +26,12 @@ export const createAuthRoutes = (): Router => {
     authController.login
   );
 
+  // 2FA login (public - no auth required)
+  router.post(
+    '/login/2fa',
+    authController.verifyTwoFactor
+  );
+
   router.post(
     '/refresh',
     refreshTokenValidation,

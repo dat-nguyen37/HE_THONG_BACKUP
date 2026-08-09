@@ -2,16 +2,21 @@ import { useState, FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import AuthLayout from '../components/AuthLayout'
+import TwoFactorVerify from '../components/auth/TwoFactorVerify'
 
 export default function LoginPage() {
   const navigate = useNavigate()
-  const { login, error, clearError, sessionExpired, clearSessionExpired } = useAuth()
+  const { login, completeTwoFactorLogin, error, clearError, sessionExpired, clearSessionExpired } = useAuth()
 
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [shakeError, setShakeError] = useState(false)
+
+  // 2FA state
+  const [requires2fa, setRequires2fa] = useState(false)
+  const [tempToken, setTempToken] = useState('')
 
   const hasError = !!error
 
@@ -23,8 +28,15 @@ export default function LoginPage() {
     setIsSubmitting(true)
 
     try {
-      await login(username, password, false)
-      navigate('/dashboard')
+      const result = await login(username, password, false)
+
+      // Check if 2FA is required
+      if (result && (result as any).requires2fa) {
+        setTempToken((result as any).tempToken)
+        setRequires2fa(true)
+      } else {
+        navigate('/dashboard')
+      }
     } catch {
       setShakeError(true)
       setTimeout(() => setShakeError(false), 400)
@@ -33,6 +45,37 @@ export default function LoginPage() {
     }
   }
 
+  function handle2faSuccess(result: any) {
+    // Complete 2FA login - save tokens and set user in AuthContext
+    completeTwoFactorLogin(result)
+    navigate('/dashboard')
+  }
+
+  function handle2faBack() {
+    setRequires2fa(false)
+    setTempToken('')
+    clearError()
+  }
+
+  // Show 2FA verification form
+  if (requires2fa) {
+    return (
+      <AuthLayout variant="branded">
+        <div className="glass-panel p-8 rounded-xl shadow-2xl relative overflow-hidden">
+          {/* Top Accent Line */}
+          <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
+
+          <TwoFactorVerify
+            tempToken={tempToken}
+            onSuccess={handle2faSuccess}
+            onBack={handle2faBack}
+          />
+        </div>
+      </AuthLayout>
+    )
+  }
+
+  // Show normal login form
   return (
     <AuthLayout variant="branded">
       <div className={`glass-panel p-8 rounded-xl shadow-2xl relative overflow-hidden ${shakeError ? 'animate-shake' : ''}`}>

@@ -23,6 +23,7 @@ export interface RefreshTokenPayload {
 const JWT_SECRET = process.env.JWT_SECRET || 'default-secret-change-in-production';
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'default-refresh-secret';
 const ACCESS_TOKEN_EXPIRES_IN = '15m';
+const TEMP_TOKEN_EXPIRES_IN = '5m'; // 5 minutes for 2FA verification
 const REFRESH_TOKEN_EXPIRES_IN = '7d';
 const REFRESH_TOKEN_REMEMBER_ME_EXPIRES_IN = '30d';
 
@@ -44,6 +45,21 @@ export class TokenService {
     };
 
     return jwt.sign(payload, JWT_SECRET, options);
+  }
+
+  /**
+   * Generate Temp Token for 2FA verification
+   * @param payload - User info to include in token
+   * @returns string - JWT Temp Token (expires in 5 minutes)
+   */
+  static generateTempToken(payload: TokenPayload): string {
+    const options: SignOptions = {
+      expiresIn: TEMP_TOKEN_EXPIRES_IN,
+      issuer: 'webbackupmanager',
+      algorithm: 'HS256',
+    };
+
+    return jwt.sign({ ...payload, purpose: '2fa' }, JWT_SECRET, options);
   }
 
   /**
@@ -115,17 +131,18 @@ export class TokenService {
    * @param token - JWT Access Token
    * @returns TokenPayload - Decoded token payload
    */
-  static verifyAccessToken(token: string): TokenPayload {
+  static verifyAccessToken(token: string): TokenPayload & { purpose?: string } {
     try {
       const decoded = jwt.verify(token, JWT_SECRET, {
         issuer: 'webbackupmanager',
         algorithms: ['HS256'],
-      }) as JwtPayload & TokenPayload;
+      }) as JwtPayload & TokenPayload & { purpose?: string };
 
       return {
         userId: decoded.userId,
         username: decoded.username,
         role: decoded.role,
+        purpose: decoded.purpose,
       };
     } catch (error) {
       if (error instanceof jwt.TokenExpiredError) {

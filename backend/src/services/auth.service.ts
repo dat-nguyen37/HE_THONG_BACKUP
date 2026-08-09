@@ -1,6 +1,7 @@
 import { TokenService, TokenPayload } from './token.service';
 import { PasswordService } from './password.service';
-import { User, RefreshToken, LoginHistory } from '../database/models';
+import { User, RefreshToken, LoginHistory, TwoFactorConfig } from '../database/models';
+import twoFactorService from './two-factor.service';
 import {
   LoginDTO,
   LoginResponse,
@@ -9,6 +10,7 @@ import {
   UnauthorizedError,
   ForbiddenError,
   NotFoundError,
+  TwoFactorError,
 } from '../types/auth.types';
 import { v4 as uuidv4 } from 'uuid';
 import crypto from 'crypto';
@@ -130,7 +132,47 @@ export class AuthService {
     user.last_login_ip = ipAddress;
     await user.save();
 
-    // 7. Generate tokens
+    // 7. Check if 2FA is enabled
+    const twoFactorConfig = await TwoFactorConfig.findOne({
+      where: { userId: user.id, isEnabled: true },
+    });
+
+    if (twoFactorConfig) {
+      // 2FA enabled - return temp token for 2FA verification
+      const tempTokenPayload: TokenPayload = {
+        userId: user.id,
+        username: user.username,
+        role: user.role as 'admin' | 'viewer',
+      };
+
+      const tempToken = TokenService.generateTempToken(tempTokenPayload);
+
+      // Log pending 2FA login
+      await LoginHistory.create({
+        user_id: user.id,
+        username: user.username,
+        ip_address: ipAddress,
+        user_agent: userAgent,
+        status: 'pending_2fa',
+      });
+
+      return {
+        user: {
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          fullName: user.full_name,
+          role: user.role as 'admin' | 'viewer',
+          status: user.status as 'active' | 'locked' | 'inactive',
+          lastLoginAt: user.last_login_at,
+          createdAt: user.created_at,
+        },
+        requires2fa: true,
+        tempToken,
+      } as any;
+    }
+
+    // 8. Generate tokens (no 2FA)
     const tokenPayload: TokenPayload = {
       userId: user.id,
       username: user.username,
@@ -144,7 +186,7 @@ export class AuthService {
         data.rememberMe || false
       );
 
-    // 8. Store refresh token in database
+    // 9. Store refresh token in database
     const refreshTokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
 
     await RefreshToken.create({
@@ -155,7 +197,112 @@ export class AuthService {
       user_agent: userAgent,
     });
 
-    // 9. Log successful login
+    // 10. Log successful login
+    await LoginHistory.create({
+      user_id: user.id,
+      username: user.username,
+      ip_address: ipAddress,
+      user_agent: userAgent,
+      status: 'success',
+    });
+
+    return {
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        fullName: user.full_name,
+        role: user.role as 'admin' | 'viewer',
+        status: user.status as 'active' | 'locked' | 'inactive',
+        lastLoginAt: user.last_login_at,
+        createdAt: user.created_at,
+      },
+      tokens: {
+        accessToken,
+        refreshToken,
+      },
+    };
+  }
+
+  /**
+   * Verify 2FA and complete login
+   * @param tempToken - Temporary token from login
+   * @param code - TOTP code or backup code
+   * @param ipAddress - Client IP address
+   * @param userAgent - Client user agent
+   * @returns LoginResponse with user info and tokens
+   */
+  async verifyTwoFactor(
+    tempToken: string,
+    code: string,
+    ipAddress: string,
+    userAgent: string | null
+  ): Promise<LoginResponse> {
+    console.log('🔐 2FA verify - tempToken:', tempToken ? 'provided' : 'missing');
+
+    // 1. Verify temp token
+    const payload = TokenService.verifyAccessToken(tempToken);
+    console.log('🔐 2FA verify - payload:', payload);
+
+    // 2. Check if it's a 2FA temp token
+    if ((payload as any).purpose !== '2fa') {
+      console.log('🔐 2FA verify - invalid purpose:', (payload as any).purpose);
+      throw new TwoFactorError('Invalid token purpose');
+    }
+
+    // 3. Find user
+    const user = await User.findByPk(payload.userId);
+    if (!user) {
+      throw new UnauthorizedError('User không tồn tại');
+    }
+
+    // 4. Verify 2FA code (TOTP or backup)
+    let verified = await twoFactorService.verifyToken(user.id, code);
+
+    if (!verified) {
+      // Try backup code
+      verified = await twoFactorService.verifyBackupCode(user.id, code);
+    }
+
+    if (!verified) {
+      // Log failed 2FA attempt
+      await LoginHistory.create({
+        user_id: user.id,
+        username: user.username,
+        ip_address: ipAddress,
+        user_agent: userAgent,
+        status: 'failed_2fa',
+        failure_reason: 'Invalid 2FA code',
+      });
+
+      throw new TwoFactorError('Mã xác thực không chính xác');
+    }
+
+    // 5. Generate tokens
+    const tokenPayload: TokenPayload = {
+      userId: user.id,
+      username: user.username,
+      role: user.role as 'admin' | 'viewer',
+    };
+
+    const { accessToken, refreshToken, refreshTokenExpiresAt } =
+      TokenService.generateTokenPair(
+        tokenPayload,
+        user.token_version,
+        false
+      );
+
+    // 6. Store refresh token
+    const refreshTokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
+    await RefreshToken.create({
+      user_id: user.id,
+      token_hash: refreshTokenHash,
+      expires_at: refreshTokenExpiresAt,
+      ip_address: ipAddress,
+      user_agent: userAgent,
+    });
+
+    // 7. Log successful login
     await LoginHistory.create({
       user_id: user.id,
       username: user.username,

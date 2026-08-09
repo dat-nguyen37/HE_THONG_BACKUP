@@ -7,7 +7,8 @@ interface AuthContextType {
   isLoading: boolean
   error: string | null
   sessionExpired: boolean
-  login: (username: string, password: string, rememberMe?: boolean) => Promise<void>
+  login: (username: string, password: string, rememberMe?: boolean) => Promise<any>
+  completeTwoFactorLogin: (data: any) => void
   logout: () => Promise<void>
   clearError: () => void
   clearSessionExpired: () => void
@@ -59,17 +60,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   /**
    * Login: POST /api/auth/login
+   * Returns user data if no 2FA, or { requires2fa: true, tempToken } if 2FA required
    */
   async function login(username: string, password: string, rememberMe = false) {
     setError(null)
     setSessionExpired(false)
     try {
       const res = await authApi.login({ username, password, rememberMe })
-      const { user: userData, tokens } = res.data
 
-      sessionStorage.setItem('accessToken', tokens.accessToken)
-      sessionStorage.setItem('refreshToken', tokens.refreshToken)
+      // Check if 2FA is required
+      if ((res.data as any).requires2fa) {
+        return res.data
+      }
+
+      // Normal login - set tokens and user
+      const { user: userData, tokens } = res.data
+      if (tokens) {
+        sessionStorage.setItem('accessToken', tokens.accessToken)
+        sessionStorage.setItem('refreshToken', tokens.refreshToken)
+      }
       setUser(userData)
+      return res.data
     } catch (err) {
       console.error('Login error:', err)
       if (err instanceof ApiError) {
@@ -80,6 +91,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setError('An unexpected error occurred')
       }
       throw err
+    }
+  }
+
+  /**
+   * Complete 2FA login - save tokens and set user
+   */
+  function completeTwoFactorLogin(data: { user: User; tokens: { accessToken: string; refreshToken: string } }) {
+    if (data.tokens) {
+      sessionStorage.setItem('accessToken', data.tokens.accessToken)
+      sessionStorage.setItem('refreshToken', data.tokens.refreshToken)
+    }
+    if (data.user) {
+      setUser(data.user)
     }
   }
 
@@ -115,6 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         error,
         sessionExpired,
         login,
+        completeTwoFactorLogin,
         logout,
         clearError,
         clearSessionExpired,
