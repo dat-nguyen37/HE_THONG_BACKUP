@@ -12,6 +12,9 @@ import BackupSchedule from './BackupSchedule';
 import Restore from './Restore';
 import RestoreLog from './RestoreLog';
 import RetentionConfig from './RetentionConfig';
+import EmailConfig from './EmailConfig';
+import EmailRecipient from './EmailRecipient';
+import NotificationPreference from './NotificationPreference';
 
 export {
   User,
@@ -23,6 +26,9 @@ export {
   Restore,
   RestoreLog,
   RetentionConfig,
+  EmailConfig,
+  EmailRecipient,
+  NotificationPreference,
 };
 
 // Export default as object with all models
@@ -36,4 +42,7 @@ export default {
   Restore,
   RestoreLog,
   RetentionConfig,
+  EmailConfig,
+  EmailRecipient,
+  NotificationPreference,
 };

@@ -18,6 +18,7 @@ import {
   formatFileSize,
   formatDuration,
 } from "../utils/dump-command";
+import notificationService from "./notification.service";
 
 /**
  * Backup Service
@@ -211,6 +212,28 @@ const backupService = {
         filePath: `minio:${s3Key}`,
       });
 
+      // Send success notification
+      try {
+        const backup = await backupRepository.findById(backupId, userId);
+        if (backup) {
+          await notificationService.notifyBackupSuccess(
+            {
+              connectionName: (backup as any).connectionName,
+              databaseType: (backup as any).connectionType,
+              databaseName: (backup as any).connectionName,
+              backupType: "manual",
+              filename,
+              fileSize: formatFileSize(fileSize),
+              duration: formatDuration(Date.now() - activeBackups.get(backupId)!.startedAt),
+              completedAt: new Date().toLocaleString(),
+            },
+            userId,
+          );
+        }
+      } catch (notifError) {
+        console.error("Notification failed:", notifError);
+      }
+
       // Auto-execute retention policy after backup
       try {
         const retentionService = require("./retention.service").default;
@@ -238,6 +261,25 @@ const backupService = {
         errorMessage: error.message || "Backup failed",
         errorStack: error.stack || null,
       });
+
+      // Send failure notification
+      try {
+        const backup = await backupRepository.findById(backupId, userId);
+        if (backup) {
+          await notificationService.notifyBackupFailure(
+            {
+              connectionName: (backup as any).connectionName,
+              databaseType: (backup as any).connectionType,
+              databaseName: "unknown",
+              backupType: "manual",
+            },
+            userId,
+            error,
+          );
+        }
+      } catch (notifError) {
+        console.error("Notification failed:", notifError);
+      }
 
       activeBackups.delete(backupId);
     }

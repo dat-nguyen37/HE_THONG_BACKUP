@@ -10,6 +10,7 @@ import fs from "fs";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { s3Client, BUCKET_NAME } from "../config/minio";
 import { buildDumpCommand, getDumpFileExtension } from "../utils/dump-command";
+import notificationService from "./notification.service";
 
 const BACKUP_DIR =
   process.env.BACKUP_DIR || path.join(process.cwd(), "backups");
@@ -233,6 +234,23 @@ const schedulerService = {
       });
 
       console.log(`✅ Scheduled backup completed: "${schedule.name}"`);
+
+      // Send success notification
+      try {
+        await notificationService.notifyBackupSuccess(
+          {
+            connectionName: connection.name,
+            databaseType: connection.type,
+            databaseName: connection.databaseName,
+            backupType: "scheduled",
+            filename,
+            completedAt: new Date().toLocaleString(),
+          },
+          schedule.createdBy,
+        );
+      } catch (notifError) {
+        console.error("Notification failed:", notifError);
+      }
     } catch (error: any) {
       console.error(`❌ Scheduled backup failed: "${schedule.name}"`, error);
       await this.updateScheduleFailure(
@@ -279,6 +297,25 @@ const schedulerService = {
         consecutiveFailures,
         lastErrorMessage: errorMessage,
       });
+
+      // Send failure notification
+      try {
+        const connection = (schedule as any).connection;
+        if (connection) {
+          await notificationService.notifyBackupFailure(
+            {
+              connectionName: connection.name,
+              databaseType: connection.type,
+              databaseName: connection.databaseName,
+              backupType: "scheduled",
+            },
+            userId,
+            new Error(errorMessage),
+          );
+        }
+      } catch (notifError) {
+        console.error("Notification failed:", notifError);
+      }
     } catch (error) {
       console.error("Error updating schedule failure:", error);
     }

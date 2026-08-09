@@ -14,6 +14,7 @@ import {
   RestoreProgress,
   CreateRestoreDTO,
 } from "../types/restore.types";
+import notificationService from "./notification.service";
 
 const TEMP_DIR = path.join(process.cwd(), "temp_restores");
 if (!fs.existsSync(TEMP_DIR)) {
@@ -422,6 +423,26 @@ const restoreService = {
         "Restore completed successfully",
       );
 
+      // Send success notification
+      try {
+        const { default: Restore } = await import("../database/models/Restore");
+        const restore = await Restore.findByPk(restoreId);
+        if (restore) {
+          await notificationService.notifyRestoreSuccess(
+            {
+              connectionName: (restore as any).targetConnectionName,
+              databaseType: options.sourceType,
+              databaseName: (restore as any).targetDatabaseName,
+              backupType: "manual",
+              completedAt: new Date().toLocaleString(),
+            },
+            (restore as any).createdBy,
+          );
+        }
+      } catch (notifError) {
+        console.error("Notification failed:", notifError);
+      }
+
       // Cleanup temp files
       if (options.backupFilePath.startsWith("minio:")) {
         // Delete downloaded tar.gz
@@ -450,6 +471,27 @@ const restoreService = {
         "failed",
         error.message || "Restore failed",
       );
+
+      // Send failure notification
+      try {
+        const { default: Restore } = await import("../database/models/Restore");
+        const restore = await Restore.findByPk(restoreId);
+        if (restore) {
+          await notificationService.notifyRestoreFailure(
+            {
+              connectionName: (restore as any).targetConnectionName,
+              databaseType: options.sourceType,
+              databaseName: (restore as any).targetDatabaseName,
+              backupType: "manual",
+            },
+            (restore as any).createdBy,
+            error,
+          );
+        }
+      } catch (notifError) {
+        console.error("Notification failed:", notifError);
+      }
+
       activeRestores.delete(restoreId);
     }
   },

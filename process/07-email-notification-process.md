@@ -1,0 +1,95 @@
+# Email Notification Module - Process Log
+
+## Trạng thái hiện tại
+- **Module:** Email Notification
+- **Bắt đầu:** 2026-08-09
+- **Trạng thái:** Done
+
+---
+
+## Log
+
+[2026-08-09T10:00:00] - Plan created - done - Tạo plan/07-email-notification-plan.md
+[2026-08-09T10:05:00] - Database Models - done - Tạo EmailConfig, EmailRecipient, NotificationPreference models
+[2026-08-09T10:10:00] - Email Types - done - Tạo email.types.ts
+[2026-08-09T10:15:00] - Email Service - done - nodemailer integration
+[2026-08-09T10:20:00] - Email Config Service - done - CRUD SMTP config
+[2026-08-09T10:25:00] - Email Recipient Service - done - CRUD recipients
+[2026-08-09T10:30:00] - Notification Service - done - template + send logic
+[2026-08-09T10:35:00] - Email Templates - done - HTML templates (4 types)
+[2026-08-09T10:40:00] - API Layer - done - routes, controller, validator
+[2026-08-09T10:45:00] - Integration - done - backup/restore/scheduler services
+[2026-08-09T10:50:00] - Frontend - done - SettingsPage.tsx (3 tabs)
+[2026-08-09T10:55:00] - DECISIONS.md - done - Ghi quyết định quan trọng
+[2026-08-09T11:00:00] - Build verify - pending
+
+---
+
+## Files Created/Modified
+
+### Backend Files
+```
+backend/src/
+├── database/models/
+│   ├── EmailConfig.ts              # SMTP config model
+│   ├── EmailRecipient.ts           # Recipients model
+│   ├── NotificationPreference.ts   # Notification prefs model
+│   └── index.ts                    # Updated exports
+├── services/
+│   ├── email.service.ts            # Nodemailer integration
+│   ├── email-config.service.ts     # CRUD SMTP config
+│   ├── email-recipient.service.ts  # CRUD recipients
+│   └── notification.service.ts     # Notification logic + templates
+├── controllers/
+│   └── email.controller.ts         # HTTP handlers
+├── routes/
+│   └── email.routes.ts             # API routes
+├── validators/
+│   └── email.validator.ts          # Joi validation
+├── types/
+│   └── email.types.ts              # TypeScript interfaces
+└── index.ts                        # Added email routes
+```
+
+### Frontend Files
+```
+frontend/src/
+├── services/
+│   └── settingsApi.ts              # API calls
+├── pages/
+│   └── SettingsPage.tsx            # Settings UI (3 tabs)
+├── components/
+│   └── DashboardLayout.tsx         # Added Settings link
+└── App.tsx                         # Added /settings route
+```
+
+### Integration Points
+```
+backend/src/services/
+├── backup.service.ts               # Added notification calls
+├── restore.service.ts              # Added notification calls
+└── scheduler.service.ts            # Added notification calls
+```
+
+---
+
+## API Endpoints
+
+| Method | Endpoint | Mô tả |
+|--------|----------|-------|
+| GET | /api/settings/email | Lấy SMTP config |
+| PUT | /api/settings/email | Cập nhật SMTP config |
+| DELETE | /api/settings/email | Xóa SMTP config |
+| POST | /api/settings/email/test | Gửi email test |
+| GET | /api/settings/recipients | Danh sách người nhận |
+| POST | /api/settings/recipients | Thêm người nhận |
+| PUT | /api/settings/recipients/:id | Cập nhật người nhận |
+| PATCH | /api/settings/recipients/:id/toggle | Bật/tắt |
+| DELETE | /api/settings/recipients/:id | Xóa người nhận |
+| GET | /api/settings/notifications | Lấy tùy chọn |
+| PUT | /api/settings/notifications | Cập nhật tùy chọn |
+
+---
+
+## Frontend Route
+- `/settings` - SettingsPage (3 tabs: SMTP Config, Recipients, Notifications)

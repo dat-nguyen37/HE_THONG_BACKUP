@@ -18,6 +18,7 @@ const NAV_ITEMS: Array<{
   { path: "/backups", label: "Backups", icon: "cloud_upload" },
   { path: "/files", label: "Files", icon: "folder" },
   { path: "/restore", label: "Restore", icon: "history" },
+  { path: "/settings", label: "Settings", icon: "settings" },
 ];
 
 export default function DashboardLayout({

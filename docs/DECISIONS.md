@@ -322,3 +322,56 @@
 
 ---
 
+## [Email Notification: Nodemailer + Per-recipient Preferences]
+
+- **Bối cảnh:** Cần gửi thông báo email khi backup/restore thành công hoặc thất bại
+- **Quyết định:** Dùng Nodemailer với 3 bảng config: `email_configs` (SMTP), `email_recipients` (người nhận), `notification_preferences` (tùy chọn)
+- **Lý do:**
+  - Nodemailer: phổ biến, support mọi SMTP provider, free
+  - Mỗi user cấu hình SMTP riêng (self-hosted, không phụ thuộc service)
+  - Mỗi recipient có thể chọn loại thông báo muốn nhận (backup success, failure, restore...)
+  - Notification service chỉ gửi email, KHÔNG block backup/restore process
+  - Email templates HTML inline CSS, mobile-friendly
+- **File liên quan:**
+  - `backend/src/services/email.service.ts` - Gửi email qua SMTP
+  - `backend/src/services/email-config.service.ts` - CRUD SMTP config
+  - `backend/src/services/email-recipient.service.ts` - CRUD recipients
+  - `backend/src/services/notification.service.ts` - Logic thông báo + templates
+  - `backend/src/database/models/EmailConfig.ts`
+  - `backend/src/database/models/EmailRecipient.ts`
+  - `backend/src/database/models/NotificationPreference.ts`
+  - `frontend/src/pages/SettingsPage.tsx` - Settings UI (3 tabs)
+
+---
+
+## [Email Notification: Fire-and-forget Pattern]
+
+- **Bối cảnh:** Gửi email có thể chậm (network timeout) hoặc fail (SMTP error)
+- **Quyết định:** Gửi email async, không await trong backup/restore flow chính
+- **Lý do:**
+  - Backup/restore không nên bị block bởi email sending
+  - Email failure không ảnh hưởng đến backup success
+  - Log lỗi nhưng không throw exception
+  - User vẫn nhận được backup file dù email không gửi được
+- **File liên quan:**
+  - `backend/src/services/notification.service.ts` - try/catch wrap
+  - `backend/src/services/backup.service.ts` - notification calls
+  - `backend/src/services/restore.service.ts` - notification calls
+  - `backend/src/services/scheduler.service.ts` - notification calls
+
+---
+
+## [SMTP Password Encryption]
+
+- **Bối cảnh:** Cần lưu trữ SMTP password an toàn trong database
+- **Quyết định:** Dùng AES-256-GCM (giống connection passwords), reuse encryption.service.ts
+- **Lý do:**
+  - Consistent với cách lưu password database connections
+  - Reuse code, không cần thêm dependency
+  - Password chỉ decrypt khi gửi email, không bao giờ log hay return qua API
+- **File liên quan:**
+  - `backend/src/services/email-config.service.ts` - encrypt/decrypt
+  - `backend/src/services/encryption.service.ts` - AES-256-GCM
+
+---
+

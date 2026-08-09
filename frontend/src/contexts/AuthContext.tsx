@@ -71,8 +71,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sessionStorage.setItem('refreshToken', tokens.refreshToken)
       setUser(userData)
     } catch (err) {
+      console.error('Login error:', err)
       if (err instanceof ApiError) {
         setError(err.message)
+      } else if (err instanceof Error) {
+        setError(err.message || 'An unexpected error occurred')
       } else {
         setError('An unexpected error occurred')
       }

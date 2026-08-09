@@ -13,6 +13,7 @@ import { createFileRoutes } from "./routes/file.routes";
 import { createRestoreRoutes } from "./routes/restore.routes";
 import { createDashboardRoutes } from "./routes/dashboard.routes";
 import { createRetentionRoutes } from "./routes/retention.routes";
+import { createEmailRoutes } from "./routes/email.routes";
 import schedulerService from "./services/scheduler.service";
 import retentionScheduler from "./services/retention-scheduler.service";
 
@@ -54,6 +55,7 @@ app.use("/api/files", createFileRoutes());
 app.use("/api/restores", createRestoreRoutes());
 app.use("/api/dashboard", createDashboardRoutes());
 app.use("/api/retention", createRetentionRoutes());
+app.use("/api/settings", createEmailRoutes());
 
 // 404 handler
 app.use((req, res) => {
