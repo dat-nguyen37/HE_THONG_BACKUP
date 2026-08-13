@@ -1,20 +1,20 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-import LoginPage from "./pages/LoginPage";
-import ForgotPasswordPage from "./pages/ForgotPasswordPage";
-import ResetPasswordPage from "./pages/ResetPasswordPage";
-import ResetPasswordSuccessPage from "./pages/ResetPasswordSuccessPage";
-import DashboardPage from "./pages/DashboardPage";
-import ConnectionsPage from "./pages/ConnectionsPage";
-import ConnectionDetailPage from "./pages/ConnectionDetailPage";
-import BackupsListPage from "./pages/BackupsListPage";
-import BackupDetailPage from "./pages/BackupDetailPage";
+import LoginPage from "./modules/auth/pages/LoginPage";
+import ForgotPasswordPage from "./modules/auth/pages/ForgotPasswordPage";
+import ResetPasswordPage from "./modules/auth/pages/ResetPasswordPage";
+import ResetPasswordSuccessPage from "./modules/auth/pages/ResetPasswordSuccessPage";
+import DashboardPage from "./modules/dashboard/pages/DashboardPage";
+import ConnectionsPage from "./modules/connections/pages/ConnectionsPage";
+import ConnectionDetailPage from "./modules/connections/pages/ConnectionDetailPage";
+import BackupsListPage from "./modules/backups/pages/BackupsListPage";
+import BackupDetailPage from "./modules/backups/pages/BackupDetailPage";
 import FilesPage from "./modules/files/pages/FilesPage";
 import FileDetailPage from "./modules/files/pages/FileDetailPage";
 import RestorePage from "./modules/restore/pages/RestorePage";
 import RestoreDetailPage from "./modules/restore/pages/RestoreDetailPage";
-import SettingsPage from "./pages/SettingsPage";
+import SettingsPage from "./modules/settings/pages/SettingsPage";
 import LogsPage from "./modules/logs/pages/LogsPage";
-import ProtectedRoute from "./components/ProtectedRoute";
+import ProtectedRoute from "./shared/components/ProtectedRoute";
 
 function App() {
   return (

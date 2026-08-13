@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(New-Item -ItemType Directory -Force \"e:\\\\Workspace\\\\backup_ecotel\\\\frontend\\\\src\\\\modules\\\\dashboard\\\\pages\")"
+    ]
+  }
+}
