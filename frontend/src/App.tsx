@@ -8,12 +8,12 @@ import ConnectionsPage from "./pages/ConnectionsPage";
 import ConnectionDetailPage from "./pages/ConnectionDetailPage";
 import BackupsListPage from "./pages/BackupsListPage";
 import BackupDetailPage from "./pages/BackupDetailPage";
-import FilesPage from "./pages/FilesPage";
-import FileDetailPage from "./pages/FileDetailPage";
-import RestorePage from "./pages/RestorePage";
-import RestoreDetailPage from "./pages/RestoreDetailPage";
+import FilesPage from "./modules/files/pages/FilesPage";
+import FileDetailPage from "./modules/files/pages/FileDetailPage";
+import RestorePage from "./modules/restore/pages/RestorePage";
+import RestoreDetailPage from "./modules/restore/pages/RestoreDetailPage";
 import SettingsPage from "./pages/SettingsPage";
-import LogsPage from "./pages/LogsPage";
+import LogsPage from "./modules/logs/pages/LogsPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
