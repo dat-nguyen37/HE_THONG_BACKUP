@@ -10,6 +10,7 @@ import {
   RecentActivity,
   StorageByConnection,
   StorageByTime,
+  ConnectionHealthSummary,
 } from "../../../shared/types";
 import {
   formatFileSize as formatBytes,
@@ -63,6 +64,7 @@ export default function DashboardPage() {
     StorageByConnection[]
   >([]);
   const [storageByTime, setStorageByTime] = useState<StorageByTime[]>([]);
+  const [health, setHealth] = useState<ConnectionHealthSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -71,17 +73,19 @@ export default function DashboardPage() {
 
   async function loadData() {
     try {
-      const [overviewRes, activityRes, storageConnRes, storageTimeRes] =
+      const [overviewRes, activityRes, storageConnRes, storageTimeRes, healthRes] =
         await Promise.all([
           dashboardApi.getOverview(),
           dashboardApi.getRecentActivity(5),
           dashboardApi.getStorageByConnection(),
           dashboardApi.getStorageByTime(7),
+          dashboardApi.getHealthSummary(),
         ]);
       setOverview(overviewRes);
       setActivities(activityRes);
       setStorageByConnection(storageConnRes);
       setStorageByTime(storageTimeRes);
+      setHealth(healthRes);
     } catch (err) {
       if (err instanceof ApiError) console.error(err.message);
     } finally {
@@ -98,7 +102,7 @@ export default function DashboardPage() {
         <div className="space-y-6">
           <div className="bg-surface-container-low border border-outline-variant rounded-xl p-8">
             <h1 className="font-headline-lg text-headline-lg text-on-surface mb-2">
-              Welcome to WebBackupManager! 👋
+              Welcome to InfraHub! 👋
             </h1>
             <p className="text-on-surface-variant font-body-md mb-6 max-w-xl">
               Protect your data with automated, encrypted, and distributed
@@ -207,23 +211,57 @@ export default function DashboardPage() {
           {/* Overview Cards */}
           {overview && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* DB Connections Card */}
               <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-on-surface-variant text-sm">
-                    Databases
+                    DB Connections
                   </span>
                   <span className="material-symbols-outlined text-primary">
                     database
                   </span>
                 </div>
                 <p className="font-headline-lg text-headline-lg text-on-surface">
-                  {overview.totalConnections}
+                  {health?.dbTotal || 0}
                 </p>
-                <p className="text-on-surface-variant text-xs mt-1">
-                  Active connections
-                </p>
+                <div className="flex items-center gap-3 mt-1">
+                  <span className="flex items-center gap-1 text-xs">
+                    <span className="w-2 h-2 rounded-full bg-green-500" />
+                    <span className="text-green-500">{health?.dbConnected || 0}</span>
+                  </span>
+                  <span className="flex items-center gap-1 text-xs">
+                    <span className="w-2 h-2 rounded-full bg-red-500" />
+                    <span className="text-red-500">{health?.dbDisconnected || 0}</span>
+                  </span>
+                </div>
               </div>
 
+              {/* SSH Servers Card */}
+              <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-on-surface-variant text-sm">
+                    SSH Servers
+                  </span>
+                  <span className="material-symbols-outlined text-primary">
+                    dns
+                  </span>
+                </div>
+                <p className="font-headline-lg text-headline-lg text-on-surface">
+                  {health?.sshTotal || 0}
+                </p>
+                <div className="flex items-center gap-3 mt-1">
+                  <span className="flex items-center gap-1 text-xs">
+                    <span className="w-2 h-2 rounded-full bg-green-500" />
+                    <span className="text-green-500">{health?.sshConnected || 0}</span>
+                  </span>
+                  <span className="flex items-center gap-1 text-xs">
+                    <span className="w-2 h-2 rounded-full bg-red-500" />
+                    <span className="text-red-500">{health?.sshDisconnected || 0}</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Backups Card */}
               <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-on-surface-variant text-sm">
@@ -241,6 +279,7 @@ export default function DashboardPage() {
                 </p>
               </div>
 
+              {/* Storage Card */}
               <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-on-surface-variant text-sm">
@@ -257,23 +296,15 @@ export default function DashboardPage() {
                   Total used
                 </p>
               </div>
+            </div>
+          )}
 
-              <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-on-surface-variant text-sm">
-                    Alerts
-                  </span>
-                  <span className="material-symbols-outlined text-error">
-                    warning
-                  </span>
-                </div>
-                <p className="font-headline-lg text-headline-lg text-on-surface">
-                  {overview.unreadAlerts}
-                </p>
-                <p className="text-on-surface-variant text-xs mt-1">
-                  Requires attention
-                </p>
-              </div>
+          {/* Health check info */}
+          {health && (
+            <div className="flex items-center gap-2 text-xs text-on-surface-variant">
+              <span className="material-symbols-outlined text-[14px]">schedule</span>
+              Last checked: {health.lastCheckedAt ? new Date(health.lastCheckedAt).toLocaleString() : 'Never'}
+              <span className="text-on-surface-variant/50">• Auto-checks every 30 minutes</span>
             </div>
           )}
 

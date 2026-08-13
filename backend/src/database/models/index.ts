@@ -17,6 +17,7 @@ import EmailRecipient from './EmailRecipient';
 import NotificationPreference from './NotificationPreference';
 import TwoFactorConfig from './TwoFactorConfig';
 import Alert from './Alert';
+import SshServer from './SshServer';
 
 export {
   User,
@@ -33,6 +34,7 @@ export {
   NotificationPreference,
   TwoFactorConfig,
   Alert,
+  SshServer,
 };
 
 // Export default as object with all models
@@ -51,4 +53,5 @@ export default {
   NotificationPreference,
   TwoFactorConfig,
   Alert,
+  SshServer,
 };

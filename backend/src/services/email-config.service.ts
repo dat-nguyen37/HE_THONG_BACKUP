@@ -74,7 +74,7 @@ const emailConfigService = {
         encryptionIv: iv,
         encryptionTag: tag,
         smtpFromEmail: dto.smtpFromEmail,
-        smtpFromName: dto.smtpFromName || "WebBackupManager",
+        smtpFromName: dto.smtpFromName || "InfraHub",
         createdBy: userId,
       } as any);
 

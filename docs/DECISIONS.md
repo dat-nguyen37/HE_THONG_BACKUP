@@ -472,3 +472,39 @@
 
 ---
 
+## [SSH Server Management: ssh2 + Docker qua SSH]
+
+- **Bối cảnh:** Cần quản lý Docker containers trên remote Ubuntu servers từ web interface thay vì SSH thủ công vào terminal
+- **Quyết định:**
+  - Dùng `ssh2` library (Node.js SSH client) kết nối tới server
+  - Chạy docker commands qua SSH tunnel (KHÔNG dùng Docker library/socket)
+  - Hỗ trợ cả password và private key authentication
+  - SSH connections cache trong memory, auto-disconnect sau 5 phút idle
+  - Realtime logs dùng Server-Sent Events (SSE)
+  - Credentials encrypt AES-256-GCM trước khi lưu DB (reuse encryption.service.ts)
+- **Lý do:**
+  - `ssh2` là standard library cho SSH trong Node.js, ổn định, phổ biến
+  - Docker qua SSH: đơn giản, không cần Docker socket access hay Docker library
+  - Cache connections: tránh reconnect liên tục, tiết kiệm resource
+  - SSE đơn giản hơn WebSocket, đủ dùng cho log streaming
+  - Reuse encryption pattern có sẵn, consistent với cách lưu SMTP password
+- **API Endpoints:**
+  - `POST/GET/PUT/DELETE /api/ssh/servers` - Server CRUD
+  - `POST /api/ssh/servers/test` - Test connection trước khi lưu
+  - `GET /api/ssh/servers/:id/containers` - List containers
+  - `POST .../containers/:cid/start|stop|restart` - Quản lý containers
+  - `GET .../containers/:cid/logs` - Fetch logs
+  - `GET .../containers/:cid/logs/stream` - SSE stream logs
+  - `POST .../filesystem/mkdir|chmod` - Quản lý volumes
+- **File liên quan:**
+  - `backend/src/database/models/SshServer.ts` - Model
+  - `backend/src/services/ssh.service.ts` - Core service (SSH + Docker)
+  - `backend/src/controllers/ssh.controller.ts` - Controller
+  - `backend/src/routes/ssh.routes.ts` - Routes
+  - `backend/src/types/ssh.types.ts` - Types
+  - `backend/src/validators/ssh.validator.ts` - Validation
+  - `frontend/src/modules/servers/` - Frontend module
+  - `frontend/src/services/sshApi.ts` - Frontend API service
+
+---
+

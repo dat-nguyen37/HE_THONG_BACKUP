@@ -38,6 +38,16 @@ export interface StorageByTime {
   backupCount: number
 }
 
+export interface ConnectionHealthSummary {
+  dbTotal: number
+  dbConnected: number
+  dbDisconnected: number
+  sshTotal: number
+  sshConnected: number
+  sshDisconnected: number
+  lastCheckedAt: string | null
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes === 0) return '0 B'
   const k = 1024
@@ -79,6 +89,11 @@ export const dashboardApi = {
 
   getStorageByTime: async (days = 7) => {
     const res = await request<{ success: boolean; data: StorageByTime[] }>(`/dashboard/storage-by-time?days=${days}`, { method: 'GET' })
+    return res.data
+  },
+
+  getHealthSummary: async () => {
+    const res = await request<{ success: boolean; data: ConnectionHealthSummary }>('/dashboard/health', { method: 'GET' })
     return res.data
   },
 }

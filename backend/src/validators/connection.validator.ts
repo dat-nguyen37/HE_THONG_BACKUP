@@ -65,21 +65,25 @@ export const updateConnectionSchema = Joi.object({
 export const testConnectionSchema = Joi.object({
   type: Joi.string().valid(...databaseTypes).required(),
   host: Joi.string().min(1).max(255).when('uri', {
-    is: Joi.exist(),
+    is: Joi.exist().not('').not(null),
     then: Joi.optional(),
     otherwise: Joi.required(),
   }),
   port: Joi.number().integer().min(1).max(65535).when('uri', {
-    is: Joi.exist(),
+    is: Joi.exist().not('').not(null),
     then: Joi.optional(),
     otherwise: Joi.required(),
   }),
   username: Joi.string().min(1).max(255).when('uri', {
-    is: Joi.exist(),
+    is: Joi.exist().not('').not(null),
     then: Joi.optional(),
     otherwise: Joi.required(),
   }),
-  password: Joi.string().min(1).required(),
+  password: Joi.string().min(1).when('uri', {
+    is: Joi.exist().not('').not(null),
+    then: Joi.optional(),
+    otherwise: Joi.required(),
+  }),
   databaseName: Joi.string().min(1).max(255).required(),
   uri: Joi.string().allow(null, '').optional(),
 });

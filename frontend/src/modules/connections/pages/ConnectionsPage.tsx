@@ -110,7 +110,15 @@ export default function ConnectionsPage() {
     setIsTesting(true)
     setTestResult(null)
     try {
-      const res = await connectionsApi.testNew(form)
+      // Only send uri for MongoDB with URI mode, remove empty password
+      const testData: any = {
+        ...form,
+        uri: form.type === 'mongodb' && connectionMode === 'uri' ? form.uri : undefined,
+      }
+      if (!testData.password) {
+        delete testData.password
+      }
+      const res = await connectionsApi.testNew(testData)
       setTestResult(res)
     } catch (err) {
       setTestResult({ success: false, message: err instanceof ApiError ? err.message : 'Test failed' })
@@ -124,9 +132,13 @@ export default function ConnectionsPage() {
     setError(null)
     try {
       // Only send uri for MongoDB with URI mode
-      const submitData = {
+      const submitData: any = {
         ...form,
         uri: form.type === 'mongodb' && connectionMode === 'uri' ? form.uri : undefined,
+      }
+      // Don't send empty password (especially for URI mode where password is in URI)
+      if (!submitData.password) {
+        delete submitData.password
       }
       if (editingConnection) {
         await connectionsApi.update(editingConnection.id, submitData)

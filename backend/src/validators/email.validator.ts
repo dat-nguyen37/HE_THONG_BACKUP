@@ -11,7 +11,7 @@ export const createEmailConfigSchema = Joi.object({
   smtpUser: Joi.string().email().required(),
   smtpPassword: Joi.string().min(1).max(255).required(),
   smtpFromEmail: Joi.string().email().required(),
-  smtpFromName: Joi.string().min(1).max(255).default("WebBackupManager"),
+  smtpFromName: Joi.string().min(1).max(255).default("InfraHub"),
 });
 
 export const updateEmailConfigSchema = Joi.object({

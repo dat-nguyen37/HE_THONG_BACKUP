@@ -14,6 +14,8 @@ import RestorePage from "./modules/restore/pages/RestorePage";
 import RestoreDetailPage from "./modules/restore/pages/RestoreDetailPage";
 import SettingsPage from "./modules/settings/pages/SettingsPage";
 import LogsPage from "./modules/logs/pages/LogsPage";
+import ServersPage from "./modules/servers/pages/ServersPage";
+import ServerDetailPage from "./modules/servers/pages/ServerDetailPage";
 import ProtectedRoute from "./shared/components/ProtectedRoute";
 
 function App() {
@@ -116,6 +118,22 @@ function App() {
         element={
           <ProtectedRoute>
             <LogsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/servers"
+        element={
+          <ProtectedRoute>
+            <ServersPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/servers/:id"
+        element={
+          <ProtectedRoute>
+            <ServerDetailPage />
           </ProtectedRoute>
         }
       />

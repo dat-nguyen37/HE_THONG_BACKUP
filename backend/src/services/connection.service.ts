@@ -191,6 +191,7 @@ const connectionService = {
       username: connection.username,
       password,
       databaseName: connection.databaseName,
+      uri: connection.uri || undefined,
     });
 
     // Update status

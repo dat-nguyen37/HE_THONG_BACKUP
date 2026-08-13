@@ -3,10 +3,12 @@ import Backup from "../database/models/Backup";
 import Connection from "../database/models/Connection";
 import Restore from "../database/models/Restore";
 import Alert from "../database/models/Alert";
+import healthCheckService from "./health-check.service";
 import {
   DashboardOverview,
   RecentActivity,
   StorageByConnection,
+  ConnectionHealthSummary,
 } from "../types/dashboard.types";
 
 /**
@@ -174,6 +176,14 @@ const dashboardService = {
       totalSize: parseInt(r.totalSize) || 0,
       backupCount: parseInt(r.backupCount) || 0,
     }));
+  },
+
+  async getHealthSummary(userId: string): Promise<ConnectionHealthSummary> {
+    const summary = await healthCheckService.getHealthSummary(userId);
+    return {
+      ...summary,
+      lastCheckedAt: summary.lastCheckedAt?.toISOString() || null,
+    };
   },
 };
 

@@ -16,8 +16,10 @@ import { createRetentionRoutes } from "./routes/retention.routes";
 import { createEmailRoutes } from "./routes/email.routes";
 import { createTwoFactorRoutes } from "./routes/two-factor.routes";
 import { createAlertRoutes } from "./routes/alert.routes";
+import { createSshRoutes } from "./routes/ssh.routes";
 import schedulerService from "./services/scheduler.service";
 import retentionScheduler from "./services/retention-scheduler.service";
+import healthCheckScheduler from "./services/health-check-scheduler.service";
 
 // Load environment variables
 dotenv.config();
@@ -60,6 +62,7 @@ app.use("/api/retention", createRetentionRoutes());
 app.use("/api/settings", createEmailRoutes());
 app.use("/api/auth/2fa", createTwoFactorRoutes());
 app.use("/api/alerts", createAlertRoutes());
+app.use("/api/ssh", createSshRoutes());
 
 // 404 handler
 app.use((req, res) => {
@@ -137,6 +140,9 @@ const startServer = async (): Promise<void> => {
 
       console.log("🧹 Starting retention scheduler...");
       retentionScheduler.start();
+
+      console.log("🏥 Starting health check scheduler (every 30 minutes)...");
+      healthCheckScheduler.start();
 
       // Seed admin user
       seedAdminUser();

@@ -111,11 +111,11 @@ const emailService = {
       await transporter.sendMail({
         from: `"${config.smtpFromName}" <${config.smtpFromEmail}>`,
         to: recipientEmail,
-        subject: "✅ WebBackupManager - Test Email",
+        subject: "✅ InfraHub - Test Email",
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <h2 style="color: #22c55e;">✅ Email Configuration Test</h2>
-            <p>This is a test email from <strong>WebBackupManager</strong>.</p>
+            <p>This is a test email from <strong>InfraHub</strong>.</p>
             <p>If you received this email, your SMTP configuration is working correctly.</p>
             <hr style="border: 1px solid #e5e7eb; margin: 20px 0;">
             <p style="color: #6b7280; font-size: 12px;">

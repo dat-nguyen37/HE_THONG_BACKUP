@@ -31,6 +31,11 @@ const HELP_SECTIONS = [
     description: "Restore databases from backup files. Select a backup and target database to restore.",
   },
   {
+    title: "SSH Servers",
+    icon: "dns",
+    description: "Manage SSH connections to remote servers. Configure Docker containers, monitor logs, and manage remote filesystems.",
+  },
+  {
     title: "Settings",
     icon: "settings",
     description: "Configure application settings including email notifications, SMTP, and two-factor authentication (2FA).",
@@ -53,6 +58,7 @@ const NAV_ITEMS: Array<{
   { path: "/backups", label: "Backups", icon: "cloud_upload" },
   { path: "/files", label: "Files", icon: "folder" },
   { path: "/restore", label: "Restore", icon: "history" },
+  { path: "/servers", label: "SSH Servers", icon: "dns" },
   { path: "/logs", label: "Logs", icon: "description" },
   { path: "/settings", label: "Settings", icon: "settings" },
 ];
@@ -118,7 +124,7 @@ export default function DashboardLayout({
           </div>
           <div>
             <p className="font-headline-sm text-headline-sm font-bold text-primary">
-              WebBackupManager
+              InfraHub
             </p>
             <p className="text-[10px] text-on-surface-variant">
               Infrastructure v2.4.0
@@ -240,7 +246,7 @@ export default function DashboardLayout({
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
                 <span className="material-symbols-outlined text-primary text-[28px]">help_outline</span>
-                <h2 className="font-headline-sm text-headline-sm text-on-surface">WebBackupManager Help</h2>
+                <h2 className="font-headline-sm text-headline-sm text-on-surface">InfraHub Help</h2>
               </div>
               <button
                 onClick={() => setShowHelpModal(false)}
@@ -251,7 +257,7 @@ export default function DashboardLayout({
             </div>
 
             <p className="text-on-surface-variant text-sm mb-6">
-              Welcome to WebBackupManager - a powerful database backup and recovery solution.
+              Welcome to InfraHub - a powerful database backup and recovery solution.
               Here's what you can do with each feature:
             </p>
 
@@ -280,7 +286,7 @@ export default function DashboardLayout({
 
             <div className="mt-6 pt-4 border-t border-outline-variant">
               <p className="text-on-surface-variant text-xs text-center">
-                WebBackupManager v2.4.0 • Secure Database Backup Solution
+                InfraHub v2.4.0 • Secure Database Backup Solution
               </p>
             </div>
           </div>

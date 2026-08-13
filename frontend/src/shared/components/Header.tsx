@@ -14,7 +14,7 @@ export default function Header({ variant = 'default' }: HeaderProps) {
             >
               shield_with_heart
             </span>
-            WebBackupManager
+            InfraHub
           </div>
         </div>
       </header>
@@ -26,7 +26,7 @@ export default function Header({ variant = 'default' }: HeaderProps) {
       <div className="flex items-center h-16 px-margin-desktop max-w-max-width mx-auto">
         <div className="flex items-center gap-2 font-headline-md text-headline-md font-bold text-primary">
           <span className="material-symbols-outlined">shield_with_heart</span>
-          WebBackupManager
+          InfraHub
         </div>
       </div>
     </header>

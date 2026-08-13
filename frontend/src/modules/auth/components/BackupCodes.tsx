@@ -17,7 +17,7 @@ export default function BackupCodes({ backupCodes, onSave }: BackupCodesProps) {
 
   function handleDownload() {
     const text = [
-      'WebBackupManager - Backup Codes',
+      'InfraHub - Backup Codes',
       '================================',
       '',
       'Keep these codes in a safe place.',
@@ -30,7 +30,7 @@ export default function BackupCodes({ backupCodes, onSave }: BackupCodesProps) {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = 'webbackupmanager-backup-codes.txt'
+    a.download = 'infrahub-backup-codes.txt'
     a.click()
     URL.revokeObjectURL(url)
   }

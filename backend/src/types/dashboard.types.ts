@@ -11,6 +11,26 @@ export interface DashboardOverview {
   unreadAlerts: number
 }
 
+export interface ConnectionHealthSummary {
+  dbTotal: number
+  dbConnected: number
+  dbDisconnected: number
+  sshTotal: number
+  sshConnected: number
+  sshDisconnected: number
+  lastCheckedAt: string | null
+}
+
+export interface ConnectionHealthItem {
+  id: string
+  name: string
+  type: string
+  status: 'connected' | 'disconnected' | 'error'
+  lastCheckedAt: string | null
+  latencyMs: number | null
+  errorMessage: string | null
+}
+
 export interface RecentActivity {
   id: string
   type: 'backup' | 'restore'

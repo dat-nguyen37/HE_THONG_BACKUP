@@ -106,7 +106,7 @@ EmailConfig.init(
     smtpFromName: {
       type: DataTypes.STRING(255),
       allowNull: false,
-      defaultValue: "WebBackupManager",
+      defaultValue: "InfraHub",
     },
     isActive: {
       type: DataTypes.BOOLEAN,

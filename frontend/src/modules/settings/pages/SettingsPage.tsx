@@ -30,7 +30,7 @@ export default function SettingsPage() {
     smtpUser: '',
     smtpPassword: '',
     smtpFromEmail: '',
-    smtpFromName: 'WebBackupManager',
+    smtpFromName: 'InfraHub',
   })
   const [isSavingSmtp, setIsSavingSmtp] = useState(false)
   const [isTestingEmail, setIsTestingEmail] = useState(false)

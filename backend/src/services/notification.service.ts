@@ -278,7 +278,7 @@ const notificationService = {
           <!-- Footer -->
           <div style="background: #f9fafb; padding: 16px 24px; text-align: center; border-top: 1px solid #e5e7eb;">
             <p style="color: #9ca3af; font-size: 12px; margin: 0;">
-              WebBackupManager - Automated Database Backup
+              InfraHub - Automated Database Backup
             </p>
           </div>
         </div>
@@ -344,7 +344,7 @@ ${data.errorMessage || 'No error message available'}
           <!-- Footer -->
           <div style="background: #f9fafb; padding: 16px 24px; text-align: center; border-top: 1px solid #e5e7eb;">
             <p style="color: #9ca3af; font-size: 12px; margin: 0;">
-              WebBackupManager - Automated Database Backup
+              InfraHub - Automated Database Backup
             </p>
           </div>
         </div>
@@ -398,7 +398,7 @@ ${data.errorMessage || 'No error message available'}
           <!-- Footer -->
           <div style="background: #f9fafb; padding: 16px 24px; text-align: center; border-top: 1px solid #e5e7eb;">
             <p style="color: #9ca3af; font-size: 12px; margin: 0;">
-              WebBackupManager - Automated Database Backup
+              InfraHub - Automated Database Backup
             </p>
           </div>
         </div>
@@ -460,7 +460,7 @@ ${data.errorMessage || 'No error message available'}
           <!-- Footer -->
           <div style="background: #f9fafb; padding: 16px 24px; text-align: center; border-top: 1px solid #e5e7eb;">
             <p style="color: #9ca3af; font-size: 12px; margin: 0;">
-              WebBackupManager - Automated Database Backup
+              InfraHub - Automated Database Backup
             </p>
           </div>
         </div>

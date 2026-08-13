@@ -9,7 +9,7 @@ import {
   TwoFactorConfigResponse,
 } from "../types/two-factor.types";
 
-const APP_NAME = "WebBackupManager";
+const APP_NAME = "InfraHub";
 const BACKUP_CODES_COUNT = 8;
 const BACKUP_CODE_LENGTH = 8;
 const SALT_ROUNDS = 10;
