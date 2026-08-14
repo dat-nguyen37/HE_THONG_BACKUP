@@ -392,7 +392,11 @@ const sshService = {
     until?: string
   ): Promise<string> {
     const client = await this.connect(userId, serverId)
-    let cmd = `docker logs --tail ${tail}`
+    let cmd = 'docker logs'
+    // tail = -1 means "all logs"
+    if (tail > 0) {
+      cmd += ` --tail ${tail}`
+    }
     if (since) cmd += ` --since ${since}`
     if (until) cmd += ` --until ${until}`
     cmd += ` ${containerId} 2>&1`

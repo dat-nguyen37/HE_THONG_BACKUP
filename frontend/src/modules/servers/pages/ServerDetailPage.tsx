@@ -138,10 +138,12 @@ export default function ServerDetailPage() {
     setShowLogs(true);
     setLogsLoading(true);
     try {
+      // tail = -1 means "All" (don't send tail param)
+      const actualTail = tail !== undefined ? tail : logsTail;
       const data = await sshApi.getContainerLogs(
         id,
         container.id,
-        tail || logsTail,
+        actualTail === -1 ? -1 : actualTail,
         since || undefined,
         until || undefined,
       );
@@ -219,6 +221,19 @@ export default function ServerDetailPage() {
   useEffect(() => {
     setCurrentPage(1);
   }, [search, filterState]);
+
+  // Auto-fetch logs when logs settings change (if modal is open)
+  useEffect(() => {
+    if (!showLogs || !logsContainer || !id) return;
+    // Debounce - wait 300ms after last change
+    const timer = setTimeout(() => {
+      const since = logsPreset === 'custom' ? logsSince : undefined;
+      const until = logsPreset === 'custom' ? logsUntil : undefined;
+      const tail = logsTail === -1 ? 9999999 : logsTail;
+      handleViewLogs(logsContainer, since, until, tail);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [logsTail, logsPreset, logsSince, logsUntil]);
 
   // ─── State counts for filter badges ──────────────────────────────────
 
@@ -994,16 +1009,22 @@ export default function ServerDetailPage() {
                       Lines:
                     </label>
                     <select
-                      value={logsTail}
-                      onChange={(e) => setLogsTail(parseInt(e.target.value))}
+                      value={logsTail === -1 ? 'all' : logsTail}
+                      onChange={(e) => setLogsTail(e.target.value === 'all' ? -1 : parseInt(e.target.value))}
                       className="h-8 px-2 bg-surface-container border border-outline-variant rounded-lg text-xs text-on-surface focus:border-primary outline-none"
                     >
                       <option value={50}>50</option>
                       <option value={100}>100</option>
                       <option value={200}>200</option>
                       <option value={500}>500</option>
-                      <option value={1000}>1000</option>
+                      <option value={1000}>1,000</option>
+                      <option value={2000}>2,000</option>
+                      <option value={5000}>5,000</option>
+                      <option value="all">All</option>
                     </select>
+                    {logsTail === -1 && (
+                      <span className="text-[10px] text-yellow-500">⚠️ May be slow</span>
+                    )}
                   </div>
                 </div>
               </div>

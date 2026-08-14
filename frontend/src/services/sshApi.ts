@@ -162,9 +162,14 @@ export const sshApi = {
   },
 
   getContainerLogs: async (serverId: string, containerId: string, tail: number = 100, since?: string, until?: string) => {
-    let url = `/ssh/servers/${serverId}/containers/${containerId}/logs?tail=${tail}`
-    if (since) url += `&since=${encodeURIComponent(since)}`
-    if (until) url += `&until=${encodeURIComponent(until)}`
+    let url = `/ssh/servers/${serverId}/containers/${containerId}/logs`
+    const params = new URLSearchParams()
+    // tail = -1 means "all logs", don't send tail param
+    if (tail > 0) params.set('tail', tail.toString())
+    if (since) params.set('since', since)
+    if (until) params.set('until', until)
+    const queryString = params.toString()
+    if (queryString) url += `?${queryString}`
     const res = await request<{ success: boolean; data: { logs: string } }>(url, { method: 'GET' })
     return res.data
   },
