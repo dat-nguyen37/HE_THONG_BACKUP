@@ -37,7 +37,7 @@ function buildSshConfig(server: SshServer): ConnectConfig {
     host: server.host,
     port: server.port,
     username: server.username,
-    readyTimeout: 30_000, // 30 seconds for slow connections
+    readyTimeout: 60_000, // 60 seconds for slow connections
   }
 
   if (server.auth_type === 'password') {
@@ -182,8 +182,8 @@ const sshService = {
     return new Promise((resolve) => {
       const timeout = setTimeout(() => {
         client.end()
-        resolve({ success: false, latencyMs: Date.now() - startTime, message: 'Connection timeout (30s). Check if SSH server is reachable and port is open.' })
-      }, 30_000)
+        resolve({ success: false, latencyMs: Date.now() - startTime, message: 'Connection timeout (60s). Check if SSH server is reachable and port is open.' })
+      }, 60_000)
 
       client.on('ready', async () => {
         const latencyMs = Date.now() - startTime
@@ -215,7 +215,7 @@ const sshService = {
         host: data.host,
         port: data.port || 22,
         username: data.username,
-        readyTimeout: 30_000,
+        readyTimeout: 60_000,
       }
       if (data.auth_type === 'password') config.password = data.password
       else {
@@ -244,8 +244,8 @@ const sshService = {
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {
         client.end()
-        reject(new AppError('SSH connection timeout (30s). Check if SSH server is reachable.', 500, 'SSH_TIMEOUT'))
-      }, 30_000)
+        reject(new AppError('SSH connection timeout (60s). Check if SSH server is reachable.', 500, 'SSH_TIMEOUT'))
+      }, 60_000)
 
       client.on('ready', () => {
         clearTimeout(timeout)

@@ -1,6 +1,37 @@
-version: '3.8'
+version: "3.8"
 
 services:
+  backup-backend-service:
+    env_file:
+      - ./backend/.env
+    image: backup-backend-img
+    build:
+      context: ./backend
+    # target: development
+    stdin_open: true
+    volumes:
+      # For development only, to synced src code to container
+      # - ./Backend:/usr/src/app
+      - /usr/src/app/node_modules
+      - backup-temp:/usr/src/app/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    ports:
+      - "8081:8080"
+    # restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - backup-backnet
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   # PostgreSQL Database
   postgres:
     image: postgres:15-alpine
@@ -19,6 +50,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - backup-backnet
 
   # MinIO Object Storage (S3-compatible)
   minio:
@@ -30,8 +63,8 @@ services:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
     ports:
-      - "9000:9000"   # S3 API
-      - "9001:9001"   # Console UI
+      - "9000:9000" # S3 API
+      - "9001:9001" # Console UI
     volumes:
       - minio_data:/data
     healthcheck:
@@ -39,7 +72,14 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - backup-backnet
+
+networks:
+  backup-backnet:
+    driver: bridge
 
 volumes:
   postgres_data:
   minio_data:
+  backup-temp:
