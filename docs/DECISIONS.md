@@ -453,6 +453,35 @@
 
 ---
 
+## [Backend: Paginated API Response Pattern]
+
+- **Bối cảnh:** Một số API trả về array lớn, frontend cần phân trang nhưng backend chỉ trả về data không có total
+- **Quyết định:** Tất cả list APIs trả về format `{ items, total, page, totalPages }` thay vì array thuần
+- **Lý do:**
+  - Frontend hiển thị pagination controls (trang X / Y)
+  - React Query cache theo page number
+  - Consistent pattern cho tất cả list endpoints
+  - Backend dùng `findAndCountAll` của Sequelize để lấy total
+- **Response Format:**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "items": [...],
+      "total": 25,
+      "page": 1,
+      "totalPages": 3
+    }
+  }
+  ```
+- **Files đã áp dụng:**
+  - `backend/src/repositories/restore.repository.ts` - findAndCountAll
+  - `backend/src/services/restore.service.ts` - Paginated return
+  - `backend/src/controllers/restore.controller.ts` - Paginated response
+  - `frontend/src/services/restoresApi.ts` - PaginatedRestores type
+
+---
+
 ## [Backend: Module-based Folder Structure]
 
 - **Bối cảnh:** Codebase có nhiều modules (connection, backup, ssh, filesync...) nhưng tất cả repositories/services/controllers/routes đều nằm chung 1 thư mục → khó quản lý, dễ conflict tên
@@ -616,6 +645,80 @@
   - `backend/src/validators/ssh.validator.ts` - Validation
   - `frontend/src/modules/servers/` - Frontend module
   - `frontend/src/services/sshApi.ts` - Frontend API service
+
+---
+
+## [Frontend: React Query for Server State Management]
+
+- **Bối cảnh:** Dashboard page dùng useState/useEffect với Promise.all → phải đợi tất cả 5 API xong mới render, loading chung cho cả trang
+- **Quyết định:** Sử dụng `@tanstack/react-query` (React Query) để quản lý server state, caching, và loading independent per section
+- **Lý do:**
+  - **Independent loading**: Mỗi section (overview, activity, storage...) load riêng, có skeleton loading riêng
+  - **Caching**: Stale time 30s, GC time 5 phút - tránh gọi API lại nếu data còn fresh
+  - **Better UX**: User thấy data xuất hiện dần dần thay vì đợi loading chung
+  - **Automatic refetch**: Có thể refetch on window focus
+  - **Centralized state**: QueryClient thống nhất quản lý tất cả server state
+  - **Dễ maintain**: Custom hooks tách logic API ra khỏi component
+- **Implementation:**
+  - Cài đặt `@tanstack/react-query`
+  - Tạo QueryClientProvider wrapper tại `frontend/src/shared/providers/QueryClientProvider.tsx`
+  - Tạo custom hooks tại `frontend/src/modules/dashboard/hooks/useDashboard.ts`:
+    - `useDashboardOverview()` - Query overview data
+    - `useRecentActivity(limit)` - Query recent activities
+    - `useStorageByConnection()` - Query storage by DB
+    - `useStorageByTime(days)` - Query storage over time
+    - `useHealthSummary()` - Query health status
+  - Mỗi section trong DashboardPage có skeleton loading riêng
+- **File liên quan:**
+  - `frontend/src/shared/providers/QueryClientProvider.tsx` - QueryClient wrapper
+  - `frontend/src/modules/dashboard/hooks/useDashboard.ts` - Custom hooks
+  - `frontend/src/App.tsx` - Wrap with QueryClientProvider
+  - `frontend/src/modules/dashboard/pages/DashboardPage.tsx` - Refactored Dashboard
+
+---
+
+## [Frontend: Module Component Split Pattern]
+
+- **Bối cảnh:** Các page components quá lớn (300-500+ dòng), khó maintain, khó test, lẫn lộn logic
+- **Quyết định:** Mỗi module frontend có cấu trúc thư mục chuẩn:
+  ```
+  modules/<module>/
+  ├── constants.ts          ← Enums, maps, config
+  ├── hooks/                ← React Query hooks (useXxx)
+  │   └── useXxx.ts
+  ├── components/           ← UI components (tách từ page)
+  │   ├── XxxCard.tsx
+  │   ├── XxxForm.tsx
+  │   └── XxxSkeleton.tsx
+  └── pages/                ← Page components (gọn, chỉ compose)
+      └── XxxPage.tsx
+  ```
+- **Lý do:**
+  - **Page gọn**: Page chỉ compose components + hooks, không viết logic
+  - **Component đơn giản**: Mỗi component 1 responsibility, dễ test
+  - **Constants tách riêng**: Dễ tìm, dễ sửa, không hardcoded trong components
+  - **Hooks tái sử dụng**: Dùng được ở nhiều components
+  - **Consistent**: Tất cả modules theo pattern giống nhau
+- **Examples đã áp dụng:**
+  - Dashboard: constants.ts + hooks/useDashboard.ts + 7 components + page (~70 dòng)
+  - Connections: constants.ts + hooks/useConnections.ts + 8 components + 2 pages (~100 dòng)
+  - Backups: constants.ts + hooks/useBackups.ts + 9 components + 2 pages (~110 dòng)
+  - Files: constants.ts + hooks/useFiles.ts + 9 components + 2 pages (~140 dòng)
+  - Restore: constants.ts + hooks/useRestores.ts + 7 components + 2 pages (~80 dòng)
+  - Servers: constants.ts + hooks/useServers.ts + 10 components + 2 pages (~80/250 dòng)
+  - Settings: hooks/useSettings.ts + 6 components + page (~70 dòng, từ 1040 dòng)
+  - Logs: hooks/useAlerts.ts + 2 components + page (~90 dòng, từ 180 dòng)
+  - FileSync: hooks/useFileSync.ts + 2 components refactor (Sources/Destinations tabs)
+- **File liên quan:**
+  - `frontend/src/modules/dashboard/` - Dashboard module
+  - `frontend/src/modules/connections/` - Connections module
+  - `frontend/src/modules/backups/` - Backups module
+  - `frontend/src/modules/files/` - Files module
+  - `frontend/src/modules/restore/` - Restore module
+  - `frontend/src/modules/servers/` - Servers module
+  - `frontend/src/modules/settings/` - Settings module
+  - `frontend/src/modules/logs/` - Logs module
+  - `frontend/src/modules/filesync/` - FileSync module
 
 ---
 

@@ -39,8 +39,8 @@ export class RestoreController {
 
       const page = parseInt(req.query.page as string) || 1;
       const limit = parseInt(req.query.limit as string) || 20;
-      const restores = await restoreService.getAll(userId, page, limit);
-      const response: ApiResponse = { success: true, data: restores };
+      const result = await restoreService.getAll(userId, page, limit);
+      const response: ApiResponse = { success: true, data: result };
       res.status(200).json(response);
     } catch (error) {
       this.handleError(res, error);

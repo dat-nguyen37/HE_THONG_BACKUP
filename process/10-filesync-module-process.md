@@ -239,3 +239,24 @@ frontend/src/modules/filesync/
 └── services/
     └── filesyncApi.ts
 ```
+
+---
+
+## React Query Integration + Component Split - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Refactor SourcesTab + DestinationsTab dùng React Query, tạo shared hooks
+
+### Changes:
+- Tạo shared hooks: `useSources`, `useDestinations`, `useRules`, `useSchedules`, `useJobs` + mutations
+- Refactor SourcesTab: useState/useEffect → React Query
+- Refactor DestinationsTab: useState/useEffect → React Query, split SyncResultModal
+- Tạo SyncResultModal.tsx riêng
+
+### Files Created:
+- `frontend/src/modules/filesync/hooks/useFileSync.ts` - Shared React Query hooks
+- `frontend/src/modules/filesync/components/SyncResultModal.tsx` - Sync result modal
+
+### Files Modified:
+- `frontend/src/modules/filesync/components/SourcesTab.tsx` - Refactored
+- `frontend/src/modules/filesync/components/DestinationsTab.tsx` - Refactored

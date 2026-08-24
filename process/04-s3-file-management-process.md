@@ -110,3 +110,34 @@ MINIO_REGION=us-east-1
 - `backend/src/routes/file.routes.ts` - Thêm routes mới
 - `frontend/src/services/filesApi.ts` - Thêm API calls mới
 - `frontend/src/pages/FilesPage.tsx` - Cập nhật UI với pagination
+
+---
+
+## React Query Integration + Component Split - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Refactor FilesPage + FileDetailPage dùng React Query, tách components
+
+### Changes:
+- Tạo custom hooks: `useStorageStats`, `useDirectories`, `useConnectionFiles`, `useFileDetail`, `useConnections`, `useRetentions`, `useDeleteFile`, `useDeleteFilesByConnection`, `useDownloadFile`, `useCreateRetention`, `useUpdateRetention`, `useToggleRetention`, `useDeleteRetention`
+- Tách constants: `DB_TYPE_COLORS`, `DB_TYPE_ICONS`
+- Tách components: `StorageStatsCard`, `ConnectionFileList`, `RetentionTab`, `RetentionFormModal`, `FilesPageSkeleton`, `FileInfoCard`, `S3LocationCard`, `LifecycleEvents`, `DetailSkeleton`
+- FilesPage giảm từ ~400 dòng xuống ~140 dòng
+- FileDetailPage giảm từ ~180 dòng xuống ~120 dòng
+
+### Files Created:
+- `frontend/src/modules/files/constants.ts` - Constants
+- `frontend/src/modules/files/hooks/useFiles.ts` - React Query hooks
+- `frontend/src/modules/files/components/StorageStatsCard.tsx` - Stats overview
+- `frontend/src/modules/files/components/ConnectionFileList.tsx` - File tree
+- `frontend/src/modules/files/components/RetentionTab.tsx` - Retention rules tab
+- `frontend/src/modules/files/components/RetentionFormModal.tsx` - Add/edit modal
+- `frontend/src/modules/files/components/FilesPageSkeleton.tsx` - Loading skeleton
+- `frontend/src/modules/files/components/FileInfoCard.tsx` - File info card
+- `frontend/src/modules/files/components/S3LocationCard.tsx` - MinIO location
+- `frontend/src/modules/files/components/LifecycleEvents.tsx` - Timeline
+- `frontend/src/modules/files/components/DetailSkeleton.tsx` - Detail loading
+
+### Files Modified:
+- `frontend/src/modules/files/pages/FilesPage.tsx` - Refactored
+- `frontend/src/modules/files/pages/FileDetailPage.tsx` - Refactored

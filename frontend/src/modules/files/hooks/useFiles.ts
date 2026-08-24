@@ -1,0 +1,151 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  filesApi,
+  StorageStats,
+  ConnectionTree,
+  FileDetail,
+  PaginatedDirectories,
+  PaginatedFiles,
+} from "../../../services/filesApi";
+import { connectionsApi, Connection } from "../../../services/connectionsApi";
+import { retentionApi, RetentionConfig } from "../../../services/retentionApi";
+
+// ─── Queries ────────────────────────────────────────────────────────────────
+
+export function useStorageStats() {
+  return useQuery<StorageStats>({
+    queryKey: ["files", "stats"],
+    queryFn: filesApi.getStats,
+  });
+}
+
+export function useDirectories(page = 1, limit = 10) {
+  return useQuery<PaginatedDirectories>({
+    queryKey: ["files", "directories", page, limit],
+    queryFn: () => filesApi.getDirectories(page, limit),
+  });
+}
+
+export function useConnectionFiles(
+  connectionId: string,
+  page = 1,
+  limit = 10,
+  enabled = false
+) {
+  return useQuery<PaginatedFiles>({
+    queryKey: ["files", "by-connection", connectionId, page, limit],
+    queryFn: () => filesApi.getFilesByConnection(connectionId, page, limit),
+    enabled,
+  });
+}
+
+export function useFileDetail(id: string) {
+  return useQuery<FileDetail>({
+    queryKey: ["files", id],
+    queryFn: () => filesApi.getById(id),
+    enabled: !!id,
+  });
+}
+
+export function useConnections() {
+  return useQuery<Connection[]>({
+    queryKey: ["connections"],
+    queryFn: connectionsApi.getAll,
+  });
+}
+
+export function useRetentions() {
+  return useQuery<RetentionConfig[]>({
+    queryKey: ["retentions"],
+    queryFn: retentionApi.getAll,
+  });
+}
+
+// ─── Mutations ──────────────────────────────────────────────────────────────
+
+export function useDeleteFile() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => filesApi.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["files"] });
+    },
+  });
+}
+
+export function useDeleteFilesByConnection() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (connectionId: string) =>
+      filesApi.deleteByConnection(connectionId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["files"] });
+    },
+  });
+}
+
+export function useDownloadFile() {
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const res = await filesApi.getDownloadUrl(id);
+      window.open(res.url, "_blank");
+    },
+  });
+}
+
+export function useCreateRetention() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: {
+      connectionId: string;
+      name: string;
+      retentionDays: number;
+      fileTypes: string[];
+    }) => retentionApi.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["retentions"] });
+    },
+  });
+}
+
+export function useUpdateRetention() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: { name: string; retentionDays: number; fileTypes: string[] };
+    }) => retentionApi.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["retentions"] });
+    },
+  });
+}
+
+export function useToggleRetention() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => retentionApi.toggle(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["retentions"] });
+    },
+  });
+}
+
+export function useDeleteRetention() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => retentionApi.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["retentions"] });
+    },
+  });
+}

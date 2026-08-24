@@ -90,6 +90,13 @@ export function formatDurationMs(ms: number | null): string {
 
 // ─── API Calls ──────────────────────────────────────────────────────────────
 
+export interface PaginatedRestores {
+  items: Restore[]
+  total: number
+  page: number
+  totalPages: number
+}
+
 export const restoresApi = {
   /** POST /api/restores */
   create: async (data: { backupId: string; targetConnectionId: string; targetDatabaseName: string; confirmDatabaseName: string }) => {
@@ -99,7 +106,7 @@ export const restoresApi = {
 
   /** GET /api/restores */
   getAll: async (page = 1, limit = 20) => {
-    const res = await request<{ success: boolean; data: Restore[] }>(`/restores?page=${page}&limit=${limit}`, { method: 'GET' })
+    const res = await request<{ success: boolean; data: PaginatedRestores }>(`/restores?page=${page}&limit=${limit}`, { method: 'GET' })
     return res.data
   },
 

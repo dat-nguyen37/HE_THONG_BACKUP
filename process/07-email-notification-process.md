@@ -92,4 +92,29 @@ backend/src/services/
 ---
 
 ## Frontend Route
-- `/settings` - SettingsPage (3 tabs: SMTP Config, Recipients, Notifications)
+- `/settings` - SettingsPage (4 tabs: SMTP, Recipients, Notifications, Security)
+
+---
+
+## React Query Integration + Component Split - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Refactor SettingsPage dùng React Query, tách 4 tab components
+
+### Changes:
+- Tạo custom hooks: `useEmailConfig`, `useRecipients`, `useNotificationPreferences`, `useTwoFactorStatus`, `useUpdateEmailConfig`, `useTestEmail`, `useCreateRecipient`, `useUpdateRecipient`, `useToggleRecipient`, `useDeleteRecipient`, `useUpdateNotificationPreferences`
+- Tách components: `SmtpTab`, `RecipientsTab`, `NotificationsTab`, `SecurityTab`, `RecipientFormModal`, `SettingsSkeleton`
+- SettingsPage giảm từ ~1040 dòng xuống ~70 dòng
+- Mỗi tab tự manage state riêng, không còn useState chồng chéo
+
+### Files Created:
+- `frontend/src/modules/settings/hooks/useSettings.ts` - React Query hooks
+- `frontend/src/modules/settings/components/SmtpTab.tsx` - SMTP config tab
+- `frontend/src/modules/settings/components/RecipientsTab.tsx` - Recipients tab
+- `frontend/src/modules/settings/components/NotificationsTab.tsx` - Notifications tab
+- `frontend/src/modules/settings/components/SecurityTab.tsx` - 2FA security tab
+- `frontend/src/modules/settings/components/RecipientFormModal.tsx` - Add/edit recipient modal
+- `frontend/src/modules/settings/components/SettingsSkeleton.tsx` - Loading skeleton
+
+### Files Modified:
+- `frontend/src/modules/settings/pages/SettingsPage.tsx` - Refactored (~70 dòng)

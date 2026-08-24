@@ -75,3 +75,58 @@
 - `frontend/src/pages/ConnectionsPage.tsx` - List page
 - `frontend/src/pages/AddConnectionPage.tsx` - Add form
 - `frontend/src/pages/ConnectionDetailPage.tsx` - Detail page
+
+---
+
+## React Query Integration + Component Split - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Chuyển đổi từ useState/useEffect sang React Query, tách components, constants
+
+### Changes:
+- Tạo custom hooks: `useConnections`, `useConnection`, `useConnectionHealth`, `useCreateConnection`, `useUpdateConnection`, `useDeleteConnection`, `useTestConnection`
+- Tách constants: `DB_TYPE_ICONS`, `STATUS_MAP`, `DB_TYPES`, `EMPTY_FORM`
+- Tách components: `ConnectionCard`, `ConnectionFormModal`, `SystemHealth`, `EmptyState`, `ConnectionsSkeleton`
+- ConnectionsPage giảm từ ~530 dòng xuống ~100 dòng
+- Mutation tự invalidate cache sau khi create/update/delete
+
+### Files Created:
+- `frontend/src/modules/connections/constants.ts` - Constants & enums
+- `frontend/src/modules/connections/hooks/useConnections.ts` - React Query hooks
+- `frontend/src/modules/connections/components/ConnectionCard.tsx` - Card component
+- `frontend/src/modules/connections/components/ConnectionFormModal.tsx` - Add/Edit modal
+- `frontend/src/modules/connections/components/SystemHealth.tsx` - Health info
+- `frontend/src/modules/connections/components/EmptyState.tsx` - Empty state
+- `frontend/src/modules/connections/components/ConnectionsSkeleton.tsx` - Loading skeleton
+
+### Files Modified:
+- `frontend/src/modules/connections/pages/ConnectionsPage.tsx` - Refactored to use hooks + components
+
+### Benefits:
+1. **Independent loading** - Skeleton riêng khi fetch connections
+2. **Auto cache invalidation** - CRUD tự invalidate queries
+3. **Code reusability** - Hooks dùng được ở nhiều components
+4. **Better maintainability** - Mỗi component 1 responsibility
+
+---
+
+## ConnectionDetailPage React Query Refactor - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Refactor ConnectionDetailPage.tsx dùng React Query hooks + tách components
+
+### Changes:
+- Dùng `useConnection(id)` thay vì useState/useEffect
+- Dùng `useDeleteConnection()` mutation thay vì手动 setState
+- Thêm `STATUS_MAP_DETAIL` vào constants.ts (cho detail view)
+- Tách components: `ConnectionInfoCard`, `TestResultBanner`, `DetailSkeleton`
+- ConnectionDetailPage giảm từ ~170 dòng xuống ~120 dòng
+
+### Files Created:
+- `frontend/src/modules/connections/components/ConnectionInfoCard.tsx` - Info card
+- `frontend/src/modules/connections/components/TestResultBanner.tsx` - Test result
+- `frontend/src/modules/connections/components/DetailSkeleton.tsx` - Loading skeleton
+
+### Files Modified:
+- `frontend/src/modules/connections/constants.ts` - Thêm STATUS_MAP_DETAIL
+- `frontend/src/modules/connections/pages/ConnectionDetailPage.tsx` - Refactored

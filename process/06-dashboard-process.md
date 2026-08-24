@@ -55,6 +55,33 @@
 
 ---
 
+## React Query Integration - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Chuyển đổi từ useState/useEffect sang React Query để quản lý state, caching, và loading independent per section
+- **Lý do:** Trước đó dùng Promise.all phải đợi tất cả 5 API xong mới render, giờ mỗi section load độc lập
+
+### Changes:
+- Cài đặt `@tanstack/react-query`
+- Tạo QueryClientProvider wrapper
+- Tạo custom hooks cho từng API: `useDashboardOverview`, `useRecentActivity`, `useStorageByConnection`, `useStorageByTime`, `useHealthSummary`
+- Mỗi section có skeleton loading riêng
+- Stale time: 30s, GC time: 5 phút
+
+### Files Created/Modified:
+- `frontend/src/shared/providers/QueryClientProvider.tsx` - QueryClient wrapper (NEW)
+- `frontend/src/modules/dashboard/hooks/useDashboard.ts` - Custom hooks (NEW)
+- `frontend/src/App.tsx` - Wrap with QueryClientProvider
+- `frontend/src/modules/dashboard/pages/DashboardPage.tsx` - Refactor to use React Query
+
+### Benefits:
+1. **Independent loading**: Mỗi section load riêng, không phải đợi tất cả
+2. **Caching**: Dữ liệu cache 30s, không gọi lại API nếu data còn fresh
+3. **Better UX**: Skeleton loading cho từng section thay vì loading chung
+4. **Automatic refetch**: Có thể refetch khi window focus
+
+---
+
 ## Checksum Verification (Restore) - Added 2026-08-09
 
 - **Trạng thái:** Done

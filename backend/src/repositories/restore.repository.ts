@@ -7,8 +7,8 @@ import Connection from '../database/models/Connection';
  * Database operations cho restores
  */
 const restoreRepository = {
-  async findAll(userId: string, limit = 20, offset = 0): Promise<Restore[]> {
-    return Restore.findAll({
+  async findAll(userId: string, limit = 20, offset = 0): Promise<{ items: Restore[]; total: number }> {
+    const { rows, count } = await Restore.findAndCountAll({
       where: { createdBy: userId },
       include: [
         { model: Connection, as: 'targetConnection', attributes: ['name', 'type'] },
@@ -17,6 +17,7 @@ const restoreRepository = {
       limit,
       offset,
     });
+    return { items: rows, total: count };
   },
 
   async findById(id: string, userId: string): Promise<Restore | null> {

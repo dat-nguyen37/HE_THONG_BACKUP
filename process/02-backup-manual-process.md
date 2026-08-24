@@ -85,3 +85,33 @@
   - `backend/src/database/models/Backup.ts` - Thêm field `checksum`
   - `backend/src/services/backup.service.ts` - Tính checksum sau khi upload
   - `backend/database/migrations/005_add_checksum_to_backups.sql` - Migration
+
+---
+
+## React Query Integration + Component Split - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Refactor BackupsListPage + BackupDetailPage dùng React Query, tách components
+
+### Changes:
+- Tạo custom hooks: `useBackups`, `useBackup`, `useBackupProgress` (với auto-polling), `useCreateBackup`, `useCancelBackup`, `useSchedules`, `useCreateSchedule`, `useToggleSchedule`, `useDeleteSchedule`
+- Tách constants: `BACKUP_STATUS_MAP`, `BACKUP_STATUS_DETAIL`, `SCHEDULE_STATUS_COLORS`, `BACKUP_STAGES`, `RUNNING_STATUSES`
+- Tách components: `BackupQuickTab`, `ScheduleTab`, `BackupsTable`, `BackupListSkeleton`, `BackupRunningView`, `BackupResultView`, `DetailSkeleton`
+- BackupsListPage giảm từ ~350 dòng xuống ~110 dòng
+- BackupDetailPage giảm từ ~250 dòng xuống ~100 dòng
+- `useBackupProgress` tự poll mỗi 2s khi backup đang chạy, dừng khi hoàn thành
+
+### Files Created:
+- `frontend/src/modules/backups/constants.ts` - Constants & enums
+- `frontend/src/modules/backups/hooks/useBackups.ts` - React Query hooks
+- `frontend/src/modules/backups/components/BackupQuickTab.tsx` - Tab sao lưu ngay
+- `frontend/src/modules/backups/components/ScheduleTab.tsx` - Tab lịch chạy
+- `frontend/src/modules/backups/components/BackupsTable.tsx` - Bảng backups
+- `frontend/src/modules/backups/components/BackupListSkeleton.tsx` - Loading skeleton
+- `frontend/src/modules/backups/components/BackupRunningView.tsx` - Running state UI
+- `frontend/src/modules/backups/components/BackupResultView.tsx` - Result state UI
+- `frontend/src/modules/backups/components/DetailSkeleton.tsx` - Detail loading
+
+### Files Modified:
+- `frontend/src/modules/backups/pages/BackupsListPage.tsx` - Refactored
+- `frontend/src/modules/backups/pages/BackupDetailPage.tsx` - Refactored

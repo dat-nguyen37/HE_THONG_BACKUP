@@ -145,3 +145,35 @@ Dashboard新增:
 ## Decisions
 
 Xem `docs/DECISIONS.md` section "SSH Server Management: ssh2 + Docker qua SSH"
+
+---
+
+## React Query Integration + Component Split - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Refactor ServersPage + ServerDetailPage dùng React Query, tách components
+
+### Changes:
+- Tạo custom hooks: `useServers`, `useServer`, `useContainers`, `useSystemInfo`, `useDiskUsage`, `useCreateServer`, `useDeleteServer`, `useConnectServer`, `useContainerAction`, `useTestConnection`
+- Tách constants: `SERVER_STATUS_MAP`, `CONTAINER_STATE_MAP`, `CONTAINER_FILTERS`, `ITEMS_PER_PAGE`
+- Tách components: `ServerCard`, `ServerFormInline`, `ServersSkeleton`, `EmptyState`, `ServerInfoCard`, `SystemInfoCard`, `DiskUsageCard`, `ContainerCard`, `LogsModal`, `DetailSkeleton`
+- ServersPage giảm từ ~230 dòng xuống ~80 dòng
+- ServerDetailPage giảm từ ~1069 dòng xuống ~250 dòng
+
+### Files Created:
+- `frontend/src/modules/servers/constants.ts` - Constants
+- `frontend/src/modules/servers/hooks/useServers.ts` - React Query hooks
+- `frontend/src/modules/servers/components/ServerCard.tsx` - Server card
+- `frontend/src/modules/servers/components/ServerFormInline.tsx` - Inline form
+- `frontend/src/modules/servers/components/ServersSkeleton.tsx` - Loading skeleton
+- `frontend/src/modules/servers/components/EmptyState.tsx` - Empty state
+- `frontend/src/modules/servers/components/ServerInfoCard.tsx` - Server info
+- `frontend/src/modules/servers/components/SystemInfoCard.tsx` - System info
+- `frontend/src/modules/servers/components/DiskUsageCard.tsx` - Disk usage
+- `frontend/src/modules/servers/components/ContainerCard.tsx` - Container card
+- `frontend/src/modules/servers/components/LogsModal.tsx` - Logs viewer
+- `frontend/src/modules/servers/components/DetailSkeleton.tsx` - Detail loading
+
+### Files Modified:
+- `frontend/src/modules/servers/pages/ServersPage.tsx` - Refactored
+- `frontend/src/modules/servers/pages/ServerDetailPage.tsx` - Refactored

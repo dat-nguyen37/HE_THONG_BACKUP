@@ -64,6 +64,66 @@
 - `frontend/src/pages/RestorePage.tsx` - List + Create modal
 - `frontend/src/pages/RestoreDetailPage.tsx` - Progress + logs viewer
 
+---
+
+## Backend Pagination - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Sửa `GET /api/restores` trả về paginated response thay vì array
+
+### Changes:
+- Repository: `findAll()` dùng `findAndCountAll()` trả về `{ items, total }`
+- Service: `getAll()` trả về `{ items, total, page, totalPages }`
+- Controller: Trả về paginated response
+
+### Response Format:
+```json
+{
+  "success": true,
+  "data": {
+    "items": [...],
+    "total": 25,
+    "page": 1,
+    "totalPages": 3
+  }
+}
+```
+
+### Files Modified:
+- `backend/src/repositories/restore.repository.ts` - findAll → findAndCountAll
+- `backend/src/services/restore.service.ts` - getAll returns paginated
+- `backend/src/controllers/restore.controller.ts` - Return paginated data
+
+---
+
+## React Query Integration + Component Split - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Refactor RestorePage + RestoreDetailPage dùng React Query, tách components
+
+### Changes:
+- Tạo custom hooks: `useRestores`, `useRestore`, `useRestoreProgress` (auto-poll 2s), `useRestoreLogs` (auto-poll khi running), `useCompletedBackups`, `useConnections`, `useCreateRestore`, `useCancelRestore`
+- Tách constants: `RESTORE_STAGES`, `RUNNING_STATUSES`
+- Tách components: `CreateRestoreModal`, `RestoresTable`, `RestoreProgressView`, `RestoreResultBanner`, `RestoreLogs`, `RestoreListSkeleton`, `DetailSkeleton`
+- RestorePage giảm từ ~180 dòng xuống ~80 dòng
+- RestoreDetailPage giảm từ ~250 dòng xuống ~100 dòng
+
+### Files Created:
+- `frontend/src/modules/restore/constants.ts` - Constants
+- `frontend/src/modules/restore/hooks/useRestores.ts` - React Query hooks
+- `frontend/src/modules/restore/components/CreateRestoreModal.tsx` - Create modal
+- `frontend/src/modules/restore/components/RestoresTable.tsx` - Table with pagination
+- `frontend/src/modules/restore/components/RestoreProgressView.tsx` - Progress view
+- `frontend/src/modules/restore/components/RestoreResultBanner.tsx` - Result banner
+- `frontend/src/modules/restore/components/RestoreLogs.tsx` - Logs viewer
+- `frontend/src/modules/restore/components/RestoreListSkeleton.tsx` - Loading skeleton
+- `frontend/src/modules/restore/components/DetailSkeleton.tsx` - Detail loading
+
+### Files Modified:
+- `frontend/src/services/restoresApi.ts` - Added PaginatedRestores type
+- `frontend/src/modules/restore/pages/RestorePage.tsx` - Refactored
+- `frontend/src/modules/restore/pages/RestoreDetailPage.tsx` - Refactored
+
 ## Restore Pipeline
 
 1. **Downloading** (0-30%) - Download backup file from MinIO to temp

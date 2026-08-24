@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate } from "react-router-dom";
+import QueryClientProvider from "./shared/providers/QueryClientProvider";
 import LoginPage from "./modules/auth/pages/LoginPage";
 import ForgotPasswordPage from "./modules/auth/pages/ForgotPasswordPage";
 import ResetPasswordPage from "./modules/auth/pages/ResetPasswordPage";
@@ -21,7 +22,8 @@ import ProtectedRoute from "./shared/components/ProtectedRoute";
 
 function App() {
   return (
-    <Routes>
+    <QueryClientProvider>
+      <Routes>
       {/* Public routes */}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -151,7 +153,8 @@ function App() {
 
       {/* Redirect root to login */}
       <Route path="*" element={<Navigate to="/login" replace />} />
-    </Routes>
+      </Routes>
+    </QueryClientProvider>
   );
 }
 

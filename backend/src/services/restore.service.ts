@@ -642,9 +642,15 @@ const restoreService = {
     activeRestores.delete(id);
   },
 
-  async getAll(userId: string, page = 1, limit = 20): Promise<Restore[]> {
+  async getAll(userId: string, page = 1, limit = 20): Promise<{ items: Restore[]; total: number; page: number; totalPages: number }> {
     const offset = (page - 1) * limit;
-    return restoreRepository.findAll(userId, limit, offset);
+    const { items, total } = await restoreRepository.findAll(userId, limit, offset);
+    return {
+      items,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    };
   },
 
   toResponse(restore: any): Restore {
