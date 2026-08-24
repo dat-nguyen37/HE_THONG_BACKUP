@@ -3,7 +3,8 @@
     "allow": [
       "Bash(New-Item -ItemType Directory -Force \"e:\\\\Workspace\\\\backup_ecotel\\\\frontend\\\\src\\\\modules\\\\dashboard\\\\pages\")",
       "Bash(Test-Path \"E:\\\\Workspace\\\\backup_ecotel\\\\backend\\\\src\\\\validators\")",
-      "Bash(Test-Path \"E:\\\\Workspace\\\\backup_ecotel\\\\backend\\\\src\\\\services\")"
+      "Bash(Test-Path \"E:\\\\Workspace\\\\backup_ecotel\\\\backend\\\\src\\\\services\")",
+      "Bash(npm list *)"
     ]
   }
 }

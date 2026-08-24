@@ -6,39 +6,44 @@ import { alertsApi } from "../../services/alertsApi";
 
 const HELP_SECTIONS = [
   {
-    title: "Dashboard",
+    title: "Tổng quan",
     icon: "dashboard",
-    description: "Overview of your backup system. View statistics, recent activity, and storage usage at a glance.",
+    description: "Xem tổng quan hệ thống sao lưu. Thống kê, hoạt động gần đây và dung lượng lưu trữ.",
   },
   {
-    title: "Connections",
+    title: "Kết nối",
     icon: "database",
-    description: "Manage database connections. Add, edit, or remove connections to PostgreSQL, MySQL, MongoDB, and MSSQL databases.",
+    description: "Quản lý kết nối database. Thêm, sửa, xóa kết nối PostgreSQL, MySQL, MongoDB, MSSQL.",
   },
   {
-    title: "Backups",
+    title: "Sao lưu",
     icon: "cloud_upload",
-    description: "Create and manage backups. Perform manual backups or set up scheduled automatic backups.",
+    description: "Tạo và quản lý bản sao lưu. Sao lưu thủ công hoặc lên lịch tự động.",
   },
   {
     title: "Files",
     icon: "folder",
-    description: "Browse and manage backup files stored in MinIO. View file details, download, or delete files.",
+    description: "Quản lý file sao lưu trên MinIO. Xem chi tiết, tải xuống hoặc xóa file.",
   },
   {
-    title: "Restore",
+    title: "Khôi phục",
     icon: "history",
-    description: "Restore databases from backup files. Select a backup and target database to restore.",
+    description: "Khôi phục database từ file sao lưu. Chọn bản sao lưu và database đích.",
   },
   {
-    title: "SSH Servers",
+    title: "Đồng bộ",
+    icon: "sync",
+    description: "Đồng bộ file từ nguồn cloud (SFTP, FTP, S3) đến máy đích. Cấu hình quy tắc, lịch chạy và xem lịch sử.",
+  },
+  {
+    title: "Máy chủ SSH",
     icon: "dns",
-    description: "Manage SSH connections to remote servers. Configure Docker containers, monitor logs, and manage remote filesystems.",
+    description: "Quản lý kết nối SSH đến máy chủ từ xa. Quản lý Docker container, theo dõi log, quản lý file system.",
   },
   {
-    title: "Settings",
+    title: "Cài đặt",
     icon: "settings",
-    description: "Configure application settings including email notifications, SMTP, and two-factor authentication (2FA).",
+    description: "Cấu hình ứng dụng: thông báo email, SMTP, xác thực 2 lớp (2FA).",
   },
 ];
 
@@ -53,14 +58,15 @@ const NAV_ITEMS: Array<{
   icon: string;
   disabled?: boolean;
 }> = [
-  { path: "/dashboard", label: "Dashboard", icon: "dashboard" },
-  { path: "/connections", label: "Connections", icon: "database" },
-  { path: "/backups", label: "Backups", icon: "cloud_upload" },
+  { path: "/dashboard", label: "Tổng quan", icon: "dashboard" },
+  { path: "/connections", label: "Kết nối", icon: "database" },
+  { path: "/backups", label: "Sao lưu", icon: "cloud_upload" },
   { path: "/files", label: "Files", icon: "folder" },
-  { path: "/restore", label: "Restore", icon: "history" },
-  { path: "/servers", label: "SSH Servers", icon: "dns" },
-  { path: "/logs", label: "Logs", icon: "description" },
-  { path: "/settings", label: "Settings", icon: "settings" },
+  { path: "/restore", label: "Khôi phục", icon: "history" },
+  { path: "/filesync", label: "Đồng bộ", icon: "sync" },
+  { path: "/servers", label: "Máy chủ SSH", icon: "dns" },
+  { path: "/logs", label: "Nhật ký", icon: "description" },
+  { path: "/settings", label: "Cài đặt", icon: "settings" },
 ];
 
 export default function DashboardLayout({

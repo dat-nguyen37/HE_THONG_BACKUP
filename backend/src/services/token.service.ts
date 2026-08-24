@@ -1,11 +1,11 @@
-import jwt, { JwtPayload, SignOptions } from 'jsonwebtoken';
-import { v4 as uuidv4 } from 'uuid';
+import jwt, { JwtPayload, SignOptions } from "jsonwebtoken";
+import { v4 as uuidv4 } from "uuid";
 
 // Types
 export interface TokenPayload {
   userId: string;
   username: string;
-  role: 'admin' | 'viewer';
+  role: "admin" | "viewer";
 }
 
 export interface TokenPair {
@@ -20,12 +20,14 @@ export interface RefreshTokenPayload {
 }
 
 // Configuration
-const JWT_SECRET = process.env.JWT_SECRET || 'default-secret-change-in-production';
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'default-refresh-secret';
-const ACCESS_TOKEN_EXPIRES_IN = '15m';
-const TEMP_TOKEN_EXPIRES_IN = '5m'; // 5 minutes for 2FA verification
-const REFRESH_TOKEN_EXPIRES_IN = '7d';
-const REFRESH_TOKEN_REMEMBER_ME_EXPIRES_IN = '30d';
+const JWT_SECRET =
+  process.env.JWT_SECRET || "default-secret-change-in-production";
+const JWT_REFRESH_SECRET =
+  process.env.JWT_REFRESH_SECRET || "default-refresh-secret";
+const ACCESS_TOKEN_EXPIRES_IN = "15m";
+const TEMP_TOKEN_EXPIRES_IN = "5m"; // 5 minutes for 2FA verification
+const REFRESH_TOKEN_EXPIRES_IN = "7d";
+const REFRESH_TOKEN_REMEMBER_ME_EXPIRES_IN = "30d";
 
 /**
  * Token Service
@@ -40,8 +42,8 @@ export class TokenService {
   static generateAccessToken(payload: TokenPayload): string {
     const options: SignOptions = {
       expiresIn: ACCESS_TOKEN_EXPIRES_IN,
-      issuer: 'webbackupmanager',
-      algorithm: 'HS256',
+      issuer: "webbackupmanager",
+      algorithm: "HS256",
     };
 
     return jwt.sign(payload, JWT_SECRET, options);
@@ -55,11 +57,11 @@ export class TokenService {
   static generateTempToken(payload: TokenPayload): string {
     const options: SignOptions = {
       expiresIn: TEMP_TOKEN_EXPIRES_IN,
-      issuer: 'webbackupmanager',
-      algorithm: 'HS256',
+      issuer: "webbackupmanager",
+      algorithm: "HS256",
     };
 
-    return jwt.sign({ ...payload, purpose: '2fa' }, JWT_SECRET, options);
+    return jwt.sign({ ...payload, purpose: "2fa" }, JWT_SECRET, options);
   }
 
   /**
@@ -72,10 +74,12 @@ export class TokenService {
   static generateRefreshToken(
     userId: string,
     tokenVersion: number,
-    rememberMe: boolean = false
+    rememberMe: boolean = false,
   ): { token: string; expiresAt: Date; jti: string } {
     const jti = uuidv4();
-    const expiresIn = rememberMe ? REFRESH_TOKEN_REMEMBER_ME_EXPIRES_IN : REFRESH_TOKEN_EXPIRES_IN;
+    const expiresIn = rememberMe
+      ? REFRESH_TOKEN_REMEMBER_ME_EXPIRES_IN
+      : REFRESH_TOKEN_EXPIRES_IN;
 
     const payload: RefreshTokenPayload = {
       userId,
@@ -85,8 +89,8 @@ export class TokenService {
 
     const options: SignOptions = {
       expiresIn: expiresIn as any,
-      issuer: 'webbackupmanager',
-      algorithm: 'HS256',
+      issuer: "webbackupmanager",
+      algorithm: "HS256",
     };
 
     const token = jwt.sign(payload, JWT_REFRESH_SECRET, options);
@@ -112,11 +116,14 @@ export class TokenService {
   static generateTokenPair(
     payload: TokenPayload,
     tokenVersion: number,
-    rememberMe: boolean = false
+    rememberMe: boolean = false,
   ): TokenPair & { refreshTokenExpiresAt: Date; refreshTokenJti: string } {
     const accessToken = this.generateAccessToken(payload);
-    const { token: refreshToken, expiresAt: refreshTokenExpiresAt, jti } =
-      this.generateRefreshToken(payload.userId, tokenVersion, rememberMe);
+    const {
+      token: refreshToken,
+      expiresAt: refreshTokenExpiresAt,
+      jti,
+    } = this.generateRefreshToken(payload.userId, tokenVersion, rememberMe);
 
     return {
       accessToken,
@@ -134,8 +141,8 @@ export class TokenService {
   static verifyAccessToken(token: string): TokenPayload & { purpose?: string } {
     try {
       const decoded = jwt.verify(token, JWT_SECRET, {
-        issuer: 'webbackupmanager',
-        algorithms: ['HS256'],
+        issuer: "webbackupmanager",
+        algorithms: ["HS256"],
       }) as JwtPayload & TokenPayload & { purpose?: string };
 
       return {
@@ -146,9 +153,9 @@ export class TokenService {
       };
     } catch (error) {
       if (error instanceof jwt.TokenExpiredError) {
-        throw new Error('ACCESS_TOKEN_EXPIRED');
+        throw new Error("ACCESS_TOKEN_EXPIRED");
       }
-      throw new Error('INVALID_ACCESS_TOKEN');
+      throw new Error("INVALID_ACCESS_TOKEN");
     }
   }
 
@@ -160,8 +167,8 @@ export class TokenService {
   static verifyRefreshToken(token: string): RefreshTokenPayload {
     try {
       const decoded = jwt.verify(token, JWT_REFRESH_SECRET, {
-        issuer: 'webbackupmanager',
-        algorithms: ['HS256'],
+        issuer: "webbackupmanager",
+        algorithms: ["HS256"],
       }) as JwtPayload & RefreshTokenPayload;
 
       return {
@@ -171,9 +178,9 @@ export class TokenService {
       };
     } catch (error) {
       if (error instanceof jwt.TokenExpiredError) {
-        throw new Error('REFRESH_TOKEN_EXPIRED');
+        throw new Error("REFRESH_TOKEN_EXPIRED");
       }
-      throw new Error('INVALID_REFRESH_TOKEN');
+      throw new Error("INVALID_REFRESH_TOKEN");
     }
   }
 

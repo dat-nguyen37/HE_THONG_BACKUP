@@ -13,10 +13,10 @@ const DB_TYPE_ICONS: Record<string, { icon: string; color: string; borderColor: 
 }
 
 const STATUS_MAP: Record<string, { label: string; color: string; dotColor: string }> = {
-  connected: { label: 'Connected', color: 'text-green-500', dotColor: 'bg-green-500' },
-  error: { label: 'Error', color: 'text-error', dotColor: 'bg-error' },
-  disconnected: { label: 'Disconnected', color: 'text-on-surface-variant', dotColor: 'bg-on-surface-variant' },
-  testing: { label: 'Testing...', color: 'text-primary', dotColor: 'bg-primary' },
+  connected: { label: 'Đã kết nối', color: 'text-green-500', dotColor: 'bg-green-500' },
+  error: { label: 'Lỗi', color: 'text-error', dotColor: 'bg-error' },
+  disconnected: { label: 'Mất kết nối', color: 'text-on-surface-variant', dotColor: 'bg-on-surface-variant' },
+  testing: { label: 'Đang kiểm tra...', color: 'text-primary', dotColor: 'bg-primary' },
 }
 
 const DB_TYPES: { value: DatabaseType; label: string; defaultPort: number }[] = [
@@ -162,7 +162,7 @@ export default function ConnectionsPage() {
 
   if (isLoading) {
     return (
-      <DashboardLayout title="Connections">
+      <DashboardLayout title="Kết nối">
         <div className="flex items-center justify-center py-20">
           <svg className="spinner" viewBox="0 0 50 50"><circle className="path" cx="25" cy="25" fill="none" r="20" stroke-width="5" /></svg>
         </div>
@@ -171,14 +171,14 @@ export default function ConnectionsPage() {
   }
 
   return (
-    <DashboardLayout title="Database Connections">
+    <DashboardLayout title="Kết nối Database">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="relative">
           <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
           <input
             type="text"
-            placeholder="Search connections..."
+            placeholder="Tìm kiếm kết nối..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="bg-surface-container-lowest border border-outline-variant rounded-lg py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-primary transition-all placeholder:text-on-surface-variant/50 w-64"
@@ -189,7 +189,7 @@ export default function ConnectionsPage() {
           className="bg-primary text-on-primary-container px-4 py-2.5 rounded-lg font-label-md text-label-md flex items-center gap-1.5 active:scale-95 transition-all"
         >
           <span className="material-symbols-outlined text-[18px]">add</span>
-          Add Connection
+          Thêm kết nối
         </button>
       </div>
 
@@ -201,14 +201,14 @@ export default function ConnectionsPage() {
       {connections.length === 0 ? (
         <div className="text-center py-20">
           <span className="material-symbols-outlined text-7xl text-on-surface-variant/30 mb-4">database</span>
-          <h2 className="font-headline-lg text-headline-lg text-on-surface mb-2">No connections yet</h2>
-          <p className="text-on-surface-variant mb-6">Add your first database connection to start backing up your data.</p>
+          <h2 className="font-headline-lg text-headline-lg text-on-surface mb-2">Chưa có kết nối nào</h2>
+          <p className="text-on-surface-variant mb-6">Thêm kết nối database đầu tiên để bắt đầu sao lưu dữ liệu.</p>
           <button
             onClick={openAddModal}
             className="inline-flex items-center gap-2 bg-primary text-on-primary px-6 py-3 rounded-lg font-headline-sm active:scale-95 transition-all"
           >
             <span className="material-symbols-outlined text-[20px]">add</span>
-            Add Connection
+            Thêm kết nối
           </button>
         </div>
       ) : (
@@ -265,19 +265,19 @@ export default function ConnectionsPage() {
             <div className="bg-primary/5 border border-primary/20 rounded-xl p-5">
               <div className="flex items-center gap-2 mb-2">
                 <span className="material-symbols-outlined text-primary text-[20px]">info</span>
-                <span className="font-headline-sm text-headline-sm text-primary">System Health</span>
+                <span className="font-headline-sm text-headline-sm text-primary">Tình trạng hệ thống</span>
               </div>
               <p className="text-on-surface-variant text-sm mb-4">
-                {health.connected} of {health.total} active database nodes are synchronized.
-                {health.errors.length > 0 && ` '${health.errors.join(', ')}' requires attention.`}
+                {health.connected}/{health.total} node database đang hoạt động.
+                {health.errors.length > 0 && ` '${health.errors.join(', ')}' cần chú ý.`}
               </p>
               <div className="grid grid-cols-2 gap-3 max-w-md">
                 <div className="bg-surface-container-lowest p-3 rounded-lg border border-outline-variant">
-                  <span className="block text-on-surface-variant text-xs">Uptime</span>
+                  <span className="block text-on-surface-variant text-xs">Thời gian hoạt động</span>
                   <span className="block font-headline-sm text-headline-sm text-on-surface">{health.uptime}%</span>
                 </div>
                 <div className="bg-surface-container-lowest p-3 rounded-lg border border-outline-variant">
-                  <span className="block text-on-surface-variant text-xs">Last Sync</span>
+                  <span className="block text-on-surface-variant text-xs">Lần sync cuối</span>
                   <span className="block font-headline-sm text-headline-sm text-on-surface">{health.lastSync}</span>
                 </div>
               </div>
@@ -292,7 +292,7 @@ export default function ConnectionsPage() {
           <div className="bg-surface-container-low border border-outline-variant rounded-xl w-full max-w-lg mx-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-5 border-b border-outline-variant">
               <h2 className="font-headline-sm text-headline-sm text-on-surface">
-                {editingConnection ? 'Edit Connection' : 'Add Database Connection'}
+                {editingConnection ? 'Sửa kết nối' : 'Thêm kết nối Database'}
               </h2>
               <button onClick={() => setShowModal(false)} className="material-symbols-outlined text-on-surface-variant hover:text-on-surface p-1 rounded">
                 close
@@ -302,10 +302,10 @@ export default function ConnectionsPage() {
             <div className="p-5 space-y-4">
               {/* Connection Name */}
               <div className="flex flex-col gap-1.5">
-                <label className="font-label-md text-label-md text-on-surface-variant">Connection Name</label>
+                <label className="font-label-md text-label-md text-on-surface-variant">Tên kết nối</label>
                 <input
                   type="text"
-                  placeholder="e.g., Production Database"
+                  placeholder="VD: Production Database"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none transition-all"
@@ -314,7 +314,7 @@ export default function ConnectionsPage() {
 
               {/* Database Type */}
               <div className="flex flex-col gap-1.5">
-                <label className="font-label-md text-label-md text-on-surface-variant">Database Type</label>
+                <label className="font-label-md text-label-md text-on-surface-variant">Loại Database</label>
                 <div className="relative">
                   <select
                     value={form.type}
@@ -332,7 +332,7 @@ export default function ConnectionsPage() {
               {/* Connection Mode Toggle for MongoDB */}
               {form.type === 'mongodb' && (
                 <div className="flex flex-col gap-1.5">
-                  <label className="font-label-md text-label-md text-on-surface-variant">Connection Mode</label>
+                  <label className="font-label-md text-label-md text-on-surface-variant">Chế độ kết nối</label>
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -394,7 +394,7 @@ export default function ConnectionsPage() {
                     }}
                     className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none transition-all font-mono text-sm"
                   />
-                  <p className="text-xs text-on-surface-variant">Paste your MongoDB Atlas connection string</p>
+                  <p className="text-xs text-on-surface-variant">Dán connection string MongoDB Atlas</p>
                 </div>
               ) : (
                 <>
@@ -427,7 +427,7 @@ export default function ConnectionsPage() {
               {!(form.type === 'mongodb' && connectionMode === 'uri') && (
                 <>
                   <div className="flex flex-col gap-1.5">
-                    <label className="font-label-md text-label-md text-on-surface-variant">Username</label>
+                    <label className="font-label-md text-label-md text-on-surface-variant">Tài khoản</label>
                     <input
                       type="text"
                       placeholder="admin"
@@ -440,12 +440,12 @@ export default function ConnectionsPage() {
                   {/* Password */}
                   <div className="flex flex-col gap-1.5">
                     <label className="font-label-md text-label-md text-on-surface-variant">
-                      Password {editingConnection && <span className="text-on-surface-variant/50">(leave blank to keep current)</span>}
+                      Mật khẩu {editingConnection && <span className="text-on-surface-variant/50">(để trống giữ nguyên)</span>}
                     </label>
                     <div className="relative">
                       <input
                         type={showPassword ? 'text' : 'password'}
-                        placeholder={editingConnection ? '••••••••' : 'Enter password'}
+                        placeholder={editingConnection ? '••••••••' : 'Nhập mật khẩu'}
                         value={form.password}
                         onChange={(e) => setForm({ ...form, password: e.target.value })}
                         className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-3 pr-10 text-on-surface focus:border-primary outline-none transition-all"
@@ -462,7 +462,7 @@ export default function ConnectionsPage() {
 
                   {/* Database Name */}
                   <div className="flex flex-col gap-1.5">
-                    <label className="font-label-md text-label-md text-on-surface-variant">Database Name</label>
+                    <label className="font-label-md text-label-md text-on-surface-variant">Tên Database</label>
                     <input
                       type="text"
                       placeholder="main_db"
@@ -485,7 +485,7 @@ export default function ConnectionsPage() {
                     <svg className="spinner" viewBox="0 0 50 50" style={{ width: 18, height: 18 }}>
                       <circle className="path" cx="25" cy="25" fill="none" r="20" stroke-width="5" />
                     </svg>
-                    Testing...
+                    Đang kiểm tra...
                   </>
                 ) : testResult ? (
                   <>
@@ -497,7 +497,7 @@ export default function ConnectionsPage() {
                 ) : (
                   <>
                     <span className="material-symbols-outlined">power</span>
-                    Test Connection
+                    Kiểm tra kết nối
                   </>
                 )}
               </button>
@@ -509,14 +509,14 @@ export default function ConnectionsPage() {
                 onClick={() => setShowModal(false)}
                 className="flex-1 py-2.5 text-on-surface-variant hover:text-on-surface font-headline-sm transition-colors active:scale-95"
               >
-                Cancel
+                Hủy
               </button>
               <button
                 onClick={handleSubmit}
                 disabled={isSubmitting || !form.name || (form.type === 'mongodb' && connectionMode === 'uri' ? !form.uri : (!form.host || !form.username)) || !form.databaseName || (!editingConnection && !form.password)}
                 className="flex-[2] py-2.5 bg-primary text-on-primary rounded-lg font-headline-sm active:scale-95 transition-all disabled:opacity-50"
               >
-                {isSubmitting ? 'Saving...' : editingConnection ? 'Update Connection' : 'Save Connection'}
+                {isSubmitting ? 'Đang lưu...' : editingConnection ? 'Cập nhật kết nối' : 'Lưu kết nối'}
               </button>
             </div>
           </div>

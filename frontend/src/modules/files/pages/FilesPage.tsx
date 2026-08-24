@@ -204,7 +204,7 @@ export default function FilesPage() {
   }
 
   async function handleDeleteRetention(id: string) {
-    if (!confirm('Delete this retention config?')) return
+    if (!confirm('Xóa cấu hình retention này?')) return
     try {
       await retentionApi.delete(id)
       loadRetentions()
@@ -224,7 +224,7 @@ export default function FilesPage() {
 
   if (isLoading) {
     return (
-      <DashboardLayout title="Files">
+      <DashboardLayout title="Kho lưu trữ">
         <div className="flex items-center justify-center py-20">
           <svg className="spinner" viewBox="0 0 50 50"><circle className="path" cx="25" cy="25" fill="none" r="20" strokeWidth="5" /></svg>
         </div>
@@ -233,17 +233,17 @@ export default function FilesPage() {
   }
 
   return (
-    <DashboardLayout title="Files">
+    <DashboardLayout title="Kho lưu trữ">
       {/* Storage Stats */}
       {stats && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
           <div className="lg:col-span-2 bg-surface-container-low border border-outline-variant rounded-xl p-5">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-on-surface-variant text-xs uppercase tracking-wider font-medium">Total Storage Used</span>
+              <span className="text-on-surface-variant text-xs uppercase tracking-wider font-medium">Dung lượng đã dùng</span>
             </div>
             <div className="flex items-end gap-3 mb-4">
               <span className="font-headline-lg text-headline-lg text-on-surface">{formatFileSize(stats.totalOriginalSize)}</span>
-              <span className="text-on-surface-variant text-sm mb-1">/ {stats.capacityGB || 100} GB capacity</span>
+              <span className="text-on-surface-variant text-sm mb-1">/ {stats.capacityGB || 100} GB dung lượng</span>
             </div>
             <div className="w-full bg-surface-container-highest h-2 rounded-full overflow-hidden mb-4">
               <div className="h-full bg-primary rounded-full" style={{ width: `${stats.usedPercent || 0}%` }} />
@@ -251,7 +251,7 @@ export default function FilesPage() {
           </div>
           <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex flex-col items-center justify-center">
             <span className="material-symbols-outlined text-primary text-4xl mb-3">folder</span>
-            <span className="text-on-surface-variant text-xs uppercase tracking-wider font-medium mb-1">Total Files</span>
+            <span className="text-on-surface-variant text-xs uppercase tracking-wider font-medium mb-1">Tổng số file</span>
             <span className="font-headline-lg text-headline-lg text-on-surface">{stats.totalBackups}</span>
           </div>
         </div>
@@ -275,7 +275,7 @@ export default function FilesPage() {
           }`}
         >
           <span className="material-symbols-outlined text-[16px] mr-1.5 align-middle">schedule</span>
-          Retention
+          Tự động xóa
         </button>
       </div>
 
@@ -289,8 +289,8 @@ export default function FilesPage() {
           {directories.length === 0 ? (
             <div className="text-center py-20 bg-surface-container-low border border-outline-variant rounded-xl">
               <span className="material-symbols-outlined text-7xl text-on-surface-variant/30 mb-4">folder_off</span>
-              <h2 className="font-headline-lg text-headline-lg text-on-surface mb-2">No files found</h2>
-              <p className="text-on-surface-variant">Create a backup to see files here.</p>
+              <h2 className="font-headline-lg text-headline-lg text-on-surface mb-2">Chưa có file nào</h2>
+              <p className="text-on-surface-variant">Tạo bản sao lưu để xem file tại đây.</p>
             </div>
           ) : (
             <>
@@ -312,7 +312,7 @@ export default function FilesPage() {
                           </div>
                           <div>
                             <h3 className="font-headline-sm text-headline-sm text-on-surface">{dir.connectionName}</h3>
-                            <p className="text-on-surface-variant text-xs">{dir.databaseName} • {dir.fileCount} files • Retention: {dir.retentionDays} days</p>
+                            <p className="text-on-surface-variant text-xs">{dir.databaseName} • {dir.fileCount} files • Giữ: {dir.retentionDays} ngày</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-4">
@@ -333,7 +333,7 @@ export default function FilesPage() {
                               <svg className="spinner" viewBox="0 0 50 50"><circle className="path" cx="25" cy="25" fill="none" r="20" strokeWidth="5" /></svg>
                             </div>
                           ) : connectionFiles.length === 0 ? (
-                            <div className="py-8 text-center text-on-surface-variant text-sm">No files in this connection</div>
+                            <div className="py-8 text-center text-on-surface-variant text-sm">Không có file trong kết nối này</div>
                           ) : (
                             <>
                               {connectionFiles.map(file => (
@@ -360,7 +360,7 @@ export default function FilesPage() {
                               {fileTotalPages > 1 && (
                                 <div className="flex items-center justify-between px-6 py-3 bg-surface-container-highest/50">
                                   <span className="text-on-surface-variant text-xs">
-                                    Page {filePage} of {fileTotalPages} ({fileTotal} files)
+                                    Trang {filePage} / {fileTotalPages} ({fileTotal} files)
                                   </span>
                                   <div className="flex gap-1">
                                     <button
@@ -368,14 +368,14 @@ export default function FilesPage() {
                                       disabled={filePage === 1}
                                       className="px-3 py-1 rounded text-xs bg-surface-container-high text-on-surface-variant hover:text-on-surface disabled:opacity-50"
                                     >
-                                      Previous
+                                      Trước
                                     </button>
                                     <button
                                       onClick={() => { setFilePage(p => Math.min(fileTotalPages, p + 1)); loadFilesByConnection(dir.connectionId) }}
                                       disabled={filePage === fileTotalPages}
                                       className="px-3 py-1 rounded text-xs bg-surface-container-high text-on-surface-variant hover:text-on-surface disabled:opacity-50"
                                     >
-                                      Next
+                                      Sau
                                     </button>
                                   </div>
                                 </div>
@@ -393,7 +393,7 @@ export default function FilesPage() {
               {dirTotalPages > 1 && (
                 <div className="flex items-center justify-between mt-4 p-4 bg-surface-container-low border border-outline-variant rounded-xl">
                   <span className="text-on-surface-variant text-sm">
-                    Page {dirPage} of {dirTotalPages} ({dirTotal} directories)
+                    Trang {dirPage} / {dirTotalPages} ({dirTotal} thư mục)
                   </span>
                   <div className="flex gap-2">
                     <button
@@ -401,14 +401,14 @@ export default function FilesPage() {
                       disabled={dirPage === 1}
                       className="px-4 py-2 rounded-lg text-sm bg-surface-container-high text-on-surface-variant hover:text-on-surface disabled:opacity-50"
                     >
-                      ← Previous
+                      ← Trước
                     </button>
                     <button
                       onClick={() => setDirPage(p => Math.min(dirTotalPages, p + 1))}
                       disabled={dirPage === dirTotalPages}
                       className="px-4 py-2 rounded-lg text-sm bg-surface-container-high text-on-surface-variant hover:text-on-surface disabled:opacity-50"
                     >
-                      Next →
+                      Sau →
                     </button>
                   </div>
                 </div>
@@ -422,21 +422,21 @@ export default function FilesPage() {
       {activeTab === 'retention' && (
         <div>
           <div className="flex items-center justify-between mb-4">
-            <p className="text-on-surface-variant text-sm">Auto-delete files older than configured days</p>
+            <p className="text-on-surface-variant text-sm">Tự động xóa file cũ hơn số ngày cấu hình</p>
             <button
               onClick={openAddRetention}
               className="bg-primary text-on-primary px-4 py-2 rounded-lg font-label-md text-label-md flex items-center gap-1.5 active:scale-95 transition-all"
             >
               <span className="material-symbols-outlined text-[18px]">add</span>
-              Add Rule
+              Thêm quy tắc
             </button>
           </div>
 
           {retentions.length === 0 ? (
             <div className="text-center py-16 bg-surface-container-low border border-outline-variant rounded-xl">
               <span className="material-symbols-outlined text-6xl text-on-surface-variant/30 mb-4">schedule</span>
-              <h2 className="font-headline-lg text-headline-lg text-on-surface mb-2">No retention rules</h2>
-              <p className="text-on-surface-variant">Add a rule to auto-delete old files.</p>
+              <h2 className="font-headline-lg text-headline-lg text-on-surface mb-2">Chưa có quy tắc retention</h2>
+              <p className="text-on-surface-variant">Thêm quy tắc để tự động xóa file cũ.</p>
             </div>
           ) : (
             <>
@@ -444,13 +444,13 @@ export default function FilesPage() {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-outline-variant text-on-surface-variant text-[11px] font-medium uppercase tracking-wider">
-                      <th className="text-left px-6 py-3">Name</th>
-                      <th className="text-left px-6 py-3">Connection</th>
-                      <th className="text-left px-6 py-3">Retention</th>
-                      <th className="text-left px-6 py-3">File Types</th>
-                      <th className="text-left px-6 py-3">Last Run</th>
-                      <th className="text-left px-6 py-3">Active</th>
-                      <th className="text-right px-6 py-3">Actions</th>
+                      <th className="text-left px-6 py-3">Tên</th>
+                      <th className="text-left px-6 py-3">Kết nối</th>
+                      <th className="text-left px-6 py-3">Giữ (ngày)</th>
+                      <th className="text-left px-6 py-3">Loại file</th>
+                      <th className="text-left px-6 py-3">Lần chạy cuối</th>
+                      <th className="text-left px-6 py-3">Kích hoạt</th>
+                      <th className="text-right px-6 py-3">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -458,14 +458,14 @@ export default function FilesPage() {
                       <tr key={ret.id} className="border-b border-outline-variant last:border-b-0 hover:bg-surface-container-high transition-colors">
                         <td className="px-6 py-3.5 text-on-surface text-sm font-medium">{ret.name}</td>
                         <td className="px-6 py-3.5 text-on-surface-variant text-sm">{ret.connectionName || 'N/A'}</td>
-                        <td className="px-6 py-3.5 text-on-surface text-sm">{ret.retentionDays} days</td>
+                        <td className="px-6 py-3.5 text-on-surface text-sm">{ret.retentionDays} ngày</td>
                         <td className="px-6 py-3.5">
                           <span className="text-xs px-2 py-1 rounded bg-surface-container-highest text-on-surface-variant">
-                            {ret.fileTypes.includes('*') ? 'All' : ret.fileTypes.join(', ')}
+                            {ret.fileTypes.includes('*') ? 'Tất cả' : ret.fileTypes.join(', ')}
                           </span>
                         </td>
                         <td className="px-6 py-3.5 text-on-surface-variant text-sm">
-                          {ret.lastRunAt ? formatRelativeTime(ret.lastRunAt) : 'Never'}
+                          {ret.lastRunAt ? formatRelativeTime(ret.lastRunAt) : 'Chưa chạy'}
                         </td>
                         <td className="px-6 py-3.5">
                           <button

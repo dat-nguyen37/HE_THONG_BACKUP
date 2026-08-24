@@ -203,11 +203,11 @@ export default function SettingsPage() {
   }
 
   async function handleDeleteRecipient(id: string) {
-    if (!confirm('Are you sure you want to delete this recipient?')) return
+    if (!confirm('Bạn có chắc muốn xóa người nhận này?')) return
     try {
       setError(null)
       await settingsApi.deleteRecipient(id)
-      setSuccess('Recipient deleted successfully')
+      setSuccess('Đã xóa người nhận thành công')
       await loadData()
     } catch (err) {
       if (err instanceof ApiError) setError(err.message)
@@ -225,7 +225,7 @@ export default function SettingsPage() {
       setError(null)
       setSuccess(null)
       await settingsApi.updateNotificationPreferences(notifPrefs)
-      setSuccess('Notification preferences saved')
+      setSuccess('Đã lưu tùy chọn thông báo')
     } catch (err) {
       if (err instanceof ApiError) setError(err.message)
     } finally {
@@ -242,7 +242,7 @@ export default function SettingsPage() {
     // Reload 2FA status
     const status = await twoFactorApi.getStatus()
     setTwoFactorStatus(status)
-    setSuccess('2FA enabled successfully')
+    setSuccess('Đã bật 2FA thành công')
   }
 
   async function handleDisable2FA() {
@@ -257,7 +257,7 @@ export default function SettingsPage() {
       // Reload 2FA status
       const status = await twoFactorApi.getStatus()
       setTwoFactorStatus(status)
-      setSuccess('2FA disabled successfully')
+      setSuccess('Đã tắt 2FA thành công')
     } catch (err) {
       if (err instanceof ApiError) setError(err.message)
     } finally {
@@ -271,8 +271,8 @@ export default function SettingsPage() {
     try {
       const result = await twoFactorApi.regenerateBackupCodes()
       // Show backup codes in an alert or modal
-      alert('New backup codes:\n' + result.backupCodes.join('\n'))
-      setSuccess('Backup codes regenerated')
+      alert('Mã backup mới:\n' + result.backupCodes.join('\n'))
+      setSuccess('Đã tạo lại mã backup')
     } catch (err) {
       if (err instanceof ApiError) setError(err.message)
     } finally {
@@ -281,13 +281,13 @@ export default function SettingsPage() {
   }
 
   return (
-    <DashboardLayout title="Settings">
+    <DashboardLayout title="Cài đặt">
       <div className="">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-white">Settings</h1>
+          <h1 className="text-2xl font-bold text-white">Cài đặt</h1>
           <p className="text-gray-400 mt-1">
-            Manage your application settings
+            Quản lý cài đặt ứng dụng
           </p>
         </div>
 
@@ -313,7 +313,7 @@ export default function SettingsPage() {
                 : "text-gray-400 hover:text-white"
             }`}
           >
-            📧 SMTP Config
+            📧 Cấu hình SMTP
           </button>
           <button
             onClick={() => setActiveTab("recipients")}
@@ -323,7 +323,7 @@ export default function SettingsPage() {
                 : "text-gray-400 hover:text-white"
             }`}
           >
-            👥 Recipients ({recipients.length})
+            👥 Người nhận ({recipients.length})
           </button>
           <button
             onClick={() => setActiveTab("notifications")}
@@ -333,7 +333,7 @@ export default function SettingsPage() {
                 : "text-gray-400 hover:text-white"
             }`}
           >
-            🔔 Notifications
+            🔔 Thông báo
           </button>
           <button
             onClick={() => setActiveTab("security")}
@@ -343,7 +343,7 @@ export default function SettingsPage() {
                 : "text-gray-400 hover:text-white"
             }`}
           >
-            🔒 Security
+            🔒 Bảo mật
           </button>
         </div>
 
@@ -353,10 +353,10 @@ export default function SettingsPage() {
           {activeTab === "smtp" && (
             <div>
               <h2 className="text-lg font-semibold text-white mb-4">
-                SMTP Configuration
+                Cấu hình SMTP
               </h2>
               <p className="text-gray-400 text-sm mb-6">
-                Configure the email server used to send notifications
+                Cấu hình email server để gửi thông báo
               </p>
 
               <div className="space-y-4">
@@ -410,13 +410,13 @@ export default function SettingsPage() {
                     className="w-4 h-4 rounded border-gray-600 text-blue-600 focus:ring-blue-500"
                   />
                   <label htmlFor="smtpSecure" className="text-sm text-gray-300">
-                    Use SSL/TLS (port 465)
+                    Sử dụng SSL/TLS (port 465)
                   </label>
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-1">
-                    Username
+                    Tài khoản
                   </label>
                   <input
                     type="text"
@@ -431,10 +431,10 @@ export default function SettingsPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-1">
-                    Password{" "}
+                    Mật khẩu{" "}
                     {emailConfig && (
                       <span className="text-gray-500 font-normal">
-                        (leave empty to keep current)
+                        (để trống giữ nguyên)
                       </span>
                     )}
                   </label>
@@ -445,14 +445,14 @@ export default function SettingsPage() {
                       setSmtpForm({ ...smtpForm, smtpPassword: e.target.value })
                     }
                     className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder={emailConfig ? "••••••••" : "Enter password"}
+                    placeholder={emailConfig ? "••••••••" : "Nhập mật khẩu"}
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-300 mb-1">
-                      From Email
+                      Email gửi
                     </label>
                     <input
                       type="email"
@@ -469,7 +469,7 @@ export default function SettingsPage() {
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-300 mb-1">
-                      From Name
+                      Tên người gửi
                     </label>
                     <input
                       type="text"
@@ -491,7 +491,7 @@ export default function SettingsPage() {
                     disabled={isSavingSmtp}
                     className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
                   >
-                    {isSavingSmtp ? "Saving..." : "Save Configuration"}
+                    {isSavingSmtp ? "Đang lưu..." : "Lưu cấu hình"}
                   </button>
                 </div>
               </div>
@@ -499,7 +499,7 @@ export default function SettingsPage() {
               {/* Test Email Section */}
               <div className="mt-8 pt-6 border-t border-gray-700">
                 <h3 className="text-md font-semibold text-white mb-4">
-                  Test Email
+                  Kiểm tra email
                 </h3>
                 <div className="flex gap-3">
                   <input
@@ -507,19 +507,19 @@ export default function SettingsPage() {
                     value={testEmail}
                     onChange={(e) => setTestEmail(e.target.value)}
                     className="flex-1 bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Enter email to test"
+                    placeholder="Nhập email để kiểm tra"
                   />
                   <button
                     onClick={handleTestEmail}
                     disabled={isTestingEmail || !emailConfig}
                     className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors"
                   >
-                    {isTestingEmail ? "Sending..." : "Send Test"}
+                    {isTestingEmail ? "Đang gửi..." : "Gửi kiểm tra"}
                   </button>
                 </div>
                 {emailConfig?.lastTestedAt && (
                   <p className="mt-2 text-sm text-gray-400">
-                    Last test:{" "}
+                    Lần kiểm tra cuối:{" "}
                     {new Date(emailConfig.lastTestedAt).toLocaleString()}
                     {emailConfig.lastTestStatus === "success" ? " ✅" : " ❌"}
                   </p>
@@ -534,25 +534,25 @@ export default function SettingsPage() {
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h2 className="text-lg font-semibold text-white">
-                    Email Recipients
+                    Người nhận Email
                   </h2>
                   <p className="text-gray-400 text-sm">
-                    Manage who receives notification emails
+                    Quản lý người nhận email thông báo
                   </p>
                 </div>
                 <button
                   onClick={openAddRecipient}
                   className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                 >
-                  + Add Recipient
+                  + Thêm người nhận
                 </button>
               </div>
 
               {recipients.length === 0 ? (
                 <div className="text-center py-12 text-gray-400">
-                  <p>No recipients configured yet.</p>
+                  <p>Chưa có người nhận nào.</p>
                   <p className="text-sm mt-2">
-                    Add recipients to receive backup notifications.
+                    Thêm người nhận để nhận thông báo sao lưu.
                   </p>
                 </div>
               ) : (
@@ -580,22 +580,22 @@ export default function SettingsPage() {
                           <div className="flex gap-2 mt-1">
                             {recipient.notifyOnBackupSuccess && (
                               <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded">
-                                Backup ✓
+                                Sao lưu ✓
                               </span>
                             )}
                             {recipient.notifyOnBackupFailure && (
                               <span className="text-xs bg-red-500/20 text-red-400 px-2 py-0.5 rounded">
-                                Backup ✗
+                                Sao lưu ✗
                               </span>
                             )}
                             {recipient.notifyOnRestoreSuccess && (
                               <span className="text-xs bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded">
-                                Restore ✓
+                                Khôi phục ✓
                               </span>
                             )}
                             {recipient.notifyOnRestoreFailure && (
                               <span className="text-xs bg-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded">
-                                Restore ✗
+                                Khôi phục ✗
                               </span>
                             )}
                           </div>
@@ -610,7 +610,7 @@ export default function SettingsPage() {
                               : "bg-gray-600/20 text-gray-400 hover:bg-gray-600/30"
                           }`}
                         >
-                          {recipient.isActive ? "Active" : "Disabled"}
+                          {recipient.isActive ? "Kích hoạt" : "Tắt"}
                         </button>
                         <button
                           onClick={() => openEditRecipient(recipient)}
@@ -636,16 +636,16 @@ export default function SettingsPage() {
           {activeTab === "notifications" && notifPrefs && (
             <div>
               <h2 className="text-lg font-semibold text-white mb-4">
-                Notification Preferences
+                Tùy chọn thông báo
               </h2>
               <p className="text-gray-400 text-sm mb-6">
-                Configure when to send notification emails
+                Cấu hình khi nào gửi email thông báo
               </p>
 
               <div className="space-y-4">
                 <div className="space-y-3">
                   <h3 className="text-sm font-medium text-gray-300">
-                    Backup Events
+                    Sự kiện sao lưu
                   </h3>
                   <label className="flex items-center gap-3 p-3 bg-gray-700/50 rounded-lg cursor-pointer hover:bg-gray-700">
                     <input
@@ -660,9 +660,9 @@ export default function SettingsPage() {
                       className="w-4 h-4 rounded border-gray-600 text-green-600 focus:ring-green-500"
                     />
                     <div>
-                      <div className="text-white">Backup Success</div>
+                      <div className="text-white">Sao lưu thành công</div>
                       <div className="text-sm text-gray-400">
-                        Send email when backup completes successfully
+                        Gửi email khi sao lưu hoàn thành
                       </div>
                     </div>
                   </label>
@@ -679,9 +679,9 @@ export default function SettingsPage() {
                       className="w-4 h-4 rounded border-gray-600 text-red-600 focus:ring-red-500"
                     />
                     <div>
-                      <div className="text-white">Backup Failure</div>
+                      <div className="text-white">Sao lưu thất bại</div>
                       <div className="text-sm text-gray-400">
-                        Send email when backup fails (includes error details)
+                        Gửi email khi sao lưu thất bại (bao gồm chi tiết lỗi)
                       </div>
                     </div>
                   </label>
@@ -689,7 +689,7 @@ export default function SettingsPage() {
 
                 <div className="space-y-3">
                   <h3 className="text-sm font-medium text-gray-300">
-                    Restore Events
+                    Sự kiện khôi phục
                   </h3>
                   <label className="flex items-center gap-3 p-3 bg-gray-700/50 rounded-lg cursor-pointer hover:bg-gray-700">
                     <input
@@ -704,9 +704,9 @@ export default function SettingsPage() {
                       className="w-4 h-4 rounded border-gray-600 text-blue-600 focus:ring-blue-500"
                     />
                     <div>
-                      <div className="text-white">Restore Success</div>
+                      <div className="text-white">Khôi phục thành công</div>
                       <div className="text-sm text-gray-400">
-                        Send email when restore completes successfully
+                        Gửi email khi khôi phục hoàn thành
                       </div>
                     </div>
                   </label>
@@ -723,9 +723,9 @@ export default function SettingsPage() {
                       className="w-4 h-4 rounded border-gray-600 text-yellow-600 focus:ring-yellow-500"
                     />
                     <div>
-                      <div className="text-white">Restore Failure</div>
+                      <div className="text-white">Khôi phục thất bại</div>
                       <div className="text-sm text-gray-400">
-                        Send email when restore fails (includes error details)
+                        Gửi email khi khôi phục thất bại (bao gồm chi tiết lỗi)
                       </div>
                     </div>
                   </label>
@@ -737,7 +737,7 @@ export default function SettingsPage() {
                     disabled={isSavingPrefs}
                     className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
                   >
-                    {isSavingPrefs ? "Saving..." : "Save Preferences"}
+                    {isSavingPrefs ? "Đang lưu..." : "Lưu tùy chọn"}
                   </button>
                 </div>
               </div>
@@ -748,10 +748,10 @@ export default function SettingsPage() {
           {activeTab === "security" && (
             <div>
               <h2 className="text-lg font-semibold text-white mb-4">
-                Security Settings
+                Cài đặt bảo mật
               </h2>
               <p className="text-gray-400 text-sm mb-6">
-                Manage two-factor authentication and security settings
+                Quản lý xác thực hai lớp và cài đặt bảo mật
               </p>
 
               {/* 2FA Section */}
@@ -763,12 +763,12 @@ export default function SettingsPage() {
                     </span>
                     <div>
                       <h3 className="text-white font-medium">
-                        Two-Factor Authentication
+                        Xác thực hai lớp (2FA)
                       </h3>
                       <p className="text-gray-400 text-sm">
                         {twoFactorStatus?.isEnabled
-                          ? "Enabled - Your account is protected"
-                          : "Disabled - Add extra security to your account"}
+                          ? "Đã bật - Tài khoản của bạn được bảo vệ"
+                          : "Đã tắt - Thêm bảo mật cho tài khoản"}
                       </p>
                     </div>
                   </div>
@@ -776,13 +776,13 @@ export default function SettingsPage() {
                     {twoFactorStatus?.isEnabled ? (
                       <>
                         <span className="px-3 py-1 bg-green-600/20 text-green-400 rounded-full text-sm">
-                          Enabled
+                          Đã bật
                         </span>
                         <button
                           onClick={() => setShowTwoFactorDisable(true)}
                           className="px-4 py-2 bg-red-600/20 text-red-400 rounded-lg hover:bg-red-600/30 transition-colors"
                         >
-                          Disable
+                          Tắt
                         </button>
                       </>
                     ) : (
@@ -790,7 +790,7 @@ export default function SettingsPage() {
                         onClick={() => setShowTwoFactorSetup(true)}
                         className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                       >
-                        Enable 2FA
+                        Bật 2FA
                       </button>
                     )}
                   </div>
@@ -801,17 +801,17 @@ export default function SettingsPage() {
                   <div className="mt-4 pt-4 border-t border-gray-600">
                     <div className="grid grid-cols-2 gap-4 text-sm">
                       <div>
-                        <p className="text-gray-400">Last used</p>
+                        <p className="text-gray-400">Lần sử dụng cuối</p>
                         <p className="text-white">
                           {twoFactorStatus.lastUsedAt
                             ? new Date(twoFactorStatus.lastUsedAt).toLocaleString()
-                            : "Never"}
+                            : "Chưa có"}
                         </p>
                       </div>
                       <div>
-                        <p className="text-gray-400">Backup codes remaining</p>
+                        <p className="text-gray-400">Mã backup còn lại</p>
                         <p className="text-white">
-                          {twoFactorStatus.backupCodesRemaining} codes
+                          {twoFactorStatus.backupCodesRemaining} mã
                         </p>
                       </div>
                     </div>
@@ -821,8 +821,8 @@ export default function SettingsPage() {
                       className="mt-4 px-4 py-2 border border-gray-600 text-gray-300 rounded-lg hover:bg-gray-700 transition-colors disabled:opacity-50"
                     >
                       {isRegeneratingCodes
-                        ? "Regenerating..."
-                        : "Regenerate Backup Codes"}
+                        ? "Đang tạo..."
+                        : "Tạo lại mã backup"}
                     </button>
                   </div>
                 )}
@@ -845,27 +845,27 @@ export default function SettingsPage() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-gray-800 rounded-lg p-6 w-full max-w-md">
             <h3 className="text-lg font-semibold text-white mb-4">
-              Disable Two-Factor Authentication
+              Tắt xác thực hai lớp
             </h3>
             <p className="text-gray-400 text-sm mb-4">
-              Enter your password and a verification code to disable 2FA.
+              Nhập mật khẩu và mã xác minh để tắt 2FA.
             </p>
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-1">
-                  Password
+                  Mật khẩu
                 </label>
                 <input
                   type="password"
                   value={disablePassword}
                   onChange={(e) => setDisablePassword(e.target.value)}
                   className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-red-500"
-                  placeholder="Enter your password"
+                  placeholder="Nhập mật khẩu"
                 />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-1">
-                  Verification Code
+                  Mã xác minh
                 </label>
                 <input
                   type="text"
@@ -892,14 +892,14 @@ export default function SettingsPage() {
                 }}
                 className="flex-1 py-2.5 text-gray-400 hover:text-white transition-colors"
               >
-                Cancel
+                Hủy
               </button>
               <button
                 onClick={handleDisable2FA}
                 disabled={isDisabling2fa || !disablePassword || !disableCode}
                 className="flex-[2] py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors"
               >
-                {isDisabling2fa ? "Disabling..." : "Disable 2FA"}
+                {isDisabling2fa ? "Đang tắt..." : "Tắt 2FA"}
               </button>
             </div>
           </div>
@@ -911,7 +911,7 @@ export default function SettingsPage() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-gray-800 rounded-lg p-6 w-full max-w-md">
             <h3 className="text-lg font-semibold text-white mb-4">
-              {editingRecipient ? "Edit Recipient" : "Add Recipient"}
+              {editingRecipient ? "Sửa người nhận" : "Thêm người nhận"}
             </h3>
             <div className="space-y-4">
               <div>
@@ -933,7 +933,7 @@ export default function SettingsPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-1">
-                  Name (optional)
+                  Tên (tùy chọn)
                 </label>
                 <input
                   type="text"
@@ -942,12 +942,12 @@ export default function SettingsPage() {
                     setRecipientForm({ ...recipientForm, name: e.target.value })
                   }
                   className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="John Doe"
+                  placeholder="Nguyen Van A"
                 />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Notification Types
+                  Loại thông báo
                 </label>
                 <div className="space-y-2">
                   <label className="flex items-center gap-2">
@@ -963,7 +963,7 @@ export default function SettingsPage() {
                       className="w-4 h-4 rounded border-gray-600 text-green-600"
                     />
                     <span className="text-sm text-gray-300">
-                      Backup Success
+                      Sao lưu thành công
                     </span>
                   </label>
                   <label className="flex items-center gap-2">
@@ -979,7 +979,7 @@ export default function SettingsPage() {
                       className="w-4 h-4 rounded border-gray-600 text-red-600"
                     />
                     <span className="text-sm text-gray-300">
-                      Backup Failure
+                      Sao lưu thất bại
                     </span>
                   </label>
                   <label className="flex items-center gap-2">
@@ -995,7 +995,7 @@ export default function SettingsPage() {
                       className="w-4 h-4 rounded border-gray-600 text-blue-600"
                     />
                     <span className="text-sm text-gray-300">
-                      Restore Success
+                      Khôi phục thành công
                     </span>
                   </label>
                   <label className="flex items-center gap-2">
@@ -1011,7 +1011,7 @@ export default function SettingsPage() {
                       className="w-4 h-4 rounded border-gray-600 text-yellow-600"
                     />
                     <span className="text-sm text-gray-300">
-                      Restore Failure
+                      Khôi phục thất bại
                     </span>
                   </label>
                 </div>
@@ -1022,14 +1022,14 @@ export default function SettingsPage() {
                 onClick={() => setShowRecipientModal(false)}
                 className="flex-1 px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition-colors"
               >
-                Cancel
+                Hủy
               </button>
               <button
                 onClick={handleSaveRecipient}
                 disabled={isSavingRecipient || !recipientForm.email}
                 className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
               >
-                {isSavingRecipient ? "Saving..." : "Save"}
+                {isSavingRecipient ? "Đang lưu..." : "Lưu"}
               </button>
             </div>
           </div>

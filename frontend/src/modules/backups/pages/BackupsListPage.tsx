@@ -18,29 +18,29 @@ const STATUS_MAP: Record<
   { label: string; color: string; dotColor: string }
 > = {
   pending: {
-    label: "Pending",
+    label: "Đang chờ",
     color: "text-on-surface-variant",
     dotColor: "bg-on-surface-variant",
   },
-  dumping: { label: "Dumping", color: "text-primary", dotColor: "bg-primary" },
+  dumping: { label: "Đang sao chép", color: "text-primary", dotColor: "bg-primary" },
   compressing: {
-    label: "Compressing",
+    label: "Đang nén",
     color: "text-primary",
     dotColor: "bg-primary",
   },
   uploading: {
-    label: "Uploading",
+    label: "Đang tải lên",
     color: "text-primary",
     dotColor: "bg-primary",
   },
   completed: {
-    label: "Success",
+    label: "Thành công",
     color: "text-green-500",
     dotColor: "bg-green-500",
   },
-  failed: { label: "Failed", color: "text-error", dotColor: "bg-error" },
+  failed: { label: "Thất bại", color: "text-error", dotColor: "bg-error" },
   cancelled: {
-    label: "Cancelled",
+    label: "Đã hủy",
     color: "text-on-surface-variant",
     dotColor: "bg-on-surface-variant",
   },
@@ -162,7 +162,7 @@ export default function BackupsListPage() {
   }
 
   async function handleDeleteSchedule(id: string) {
-    if (!confirm("Delete this schedule?")) return;
+    if (!confirm("Xóa lịch này?")) return;
     try {
       await schedulesApi.delete(id);
       await loadData();
@@ -194,7 +194,7 @@ export default function BackupsListPage() {
   const backupRangeEnd = backupRangeStart + backups.length - 1;
   if (isLoading) {
     return (
-      <DashboardLayout title="Backups">
+      <DashboardLayout title="Sao lưu">
         <div className="flex items-center justify-center py-20">
           <svg className="spinner" viewBox="0 0 50 50">
             <circle
@@ -212,25 +212,24 @@ export default function BackupsListPage() {
   }
 
   return (
-    <DashboardLayout title="Backups">
+    <DashboardLayout title="Sao lưu">
       <div className="w-full min-h-[calc(100vh-6rem)] space-y-6 px-2 sm:px-4 lg:px-6">
         <div className="flex flex-col gap-2">
           <p className="text-on-surface-variant text-sm max-w-3xl">
-            Run an immediate backup or configure automated schedules in one
-            place.
+            Chạy sao lưu ngay hoặc lên lịch tự động tại một nơi.
           </p>
           <div className="inline-flex rounded-lg border border-outline-variant bg-surface-container-low p-1 w-fit">
             <button
               onClick={() => setActiveTab("backup")}
               className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${activeTab === "backup" ? "bg-primary text-on-primary" : "text-on-surface-variant hover:text-on-surface"}`}
             >
-              Immediate Backup
+              Sao lưu ngay
             </button>
             <button
               onClick={() => setActiveTab("schedule")}
               className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${activeTab === "schedule" ? "bg-primary text-on-primary" : "text-on-surface-variant hover:text-on-surface"}`}
             >
-              Schedule
+              Lịch chạy
             </button>
           </div>
         </div>
@@ -245,24 +244,24 @@ export default function BackupsListPage() {
           <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
             <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6 min-h-[320px] max-w-full">
               <h2 className="font-headline-sm text-headline-sm text-on-surface mb-4">
-                Create Immediate Backup
+                Tạo sao lưu ngay
               </h2>
               {connections.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-outline-variant p-8 text-center">
                   <p className="text-on-surface-variant mb-4">
-                    No database connections yet.
+                    Chưa có kết nối database nào.
                   </p>
                   <Link
                     to="/connections"
                     className="text-primary hover:underline"
                   >
-                    Add a connection
+                    Thêm kết nối
                   </Link>
                 </div>
               ) : (
                 <>
                   <label className="block text-sm font-medium text-on-surface-variant mb-2">
-                    Select Database
+                    Chọn Database
                   </label>
                   <select
                     value={selectedConnection?.id || ""}
@@ -286,7 +285,7 @@ export default function BackupsListPage() {
                     <div className="mt-4 rounded-lg border border-outline-variant bg-surface-container-lowest p-4 space-y-3">
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-on-surface-variant">
-                          Database info
+                          Thông tin Database
                         </span>
                         <span
                           className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-medium ${selectedConnection.status === "connected" ? "bg-green-500/10 text-green-500" : "bg-error/10 text-error"}`}
@@ -294,13 +293,13 @@ export default function BackupsListPage() {
                           <span
                             className={`h-2 w-2 rounded-full ${selectedConnection.status === "connected" ? "bg-green-500" : "bg-error"}`}
                           />
-                          {selectedConnection.status}
+                          {selectedConnection.status === "connected" ? "Đã kết nối" : "Lỗi"}
                         </span>
                       </div>
                       <div className="grid gap-4 sm:grid-cols-3">
                         <div>
                           <p className="text-[11px] uppercase tracking-widest text-on-surface-variant">
-                            Type
+                            Loại
                           </p>
                           <p className="mt-1 text-sm text-on-surface">
                             {selectedConnectionSummary?.typeLabel}
@@ -308,7 +307,7 @@ export default function BackupsListPage() {
                         </div>
                         <div className="min-w-0">
                           <p className="text-[11px] uppercase tracking-widest text-on-surface-variant">
-                            Host
+                            Máy chủ
                           </p>
                           <p className="mt-1 text-sm text-on-surface font-mono truncate">
                             {selectedConnectionSummary?.hostLabel}
@@ -339,7 +338,7 @@ export default function BackupsListPage() {
                       <span className="material-symbols-outlined text-[20px]">
                         play_arrow
                       </span>
-                      {isStarting ? "Starting..." : "Start Backup"}
+                      {isStarting ? "Đang bắt đầu..." : "Bắt đầu sao lưu"}
                     </button>
                   </div>
                 </>
@@ -348,20 +347,19 @@ export default function BackupsListPage() {
 
             <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6">
               <h2 className="font-headline-sm text-headline-sm text-on-surface mb-4">
-                Scheduled Backups
+                Sao lưu theo lịch
               </h2>
               <p className="text-sm text-on-surface-variant mb-4">
-                Switch to the Schedule tab to create recurring backups for this
-                connection.
+                Chuyển sang tab "Lịch chạy" để tạo lịch sao lưu định kỳ cho kết nối này.
               </p>
               <div className="rounded-lg border border-outline-variant bg-surface-container-lowest p-4">
                 <p className="text-[11px] uppercase tracking-widest text-on-surface-variant">
-                  Next up
+                  Tiếp theo
                 </p>
                 <p className="mt-2 text-sm text-on-surface">
                   {schedules.length > 0
-                    ? `${schedules.filter((item) => item.isActive).length} active schedules`
-                    : "No schedules configured yet"}
+                    ? `${schedules.filter((item) => item.isActive).length} lịch đang hoạt động`
+                    : "Chưa có lịch nào được cấu hình"}
                 </p>
               </div>
             </div>
@@ -371,17 +369,17 @@ export default function BackupsListPage() {
             <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between mb-6">
               <div>
                 <h2 className="font-headline-sm text-headline-sm text-on-surface">
-                  Configure Schedule
+                  Cấu hình lịch
                 </h2>
                 <p className="text-sm text-on-surface-variant">
-                  Set recurring backup jobs for a selected connection.
+                  Thiết lập lịch sao lưu định kỳ cho kết nối đã chọn.
                 </p>
               </div>
               <button
                 onClick={() => setActiveTab("backup")}
                 className="text-sm text-primary hover:underline"
               >
-                Back to backup
+                Quay lại sao lưu
               </button>
             </div>
 
@@ -389,7 +387,7 @@ export default function BackupsListPage() {
               <div className="space-y-4">
                 <div className="flex flex-col gap-1.5">
                   <label className="font-label-md text-label-md text-on-surface-variant">
-                    Connection
+                    Kết nối
                   </label>
                   <select
                     value={createForm.connectionId}
@@ -401,7 +399,7 @@ export default function BackupsListPage() {
                     }
                     className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none"
                   >
-                    <option value="">Select connection</option>
+                    <option value="">Chọn kết nối</option>
                     {connections.map((connection) => (
                       <option key={connection.id} value={connection.id}>
                         {connection.name} ({connection.type})
@@ -412,11 +410,11 @@ export default function BackupsListPage() {
 
                 <div className="flex flex-col gap-1.5">
                   <label className="font-label-md text-label-md text-on-surface-variant">
-                    Schedule Name
+                    Tên lịch
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Daily Backup"
+                    placeholder="VD: Sao lưu hàng ngày"
                     value={createForm.name}
                     onChange={(e) =>
                       setCreateForm({ ...createForm, name: e.target.value })
@@ -427,7 +425,7 @@ export default function BackupsListPage() {
 
                 <div className="flex flex-col gap-1.5">
                   <label className="font-label-md text-label-md text-on-surface-variant">
-                    Frequency
+                    Tần suất
                   </label>
                   <select
                     value={createForm.cronExpression}
@@ -458,7 +456,7 @@ export default function BackupsListPage() {
                     }
                     className="bg-primary text-on-primary px-5 py-2.5 rounded-lg font-headline-sm active:scale-95 transition-all disabled:opacity-50"
                   >
-                    {isCreating ? "Creating..." : "Create Schedule"}
+                    {isCreating ? "Đang tạo..." : "Tạo lịch"}
                   </button>
                 </div>
               </div>
@@ -466,16 +464,16 @@ export default function BackupsListPage() {
               <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-headline-sm text-headline-sm text-on-surface">
-                    Existing Schedules
+                    Các lịch hiện có
                   </h3>
                   <span className="text-sm text-on-surface-variant">
-                    {scheduleTotal} total
+                    {scheduleTotal} tổng
                   </span>
                 </div>
 
                 {schedules.length === 0 ? (
                   <div className="rounded-lg border border-dashed border-outline-variant p-8 text-center text-sm text-on-surface-variant">
-                    No schedules yet. Create the first recurring backup.
+                    Chưa có lịch nào. Tạo lịch sao lưu định kỳ đầu tiên.
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -513,7 +511,7 @@ export default function BackupsListPage() {
                         </div>
                         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
                           <span className="text-on-surface-variant">
-                            Next run:
+                            Lần chạy kế tiếp:
                           </span>
                           <span className="text-on-surface">
                             {formatNextRun(schedule.nextRunAt)}
@@ -537,10 +535,10 @@ export default function BackupsListPage() {
                           }
                           className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 disabled:opacity-40"
                         >
-                          Previous
+                          Trước
                         </button>
                         <span>
-                          Page {currentSchedulePage} of {totalSchedulePages}
+                          Trang {currentSchedulePage} / {totalSchedulePages}
                         </span>
                         <button
                           disabled={currentSchedulePage === totalSchedulePages}
@@ -549,7 +547,7 @@ export default function BackupsListPage() {
                           }
                           className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 disabled:opacity-40"
                         >
-                          Next
+                          Sau
                         </button>
                       </div>
                     )}
@@ -564,30 +562,30 @@ export default function BackupsListPage() {
           <div className="flex flex-col gap-3 px-6 py-4 border-b border-outline-variant md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="font-headline-sm text-headline-sm text-on-surface">
-                Recent Backups
+                Sao lưu gần đây
               </h2>
               <p className="text-sm text-on-surface-variant">
-                Latest backup runs from this workspace
+                Các lần sao lưu mới nhất từ workspace này
               </p>
             </div>
             <span className="text-sm text-on-surface-variant">
-              {backups.length} entries
+              {backups.length} bản ghi
             </span>
           </div>
 
           {backups.length === 0 ? (
             <div className="text-center py-12 text-on-surface-variant">
-              No backups yet
+              Chưa có bản sao lưu nào
             </div>
           ) : (
             <>
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-outline-variant text-on-surface-variant text-[11px] font-medium uppercase tracking-wider">
-                    <th className="text-left px-6 py-3">Timestamp</th>
-                    <th className="text-left px-6 py-3">Target</th>
-                    <th className="text-left px-6 py-3">Status</th>
-                    <th className="text-right px-6 py-3">Size</th>
+                    <th className="text-left px-6 py-3">Thời gian</th>
+                    <th className="text-left px-6 py-3">Đích</th>
+                    <th className="text-left px-6 py-3">Trạng thái</th>
+                    <th className="text-right px-6 py-3">Kích thước</th>
                   </tr>
                 </thead>
                 <tbody>

@@ -1,0 +1,291 @@
+/**
+ * FileSync API Service
+ * Matches backend filesync routes
+ */
+
+import { request } from './api'
+
+// ─── Types ──────────────────────────────────────────────────────────────────
+
+export type CloudSourceType = 'sftp' | 'ftp' | 's3'
+export type DestinationType = 'sftp' | 'ftp'
+export type ConflictStrategy = 'overwrite' | 'skip' | 'rename'
+export type JobStatus = 'running' | 'completed' | 'failed' | 'partial'
+export type FileStatus = 'pending' | 'transferring' | 'completed' | 'failed'
+
+export interface CloudSource {
+  id: string
+  name: string
+  type: CloudSourceType
+  host: string | null
+  port: number | null
+  username: string | null
+  bucket: string | null
+  region: string | null
+  endpoint: string | null
+  base_path: string | null
+  is_active: boolean
+  last_synced_at: string | null
+  created_by: string
+  created_at: string
+}
+
+export interface Destination {
+  id: string
+  name: string
+  type: DestinationType
+  host: string
+  port: number
+  username: string
+  base_path: string
+  conflict_strategy: ConflictStrategy
+  is_active: boolean
+  last_synced_at: string | null
+  created_by: string
+  created_at: string
+}
+
+export interface SyncRule {
+  id: string
+  destination_id: string
+  name: string
+  source_id: string | null
+  file_pattern: string
+  sub_directory: string | null
+  priority: number
+  is_active: boolean
+  created_at: string
+}
+
+export interface Schedule {
+  id: string
+  destination_id: string
+  cron_expression: string
+  is_active: boolean
+  last_run_at: string | null
+  next_run_at: string | null
+  created_by: string
+  created_at: string
+}
+
+export interface Job {
+  id: string
+  schedule_id: string | null
+  destination_id: string
+  status: JobStatus
+  started_at: string
+  completed_at: string | null
+  total_files: number
+  success_files: number
+  failed_files: number
+  logs: string[]
+  created_by: string | null
+  created_at: string
+}
+
+export interface JobFile {
+  id: string
+  job_id: string
+  source_id: string
+  file_name: string
+  file_size: number
+  source_path: string
+  dest_path: string
+  status: FileStatus
+  error_message: string | null
+  retry_count: number
+  started_at: string | null
+  completed_at: string | null
+}
+
+export interface TestConnectionResult {
+  success: boolean
+  latency_ms: number
+  message: string
+  details?: Record<string, any>
+}
+
+export interface SyncResult {
+  jobId: string
+  status: JobStatus
+  totalFiles: number
+  successFiles: number
+  failedFiles: number
+  errors: string[]
+  logs: string[]
+  duration: number
+}
+
+export interface PaginatedResponse<T> {
+  data: T[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    total_pages: number
+  }
+}
+
+// ─── API Calls ──────────────────────────────────────────────────────────────
+
+export const filesyncApi = {
+  // ─── Cloud Sources ────────────────────────────────────────────────────────
+
+  /** GET /api/filesync/sources */
+  getSources: async () => {
+    const res = await request<{ success: boolean; data: CloudSource[] }>('/filesync/sources', { method: 'GET' })
+    return res.data
+  },
+
+  /** GET /api/filesync/sources/:id */
+  getSource: async (id: string) => {
+    const res = await request<{ success: boolean; data: CloudSource }>(`/filesync/sources/${id}`, { method: 'GET' })
+    return res.data
+  },
+
+  /** POST /api/filesync/sources */
+  createSource: async (data: Partial<CloudSource> & { password?: string; private_key?: string; access_key?: string; secret_key?: string }) => {
+    const res = await request<{ success: boolean; data: CloudSource }>('/filesync/sources', { method: 'POST', body: data })
+    return res.data
+  },
+
+  /** PUT /api/filesync/sources/:id */
+  updateSource: async (id: string, data: Partial<CloudSource> & { password?: string; private_key?: string; access_key?: string; secret_key?: string }) => {
+    const res = await request<{ success: boolean; data: CloudSource }>(`/filesync/sources/${id}`, { method: 'PUT', body: data })
+    return res.data
+  },
+
+  /** DELETE /api/filesync/sources/:id */
+  deleteSource: async (id: string) => {
+    const res = await request<{ success: boolean; data: { message: string } }>(`/filesync/sources/${id}`, { method: 'DELETE' })
+    return res.data
+  },
+
+  /** POST /api/filesync/sources/test */
+  testSourceConnection: async (data: any) => {
+    const res = await request<{ success: boolean; data: TestConnectionResult }>('/filesync/sources/test', { method: 'POST', body: data })
+    return res.data
+  },
+
+  // ─── Destinations ─────────────────────────────────────────────────────────
+
+  /** GET /api/filesync/destinations */
+  getDestinations: async () => {
+    const res = await request<{ success: boolean; data: Destination[] }>('/filesync/destinations', { method: 'GET' })
+    return res.data
+  },
+
+  /** GET /api/filesync/destinations/:id */
+  getDestination: async (id: string) => {
+    const res = await request<{ success: boolean; data: Destination }>(`/filesync/destinations/${id}`, { method: 'GET' })
+    return res.data
+  },
+
+  /** POST /api/filesync/destinations */
+  createDestination: async (data: Partial<Destination> & { password?: string; private_key?: string }) => {
+    const res = await request<{ success: boolean; data: Destination }>('/filesync/destinations', { method: 'POST', body: data })
+    return res.data
+  },
+
+  /** PUT /api/filesync/destinations/:id */
+  updateDestination: async (id: string, data: Partial<Destination> & { password?: string; private_key?: string }) => {
+    const res = await request<{ success: boolean; data: Destination }>(`/filesync/destinations/${id}`, { method: 'PUT', body: data })
+    return res.data
+  },
+
+  /** DELETE /api/filesync/destinations/:id */
+  deleteDestination: async (id: string) => {
+    const res = await request<{ success: boolean; data: { message: string } }>(`/filesync/destinations/${id}`, { method: 'DELETE' })
+    return res.data
+  },
+
+  /** POST /api/filesync/destinations/test */
+  testDestinationConnection: async (data: any) => {
+    const res = await request<{ success: boolean; data: TestConnectionResult }>('/filesync/destinations/test', { method: 'POST', body: data })
+    return res.data
+  },
+
+  /** POST /api/filesync/destinations/:id/sync */
+  syncDestination: async (id: string) => {
+    const res = await request<{ success: boolean; data: SyncResult }>(`/filesync/destinations/${id}/sync`, { method: 'POST' })
+    return res.data
+  },
+
+  // ─── Rules ────────────────────────────────────────────────────────────────
+
+  /** GET /api/filesync/destinations/:id/rules */
+  getRules: async (destinationId: string) => {
+    const res = await request<{ success: boolean; data: SyncRule[] }>(`/filesync/destinations/${destinationId}/rules`, { method: 'GET' })
+    return res.data
+  },
+
+  /** POST /api/filesync/destinations/:id/rules */
+  createRule: async (destinationId: string, data: Partial<SyncRule>) => {
+    const res = await request<{ success: boolean; data: SyncRule }>(`/filesync/destinations/${destinationId}/rules`, { method: 'POST', body: data })
+    return res.data
+  },
+
+  /** PUT /api/filesync/rules/:id */
+  updateRule: async (id: string, data: Partial<SyncRule>) => {
+    const res = await request<{ success: boolean; data: SyncRule }>(`/filesync/rules/${id}`, { method: 'PUT', body: data })
+    return res.data
+  },
+
+  /** DELETE /api/filesync/rules/:id */
+  deleteRule: async (id: string) => {
+    const res = await request<{ success: boolean; data: { message: string } }>(`/filesync/rules/${id}`, { method: 'DELETE' })
+    return res.data
+  },
+
+  // ─── Schedules ────────────────────────────────────────────────────────────
+
+  /** GET /api/filesync/schedules */
+  getSchedules: async () => {
+    const res = await request<{ success: boolean; data: Schedule[] }>('/filesync/schedules', { method: 'GET' })
+    return res.data
+  },
+
+  /** POST /api/filesync/schedules */
+  createSchedule: async (data: Partial<Schedule>) => {
+    const res = await request<{ success: boolean; data: Schedule }>('/filesync/schedules', { method: 'POST', body: data })
+    return res.data
+  },
+
+  /** PUT /api/filesync/schedules/:id */
+  updateSchedule: async (id: string, data: Partial<Schedule>) => {
+    const res = await request<{ success: boolean; data: Schedule }>(`/filesync/schedules/${id}`, { method: 'PUT', body: data })
+    return res.data
+  },
+
+  /** DELETE /api/filesync/schedules/:id */
+  deleteSchedule: async (id: string) => {
+    const res = await request<{ success: boolean; data: { message: string } }>(`/filesync/schedules/${id}`, { method: 'DELETE' })
+    return res.data
+  },
+
+  /** POST /api/filesync/schedules/:id/run */
+  runSchedule: async (id: string) => {
+    const res = await request<{ success: boolean; data: SyncResult }>(`/filesync/schedules/${id}/run`, { method: 'POST' })
+    return res.data
+  },
+
+  // ─── Jobs ─────────────────────────────────────────────────────────────────
+
+  /** GET /api/filesync/jobs */
+  getJobs: async (page: number = 1, limit: number = 20) => {
+    const res = await request<{ success: boolean; data: PaginatedResponse<Job> }>(`/filesync/jobs?page=${page}&limit=${limit}`, { method: 'GET' })
+    return res.data
+  },
+
+  /** GET /api/filesync/jobs/destination/:destinationId */
+  getJobsByDestination: async (destinationId: string, page: number = 1, limit: number = 20) => {
+    const res = await request<{ success: boolean; data: PaginatedResponse<Job> }>(`/filesync/jobs/destination/${destinationId}?page=${page}&limit=${limit}`, { method: 'GET' })
+    return res.data
+  },
+
+  /** GET /api/filesync/jobs/:id */
+  getJob: async (id: string) => {
+    const res = await request<{ success: boolean; data: Job & { files: JobFile[] } }>(`/filesync/jobs/${id}`, { method: 'GET' })
+    return res.data
+  },
+}

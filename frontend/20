@@ -1,0 +1,6 @@
+src/modules/filesync/components/DestinationsTab.tsx(78,37): error TS2790: The operand of a 'delete' operator must be optional.
+src/modules/filesync/components/DestinationsTab.tsx(89,37): error TS2790: The operand of a 'delete' operator must be optional.
+src/modules/filesync/components/DestinationsTab.tsx(100,37): error TS2790: The operand of a 'delete' operator must be optional.
+src/modules/filesync/pages/DestinationsPage.tsx(20,10): error TS6133: 'editingRule' is declared but its value is never read.
+src/modules/filesync/pages/DestinationsPage.tsx(20,23): error TS6133: 'setEditingRule' is declared but its value is never read.
+src/modules/filesync/pages/SchedulesPage.tsx(85,29): error TS6133: 'dow' is declared but its value is never read.

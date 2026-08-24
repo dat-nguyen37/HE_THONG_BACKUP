@@ -67,7 +67,7 @@ export default function ServersPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('Delete this server?')) return
+    if (!confirm('Xóa server này?')) return
     try {
       await sshApi.deleteServer(id)
       loadServers()
@@ -85,20 +85,20 @@ export default function ServersPage() {
   }
 
   return (
-    <DashboardLayout title="SSH Servers">
+    <DashboardLayout title="Máy chủ SSH">
       <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-on-surface text-lg font-semibold">Server Management</h2>
-            <p className="text-on-surface-variant text-sm">Manage SSH connections to your Ubuntu servers</p>
+            <h2 className="text-on-surface text-lg font-semibold">Quản lý máy chủ</h2>
+            <p className="text-on-surface-variant text-sm">Quản lý kết nối SSH đến các máy chủ Ubuntu</p>
           </div>
           <button
             onClick={() => setShowForm(true)}
             className="flex items-center gap-2 px-4 py-2 bg-primary text-on-primary rounded-lg font-medium hover:opacity-90 transition-opacity"
           >
             <span className="material-symbols-outlined text-[18px]">add</span>
-            Add Server
+            Thêm server
           </button>
         </div>
 
@@ -117,13 +117,13 @@ export default function ServersPage() {
         ) : servers.length === 0 ? (
           <div className="text-center py-12 bg-surface-container rounded-xl border border-outline-variant">
             <span className="material-symbols-outlined text-6xl text-on-surface-variant/30 mb-4">dns</span>
-            <h3 className="text-on-surface font-medium mb-2">No servers configured</h3>
-            <p className="text-on-surface-variant text-sm mb-4">Add an SSH server to start managing containers</p>
+            <h3 className="text-on-surface font-medium mb-2">Chưa có server nào</h3>
+            <p className="text-on-surface-variant text-sm mb-4">Thêm server SSH để bắt đầu quản lý containers</p>
             <button
               onClick={() => setShowForm(true)}
               className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-medium hover:opacity-90"
             >
-              Add your first server
+              Thêm server đầu tiên
             </button>
           </div>
         ) : (
@@ -146,7 +146,7 @@ export default function ServersPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <span className={`w-2.5 h-2.5 rounded-full ${getStatusColor(server.status)}`} />
-                    <span className="text-xs text-on-surface-variant capitalize">{server.status}</span>
+                    <span className="text-xs text-on-surface-variant capitalize">{server.status === 'connected' ? 'Đã kết nối' : server.status === 'error' ? 'Lỗi' : 'Mất kết nối'}</span>
                   </div>
                 </div>
 
@@ -154,13 +154,13 @@ export default function ServersPage() {
                   <span className="material-symbols-outlined text-[14px]">person</span>
                   {server.username}
                   <span className="ml-2 px-1.5 py-0.5 bg-surface-container-highest rounded text-[10px]">
-                    {server.auth_type === 'password' ? 'Password' : 'Key'}
+                    {server.auth_type === 'password' ? 'Mật khẩu' : 'Khóa'}
                   </span>
                 </div>
 
                 {server.last_connected_at && (
                   <p className="text-xs text-on-surface-variant/60">
-                    Last connected: {new Date(server.last_connected_at).toLocaleString()}
+                    Kết nối lần cuối: {new Date(server.last_connected_at).toLocaleString()}
                   </p>
                 )}
 
@@ -169,13 +169,13 @@ export default function ServersPage() {
                     to={`/servers/${server.id}`}
                     className="flex-1 text-center py-1.5 text-xs text-primary hover:bg-primary/10 rounded transition-colors"
                   >
-                    Manage
+                    Quản lý
                   </Link>
                   <button
                     onClick={() => handleDelete(server.id)}
                     className="px-3 py-1.5 text-xs text-error hover:bg-error/10 rounded transition-colors"
                   >
-                    Delete
+                    Xóa
                   </button>
                 </div>
               </div>
@@ -189,7 +189,7 @@ export default function ServersPage() {
             <div className="absolute inset-0 bg-black/50" onClick={() => { setShowForm(false); setTestResult(null) }} />
             <div className="relative bg-surface-container rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between p-4 border-b border-outline-variant">
-                <h2 className="text-lg font-semibold text-on-surface">Add SSH Server</h2>
+                <h2 className="text-lg font-semibold text-on-surface">Thêm SSH Server</h2>
                 <button onClick={() => { setShowForm(false); setTestResult(null) }} className="p-1 rounded-full hover:bg-on-surface/10">
                   <span className="material-symbols-outlined text-on-surface-variant">close</span>
                 </button>
@@ -198,7 +198,7 @@ export default function ServersPage() {
               <div className="p-4 space-y-4">
                 {/* Name */}
                 <div>
-                  <label className="block text-sm font-medium text-on-surface-variant mb-1">Server Name</label>
+                  <label className="block text-sm font-medium text-on-surface-variant mb-1">Tên server</label>
                   <input
                     type="text"
                     value={form.name}
@@ -221,7 +221,7 @@ export default function ServersPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-on-surface-variant mb-1">Port</label>
+                    <label className="block text-sm font-medium text-on-surface-variant mb-1">Cổng</label>
                     <input
                       type="number"
                       value={form.port}
@@ -233,7 +233,7 @@ export default function ServersPage() {
 
                 {/* Username */}
                 <div>
-                  <label className="block text-sm font-medium text-on-surface-variant mb-1">Username</label>
+                  <label className="block text-sm font-medium text-on-surface-variant mb-1">Tài khoản</label>
                   <input
                     type="text"
                     value={form.username}
@@ -245,7 +245,7 @@ export default function ServersPage() {
 
                 {/* Auth Type */}
                 <div>
-                  <label className="block text-sm font-medium text-on-surface-variant mb-1">Authentication</label>
+                  <label className="block text-sm font-medium text-on-surface-variant mb-1">Xác thực</label>
                   <div className="flex gap-2">
                     <button
                       onClick={() => setForm({ ...form, auth_type: 'password' })}
@@ -255,7 +255,7 @@ export default function ServersPage() {
                           : 'border-outline-variant text-on-surface-variant hover:bg-surface-container-high'
                       }`}
                     >
-                      Password
+                      Mật khẩu
                     </button>
                     <button
                       onClick={() => setForm({ ...form, auth_type: 'key' })}
@@ -273,7 +273,7 @@ export default function ServersPage() {
                 {/* Password or Key */}
                 {form.auth_type === 'password' ? (
                   <div>
-                    <label className="block text-sm font-medium text-on-surface-variant mb-1">Password</label>
+                    <label className="block text-sm font-medium text-on-surface-variant mb-1">Mật khẩu</label>
                     <input
                       type="password"
                       value={form.password}
@@ -295,12 +295,12 @@ export default function ServersPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-on-surface-variant mb-1">Passphrase (optional)</label>
+                      <label className="block text-sm font-medium text-on-surface-variant mb-1">Passphrase (tùy chọn)</label>
                       <input
                         type="password"
                         value={form.passphrase}
                         onChange={(e) => setForm({ ...form, passphrase: e.target.value })}
-                        placeholder="Key passphrase if any"
+                        placeholder="Passphrase cho key (nếu có)"
                         className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-on-surface text-sm focus:border-primary outline-none"
                       />
                     </div>
@@ -323,8 +323,8 @@ export default function ServersPage() {
                     </div>
                     {testResult.serverInfo && (
                       <div className="mt-2 text-xs opacity-70">
-                        <p>OS: {testResult.serverInfo.os}</p>
-                        <p>Uptime: {testResult.serverInfo.uptime}</p>
+                        <p>Hệ điều hành: {testResult.serverInfo.os}</p>
+                        <p>Thời gian hoạt động: {testResult.serverInfo.uptime}</p>
                       </div>
                     )}
                   </div>
@@ -337,14 +337,14 @@ export default function ServersPage() {
                     disabled={isTesting || !form.host || !form.username}
                     className="flex-1 py-2.5 border border-outline-variant text-on-surface rounded-lg text-sm font-medium hover:bg-surface-container-high disabled:opacity-50 transition-colors"
                   >
-                    {isTesting ? 'Testing...' : 'Test Connection'}
+                    {isTesting ? 'Đang kiểm tra...' : 'Kiểm tra kết nối'}
                   </button>
                   <button
                     onClick={handleCreate}
                     disabled={!form.name || !form.host || !form.username || (form.auth_type === 'password' && !form.password) || (form.auth_type === 'key' && !form.private_key)}
                     className="flex-1 py-2.5 bg-primary text-on-primary rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-50 transition-opacity"
                   >
-                    Save Server
+                    Lưu server
                   </button>
                 </div>
               </div>

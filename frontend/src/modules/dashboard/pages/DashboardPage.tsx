@@ -96,17 +96,17 @@ export default function DashboardPage() {
   const hasData = overview && overview.totalConnections > 0;
 
   return (
-    <DashboardLayout title="Dashboard">
+    <DashboardLayout title="Tổng quan">
       {!hasData && !isLoading ? (
         /* Empty State - Getting Started */
         <div className="space-y-6">
           <div className="bg-surface-container-low border border-outline-variant rounded-xl p-8">
             <h1 className="font-headline-lg text-headline-lg text-on-surface mb-2">
-              Welcome to InfraHub! 👋
+              Chào mừng đến với InfraHub! 👋
             </h1>
             <p className="text-on-surface-variant font-body-md mb-6 max-w-xl">
-              Protect your data with automated, encrypted, and distributed
-              backups. Your infrastructure is currently empty—let's secure it.
+              Bảo vệ dữ liệu bằng các bản sao lưu tự động, mã hóa và phân phối.
+              Hạ tầng của bạn hiện đang trống — hãy bắt đầu bảo mật nó.
             </p>
             <div className="flex gap-4">
               <Link
@@ -116,7 +116,7 @@ export default function DashboardPage() {
                 <span className="material-symbols-outlined text-[20px]">
                   add
                 </span>
-                Get Started
+                Bắt đầu
               </Link>
               <a
                 href="#"
@@ -125,7 +125,7 @@ export default function DashboardPage() {
                 <span className="material-symbols-outlined text-[20px]">
                   menu_book
                 </span>
-                View Documentation
+                Xem tài liệu
               </a>
             </div>
           </div>
@@ -145,11 +145,10 @@ export default function DashboardPage() {
                 </span>
               </div>
               <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1">
-                Add Database Connection
+                Thêm kết nối Database
               </h3>
               <p className="text-on-surface-variant text-sm">
-                Link your production or staging environments via SSL-encrypted
-                tunnels.
+                Kết nối môi trường production hoặc staging qua tunnel SSL mã hóa.
               </p>
             </Link>
 
@@ -166,11 +165,10 @@ export default function DashboardPage() {
                 </span>
               </div>
               <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1">
-                Create Your First Backup
+                Tạo bản sao lưu đầu tiên
               </h3>
               <p className="text-on-surface-variant text-sm">
-                Perform a manual snapshot to verify connectivity and data
-                integrity.
+                Thực hiện snapshot thủ công để xác minh kết nối và toàn vẹn dữ liệu.
               </p>
             </Link>
 
@@ -187,10 +185,10 @@ export default function DashboardPage() {
                 </span>
               </div>
               <h3 className="font-headline-sm text-headline-sm text-on-surface mb-1">
-                Set Up Automated Backups
+                Thiết lập sao lưu tự động
               </h3>
               <p className="text-on-surface-variant text-sm">
-                Configure recurring schedules directly inside the backup flow.
+                Cấu hình lịch chạy định kỳ trực tiếp trong quy trình sao lưu.
               </p>
             </Link>
           </div>
@@ -201,7 +199,7 @@ export default function DashboardPage() {
               bar_chart
             </span>
             <p className="text-on-surface-variant/50 font-label-md text-label-md uppercase tracking-widest">
-              WAITING FOR DATA STREAM...
+              ĐANG CHỜ DỮ LIỆU...
             </p>
           </div>
         </div>
@@ -215,7 +213,7 @@ export default function DashboardPage() {
               <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-on-surface-variant text-sm">
-                    DB Connections
+                    Kết nối DB
                   </span>
                   <span className="material-symbols-outlined text-primary">
                     database
@@ -240,7 +238,7 @@ export default function DashboardPage() {
               <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-on-surface-variant text-sm">
-                    SSH Servers
+                    Máy chủ SSH
                   </span>
                   <span className="material-symbols-outlined text-primary">
                     dns
@@ -265,7 +263,7 @@ export default function DashboardPage() {
               <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-on-surface-variant text-sm">
-                    Backups
+                    Bản sao lưu
                   </span>
                   <span className="material-symbols-outlined text-primary">
                     cloud_upload
@@ -275,7 +273,7 @@ export default function DashboardPage() {
                   {overview.totalBackups}
                 </p>
                 <p className="text-on-surface-variant text-xs mt-1">
-                  Total completed
+                  Tổng hoàn thành
                 </p>
               </div>
 
@@ -283,7 +281,7 @@ export default function DashboardPage() {
               <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-on-surface-variant text-sm">
-                    Storage
+                    Lưu trữ
                   </span>
                   <span className="material-symbols-outlined text-primary">
                     storage
@@ -293,7 +291,7 @@ export default function DashboardPage() {
                   {formatBytes(overview.totalStorageBytes)}
                 </p>
                 <p className="text-on-surface-variant text-xs mt-1">
-                  Total used
+                  Đã dùng
                 </p>
               </div>
             </div>
@@ -303,8 +301,8 @@ export default function DashboardPage() {
           {health && (
             <div className="flex items-center gap-2 text-xs text-on-surface-variant">
               <span className="material-symbols-outlined text-[14px]">schedule</span>
-              Last checked: {health.lastCheckedAt ? new Date(health.lastCheckedAt).toLocaleString() : 'Never'}
-              <span className="text-on-surface-variant/50">• Auto-checks every 30 minutes</span>
+              Kiểm tra lần cuối: {health.lastCheckedAt ? new Date(health.lastCheckedAt).toLocaleString() : 'Chưa có'}
+              <span className="text-on-surface-variant/50">• Tự động kiểm tra mỗi 30 phút</span>
             </div>
           )}
 
@@ -317,10 +315,10 @@ export default function DashboardPage() {
               <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-headline-sm text-headline-sm text-on-surface">
-                    Storage by Database
+                    Dung lượng theo Database
                   </h3>
                   <span className="text-on-surface-variant text-sm">
-                    Total: {formatBytes(totalStorage)}
+                    Tổng: {formatBytes(totalStorage)}
                   </span>
                 </div>
 
@@ -388,7 +386,7 @@ export default function DashboardPage() {
           {storageByTime.length > 0 && (
             <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
               <h3 className="font-headline-sm text-headline-sm text-on-surface mb-4">
-                Storage Over Time (7 days)
+                Dung lượng theo thời gian (7 ngày)
               </h3>
               <div className="flex gap-3 h-40">
                 {storageByTime.map((item, index) => {
@@ -440,18 +438,18 @@ export default function DashboardPage() {
           <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-headline-sm text-headline-sm text-on-surface">
-                Recent Activity
+                Hoạt động gần đây
               </h3>
               <Link
                 to="/backups"
                 className="text-primary text-sm hover:underline"
               >
-                View All Logs
+                Xem tất cả nhật ký
               </Link>
             </div>
             {activities.length === 0 ? (
               <p className="text-on-surface-variant text-sm text-center py-4">
-                No recent activity
+                Chưa có hoạt động nào
               </p>
             ) : (
               <div className="space-y-3">
@@ -476,11 +474,11 @@ export default function DashboardPage() {
                       </div>
                       <div className="flex-1">
                         <p className="text-on-surface text-sm font-medium capitalize">
-                          {activity.type}{" "}
+                          {activity.type === 'backup' ? 'Sao lưu' : 'Khôi phục'}{" "}
                           {activity.status === "completed"
-                            ? "Success"
+                            ? "thành công"
                             : activity.status === "failed"
-                              ? "Failure"
+                              ? "thất bại"
                               : activity.status}
                         </p>
                         <p className="text-on-surface-variant text-xs">

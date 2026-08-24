@@ -453,6 +453,117 @@
 
 ---
 
+## [Backend: Module-based Folder Structure]
+
+- **Bối cảnh:** Codebase có nhiều modules (connection, backup, ssh, filesync...) nhưng tất cả repositories/services/controllers/routes đều nằm chung 1 thư mục → khó quản lý, dễ conflict tên
+- **Quyết định:** Tách each module thành folder riêng, mỗi folder có 4 tier: repositories/, services/, controllers/, routes/
+- **Lý do:**
+  - Dễ tìm code: vào `modules/filesync/` là thấy tất cả liên quan
+  - Dễ xóa module: xóa 1 folder là xong, không sót file
+  - Dễ refactor: mỗi module tự-contained, không ảnh hưởng module khác
+  - Consistent với frontend: `frontend/src/modules/filesync/`
+  - Scalable: thêm module mới chỉ cần tạo folder mới
+- **Cấu trúc:**
+  ```
+  backend/src/
+  ├── modules/
+  │   ├── connection/
+  │   │   ├── repositories/
+  │   │   ├── services/
+  │   │   ├── controllers/
+  │   │   └── routes/
+  │   ├── backup/
+  │   │   ├── repositories/
+  │   │   ├── services/
+  │   │   ├── controllers/
+  │   │   └── routes/
+  │   ├── filesync/
+  │   │   ├── repositories/
+  │   │   ├── services/
+  │   │   ├── controllers/
+  │   │   ├── routes/
+  │   │   └── connectors/    ← SFTP/FTP/S3 connectors
+  │   └── ssh/
+  │       ├── repositories/
+  │       ├── services/
+  │       ├── controllers/
+  │       └── routes/
+  ├── database/
+  │   ├── config.ts
+  │   └── models/            ← Sequelize models (giữ nguyên)
+  ├── types/                 ← Shared types
+  └── validators/            ← Shared validators (nếu có)
+  ```
+- **Migration:** Tạo module mới (filesync) theo cấu trúc mới, các module cũ giữ nguyên (không refactor để tránh break)
+- **File liên quan:**
+  - `process/10-filesync-module-process.md`
+  - `plan/10-filesync-module-plan.md`
+
+---
+
+## [FileSync Module: Naming Convention - filesync_ prefix]
+
+- **Bối cảnh:** Cần đặt tên consistent cho tables, files, APIs của module FileSync
+- **Quyết định:** Dùng prefix `filesync_` cho tất cả tables và `filesync-` cho filenames
+- **Lý do:**
+  - **Tables:** `filesync_sources`, `filesync_destinations`, `filesync_rules`, `filesync_schedules`, `filesync_jobs`, `filesync_job_files`
+  - **Models:** `FileSyncSource`, `FileSyncDestination`, `FileSyncRule`, `FileSyncSchedule`, `FileSyncJob`, `FileSyncJobFile`
+  - **Files:** `filesync-source.repository.ts`, `filesync-source.service.ts`, etc.
+  - **APIs:** `/api/filesync/sources`, `/api/filesync/destinations`, etc.
+  - Tránh conflict với các module khác (backup, ssh, etc.)
+  - Dễ tìm kiếm, dễ grep
+  - Consistent với pattern: `ssh_servers`, `backup_schedules`, etc.
+- **File liên quan:**
+  - `plan/10-filesync-module-plan.md` - Database schema
+
+---
+
+## [FileSync Module: 4-Tier Architecture (Repository-Service-Controller-Router)]
+
+- **Bối cảnh:** Cần xây dựng module FileSync (đồng bộ file tự động) với cấu trúc code rõ ràng, dễ maintain và test
+- **Quyết định:** Sử dụng 4-tier architecture: Repository → Service → Controller → Router
+- **Lý do:**
+  - **Repository:** Tách biệt database operations (Sequelize queries) khỏi business logic
+  - **Service:** Chứa business logic, validation, encryption - có thể reuse từ nhiều controllers
+  - **Controller:** Xử lý HTTP requests/response, chỉ gọi service - thin controller
+  - **Router:** Định nghĩa API endpoints, middleware, validation
+  - Consistent với pattern hiện có: `connection.repository.ts` → `connection.service.ts` → `connection.controller.ts` → `connection.routes.ts`
+  - Dễ test: mock repository để test service, mock service để test controller
+  - Dễ maintain: mỗi tier có responsibility riêng, không lẫn lộn
+- **File structure:**
+  ```
+  repositories/
+    filesync-source.repository.ts
+    filesync-destination.repository.ts
+    filesync-rule.repository.ts
+    filesync-schedule.repository.ts
+    filesync-job.repository.ts
+    filesync-job-file.repository.ts
+  services/
+    filesync-source.service.ts
+    filesync-destination.service.ts
+    filesync-rule.service.ts
+    filesync-schedule.service.ts
+    filesync-job.service.ts
+  controllers/
+    filesync-source.controller.ts
+    filesync-destination.controller.ts
+    filesync-rule.controller.ts
+    filesync-schedule.controller.ts
+    filesync-job.controller.ts
+  routes/
+    filesync-source.routes.ts
+    filesync-destination.routes.ts
+    filesync-rule.routes.ts
+    filesync-schedule.routes.ts
+    filesync-job.routes.ts
+  ```
+- **File liên quan:**
+  - `process/10-filesync-module-process.md` - Tiến trình triển khai
+  - `plan/10-filesync-module-plan.md` - Kế hoạch chi tiết
+
+---
+
 ## [2FA: Temp Token for Login Flow]
 
 - **Bối cảnh:** Khi login với 2FA, cần liên kết login request với 2FA verification

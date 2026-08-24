@@ -17,6 +17,14 @@ import { createEmailRoutes } from "./routes/email.routes";
 import { createTwoFactorRoutes } from "./routes/two-factor.routes";
 import { createAlertRoutes } from "./routes/alert.routes";
 import { createSshRoutes } from "./routes/ssh.routes";
+import {
+  createFileSyncSourceRoutes,
+  createFileSyncDestinationRoutes,
+  createFileSyncRuleRoutes,
+  createFileSyncScheduleRoutes,
+  createFileSyncJobRoutes,
+  filesyncCronService,
+} from "./modules/filesync";
 import schedulerService from "./services/scheduler.service";
 import retentionScheduler from "./services/retention-scheduler.service";
 import healthCheckScheduler from "./services/health-check-scheduler.service";
@@ -63,6 +71,13 @@ app.use("/api/settings", createEmailRoutes());
 app.use("/api/auth/2fa", createTwoFactorRoutes());
 app.use("/api/alerts", createAlertRoutes());
 app.use("/api/ssh", createSshRoutes());
+
+// FileSync Module Routes
+app.use("/api/filesync/sources", createFileSyncSourceRoutes());
+app.use("/api/filesync/destinations", createFileSyncDestinationRoutes());
+app.use("/api/filesync/rules", createFileSyncRuleRoutes());
+app.use("/api/filesync/schedules", createFileSyncScheduleRoutes());
+app.use("/api/filesync/jobs", createFileSyncJobRoutes());
 
 // 404 handler
 app.use((req, res) => {
@@ -143,6 +158,9 @@ const startServer = async (): Promise<void> => {
 
       console.log("🏥 Starting health check scheduler (every 30 minutes)...");
       healthCheckScheduler.start();
+
+      console.log("🔄 Starting FileSync scheduler...");
+      filesyncCronService.start();
 
       // Seed admin user
       seedAdminUser();

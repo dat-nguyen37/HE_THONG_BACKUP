@@ -18,6 +18,12 @@ import NotificationPreference from './NotificationPreference';
 import TwoFactorConfig from './TwoFactorConfig';
 import Alert from './Alert';
 import SshServer from './SshServer';
+import FileSyncSource from './FileSyncSource';
+import FileSyncDestination from './FileSyncDestination';
+import FileSyncRule from './FileSyncRule';
+import FileSyncSchedule from './FileSyncSchedule';
+import FileSyncJob from './FileSyncJob';
+import FileSyncJobFile from './FileSyncJobFile';
 
 export {
   User,
@@ -35,6 +41,12 @@ export {
   TwoFactorConfig,
   Alert,
   SshServer,
+  FileSyncSource,
+  FileSyncDestination,
+  FileSyncRule,
+  FileSyncSchedule,
+  FileSyncJob,
+  FileSyncJobFile,
 };
 
 // Export default as object with all models
@@ -54,4 +66,10 @@ export default {
   TwoFactorConfig,
   Alert,
   SshServer,
+  FileSyncSource,
+  FileSyncDestination,
+  FileSyncRule,
+  FileSyncSchedule,
+  FileSyncJob,
+  FileSyncJobFile,
 };

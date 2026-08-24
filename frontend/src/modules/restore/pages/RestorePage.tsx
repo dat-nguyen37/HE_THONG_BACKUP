@@ -57,7 +57,7 @@ export default function RestorePage() {
       setShowCreate(false)
       navigate(`/restores/${res.id}`)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to start restore')
+      setError(err instanceof ApiError ? err.message : 'Không thể bắt đầu khôi phục')
     } finally {
       setIsCreating(false)
     }
@@ -65,7 +65,7 @@ export default function RestorePage() {
 
   if (isLoading) {
     return (
-      <DashboardLayout title="Restore">
+      <DashboardLayout title="Khôi phục">
         <div className="flex items-center justify-center py-20">
           <svg className="spinner" viewBox="0 0 50 50"><circle className="path" cx="25" cy="25" fill="none" r="20" stroke-width="5" /></svg>
         </div>
@@ -74,15 +74,15 @@ export default function RestorePage() {
   }
 
   return (
-    <DashboardLayout title="Restore">
+    <DashboardLayout title="Khôi phục">
       <div className="flex items-center justify-between mb-6">
-        <p className="text-on-surface-variant text-sm">{restores.length} restore jobs</p>
+        <p className="text-on-surface-variant text-sm">{restores.length} lượt khôi phục</p>
         <button
           onClick={() => setShowCreate(true)}
           className="bg-primary text-on-primary px-4 py-2.5 rounded-lg font-label-md text-label-md flex items-center gap-1.5 active:scale-95 transition-all"
         >
           <span className="material-symbols-outlined text-[18px]">history</span>
-          New Restore
+          Khôi phục mới
         </button>
       </div>
 
@@ -94,17 +94,17 @@ export default function RestorePage() {
       {showCreate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6 w-full max-w-lg mx-4 shadow-2xl">
-            <h2 className="font-headline-sm text-headline-sm text-on-surface mb-5">New Restore</h2>
+            <h2 className="font-headline-sm text-headline-sm text-on-surface mb-5">Khôi phục mới</h2>
 
             <div className="space-y-4">
               <div className="flex flex-col gap-1.5">
-                <label className="font-label-md text-label-md text-on-surface-variant">Backup File</label>
+                <label className="font-label-md text-label-md text-on-surface-variant">File sao lưu</label>
                 <select
                   value={selectedBackup}
                   onChange={(e) => setSelectedBackup(e.target.value)}
                   className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none"
                 >
-                  <option value="">Select backup file</option>
+                  <option value="">Chọn file sao lưu</option>
                   {backups.map(b => (
                     <option key={b.id} value={b.id}>{b.filename} ({b.connectionName})</option>
                   ))}
@@ -112,13 +112,13 @@ export default function RestorePage() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="font-label-md text-label-md text-on-surface-variant">Target Connection</label>
+                <label className="font-label-md text-label-md text-on-surface-variant">Kết nối đích</label>
                 <select
                   value={targetConnection}
                   onChange={(e) => setTargetConnection(e.target.value)}
                   className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none"
                 >
-                  <option value="">Select target connection</option>
+                  <option value="">Chọn kết nối đích</option>
                   {connections.map(c => (
                     <option key={c.id} value={c.id}>{c.name} ({c.type})</option>
                   ))}
@@ -126,10 +126,10 @@ export default function RestorePage() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="font-label-md text-label-md text-on-surface-variant">Target Database Name</label>
+                <label className="font-label-md text-label-md text-on-surface-variant">Tên database đích</label>
                 <input
                   type="text"
-                  placeholder="Enter target database name"
+                  placeholder="Nhập tên database đích"
                   value={targetDbName}
                   onChange={(e) => setTargetDbName(e.target.value)}
                   className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none"
@@ -137,10 +137,10 @@ export default function RestorePage() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="font-label-md text-label-md text-on-surface-variant">Confirm Database Name</label>
+                <label className="font-label-md text-label-md text-on-surface-variant">Xác nhận tên database</label>
                 <input
                   type="text"
-                  placeholder="Type database name to confirm"
+                  placeholder="Nhập lại tên database để xác nhận"
                   value={confirmDbName}
                   onChange={(e) => setConfirmDbName(e.target.value)}
                   className={`bg-surface-container-lowest border rounded-lg p-3 text-on-surface focus:border-primary outline-none ${
@@ -148,19 +148,19 @@ export default function RestorePage() {
                   }`}
                 />
                 {confirmDbName && confirmDbName !== targetDbName && (
-                  <p className="text-[#ef4444] text-xs">Database names do not match</p>
+                  <p className="text-[#ef4444] text-xs">Tên database không khớp</p>
                 )}
               </div>
             </div>
 
             <div className="flex gap-3 mt-6">
-              <button onClick={() => setShowCreate(false)} className="flex-1 py-2.5 text-on-surface-variant hover:text-on-surface transition-colors active:scale-95">Cancel</button>
+              <button onClick={() => setShowCreate(false)} className="flex-1 py-2.5 text-on-surface-variant hover:text-on-surface transition-colors active:scale-95">Hủy</button>
               <button
                 onClick={handleCreate}
                 disabled={isCreating || !selectedBackup || !targetConnection || !targetDbName || targetDbName !== confirmDbName}
                 className="flex-[2] py-2.5 bg-[#ef4444] text-white rounded-lg font-headline-sm active:scale-95 transition-all disabled:opacity-50"
               >
-                {isCreating ? 'Starting...' : 'Start Restore'}
+                {isCreating ? 'Đang bắt đầu...' : 'Bắt đầu khôi phục'}
               </button>
             </div>
           </div>
@@ -171,19 +171,19 @@ export default function RestorePage() {
       {restores.length === 0 ? (
         <div className="text-center py-20 bg-surface-container-low border border-outline-variant rounded-xl">
           <span className="material-symbols-outlined text-7xl text-on-surface-variant/30 mb-4">history</span>
-          <h2 className="font-headline-lg text-headline-lg text-on-surface mb-2">No restore jobs</h2>
-          <p className="text-on-surface-variant">Create a restore to recover your data.</p>
+          <h2 className="font-headline-lg text-headline-lg text-on-surface mb-2">Chưa có lượt khôi phục nào</h2>
+          <p className="text-on-surface-variant">Tạo lượt khôi phục để phục hồi dữ liệu.</p>
         </div>
       ) : (
         <div className="bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden">
           <table className="w-full">
             <thead>
               <tr className="border-b border-outline-variant text-on-surface-variant text-[11px] font-medium uppercase tracking-wider">
-                <th className="text-left px-6 py-3">Backup</th>
-                <th className="text-left px-6 py-3">Target</th>
-                <th className="text-left px-6 py-3">Status</th>
-                <th className="text-left px-6 py-3">Duration</th>
-                <th className="text-left px-6 py-3">Created</th>
+                <th className="text-left px-6 py-3">Sao lưu</th>
+                <th className="text-left px-6 py-3">Đích</th>
+                <th className="text-left px-6 py-3">Trạng thái</th>
+                <th className="text-left px-6 py-3">Thời gian</th>
+                <th className="text-left px-6 py-3">Ngày tạo</th>
               </tr>
             </thead>
             <tbody>
