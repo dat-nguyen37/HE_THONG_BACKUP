@@ -1,7 +1,7 @@
 import { DataTypes, Model } from 'sequelize';
 import sequelize from '../config';
 import Connection from './Connection';
-import { BackupType, BackupStatus, DatabaseType } from '../../types/backup.types';
+import { BackupType, BackupStatus, DatabaseType } from '../../modules/backup/types/backup.types';
 
 /**
  * Backup Model

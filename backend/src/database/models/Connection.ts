@@ -1,6 +1,6 @@
 import { DataTypes, Model, Optional } from "sequelize";
 import sequelize from "../config";
-import { DatabaseType, ConnectionStatus } from "../../types/connection.types";
+import { DatabaseType, ConnectionStatus } from "../../modules/connection/types/connection.types";
 
 /**
  * Connection Model

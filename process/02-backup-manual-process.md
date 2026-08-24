@@ -115,3 +115,25 @@
 ### Files Modified:
 - `frontend/src/modules/backups/pages/BackupsListPage.tsx` - Refactored
 - `frontend/src/modules/backups/pages/BackupDetailPage.tsx` - Refactored
+
+---
+
+## Gộp Backups + FileSync - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Gộp BackupsListPage + FileSyncPage thành BackupsSyncPage với 3 tabs
+
+### Changes:
+- Tạo `BackupsSyncPage.tsx` gộp 2 trang vào 1
+- Tab "Sao lưu" - hiển thị backup quick actions + backups table
+- Tab "Đồng bộ file" - hiển thị sources/destinations/jobs (sub-tabs)
+- Tab "Lịch chạy" - hiển thị backup schedules
+- Redirect `/filesync` → `/backups`
+- Sidebar: Bỏ link "/filesync", đổi tên "/backups" thành "Sao lưu & Đồng bộ"
+
+### Files Created:
+- `frontend/src/modules/backups/pages/BackupsSyncPage.tsx` - Merged page
+
+### Files Modified:
+- `frontend/src/App.tsx` - Updated routes
+- `frontend/src/shared/components/DashboardLayout.tsx` - Updated sidebar

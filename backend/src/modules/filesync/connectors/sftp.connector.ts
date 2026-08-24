@@ -1,6 +1,6 @@
 import { Client, ConnectConfig, SFTPWrapper, Stats } from 'ssh2';
 import { Readable } from 'stream';
-import encryptionService from '../../../services/encryption.service';
+import encryptionService from '../../connection/services/encryption.service';
 
 export interface SftpFileInfo {
   name: string;

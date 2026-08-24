@@ -40,3 +40,31 @@
 // Error
 { "success": false, "error": { "code": "INVALID_CREDENTIALS", "message": "Invalid username or password" } }
 ```
+
+---
+
+## Backend Module Structure - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Tạo index.ts cho tất cả backend modules, cập nhật imports
+
+### Changes:
+- Tạo `backend/src/modules/<module>/index.ts` cho 9 modules: auth, connection, backup, restore, file, dashboard, email, alert, ssh
+- Module index re-export routes và services từ locations gốc (gradual migration)
+- `backend/src/index.ts` import từ modules thay vì từ controllers/routes riêng lẻ
+- FileSync module giữ nguyên cấu trúc đầy đủ (repositories, services, controllers, routes, connectors)
+
+### Cấu trúc mới:
+```
+backend/src/modules/
+├── auth/index.ts          ← export createAuthRoutes, createTwoFactorRoutes
+├── connection/index.ts    ← export createConnectionRoutes
+├── backup/index.ts        ← export createBackupRoutes, createScheduleRoutes, schedulerService
+├── restore/index.ts       ← export createRestoreRoutes
+├── file/index.ts          ← export createFileRoutes, createRetentionRoutes, retentionScheduler
+├── dashboard/index.ts     ← export createDashboardRoutes
+├── email/index.ts         ← export createEmailRoutes
+├── alert/index.ts         ← export createAlertRoutes
+├── ssh/index.ts           ← export createSshRoutes, healthCheckScheduler
+└── filesync/              ← Full module structure (repositories, services, etc.)
+```

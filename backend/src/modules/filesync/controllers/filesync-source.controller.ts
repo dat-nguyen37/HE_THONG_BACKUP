@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import filesyncSourceService from '../services/filesync-source.service';
-import { ApiResponse, AppError } from '../../../types/auth.types';
+import { ApiResponse, AppError } from '../../auth/types/auth.types';
 
 export class FileSyncSourceController {
   /**

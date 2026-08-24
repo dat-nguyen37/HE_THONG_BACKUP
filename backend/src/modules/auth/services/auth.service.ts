@@ -1,0 +1,468 @@
+import { TokenService, TokenPayload } from './token.service';
+import { PasswordService } from './password.service';
+import authRepository from '../repositories/auth.repository';
+import twoFactorService from './two-factor.service';
+import {
+  LoginDTO,
+  LoginResponse,
+  UserResponse,
+  TokenPair,
+  UnauthorizedError,
+  ForbiddenError,
+  NotFoundError,
+  TwoFactorError,
+} from '../../auth/types/auth.types';
+import { v4 as uuidv4 } from 'uuid';
+import crypto from 'crypto';
+
+// Constants
+const MAX_LOGIN_ATTEMPTS = 5;
+const LOCK_DURATION_MINUTES = 15;
+
+/**
+ * Auth Service
+ * Main business logic cho authentication
+ */
+export class AuthService {
+  /**
+   * Login
+   */
+  async login(
+    data: LoginDTO,
+    ipAddress: string,
+    userAgent: string | null
+  ): Promise<LoginResponse> {
+    // 1. Find user by username
+    const user = await authRepository.findUserByUsername(data.username);
+
+    if (!user) {
+      await authRepository.createLoginHistory({
+        username: data.username,
+        ip_address: ipAddress,
+        user_agent: userAgent,
+        status: 'failed_password',
+        failure_reason: 'User not found',
+      });
+      throw new UnauthorizedError('Tên đăng nhập không tồn tại');
+    }
+
+    // 2. Check if account is locked
+    if (user.isLocked()) {
+      await authRepository.createLoginHistory({
+        user_id: user.id,
+        username: user.username,
+        ip_address: ipAddress,
+        user_agent: userAgent,
+        status: 'failed_locked',
+        failure_reason: 'Account locked',
+      });
+      throw new ForbiddenError(
+        'Tài khoản tạm khóa do nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.'
+      );
+    }
+
+    // 3. Check if account is inactive
+    if (user.status === 'inactive') {
+      await authRepository.createLoginHistory({
+        user_id: user.id,
+        username: user.username,
+        ip_address: ipAddress,
+        user_agent: userAgent,
+        status: 'failed_inactive',
+        failure_reason: 'Account inactive',
+      });
+      throw new ForbiddenError('Tài khoản đã bị vô hiệu hóa');
+    }
+
+    // 4. Verify password
+    const isPasswordValid = await user.comparePassword(data.password);
+
+    if (!isPasswordValid) {
+      user.login_attempts += 1;
+
+      if (user.login_attempts >= MAX_LOGIN_ATTEMPTS) {
+        user.status = 'locked';
+        user.locked_until = new Date(Date.now() + LOCK_DURATION_MINUTES * 60 * 1000);
+        await authRepository.saveUser(user);
+
+        await authRepository.createLoginHistory({
+          user_id: user.id,
+          username: user.username,
+          ip_address: ipAddress,
+          user_agent: userAgent,
+          status: 'failed_locked',
+          failure_reason: 'Max attempts reached',
+        });
+
+        throw new ForbiddenError(
+          'Tài khoản tạm khóa do nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.'
+        );
+      }
+
+      await authRepository.saveUser(user);
+
+      await authRepository.createLoginHistory({
+        user_id: user.id,
+        username: user.username,
+        ip_address: ipAddress,
+        user_agent: userAgent,
+        status: 'failed_password',
+        failure_reason: 'Invalid password',
+      });
+
+      throw new UnauthorizedError('Mật khẩu không chính xác');
+    }
+
+    // 5. Reset login attempts on success
+    user.login_attempts = 0;
+    user.locked_until = null;
+    if (user.status === 'locked') {
+      user.status = 'active';
+    }
+
+    // 6. Update last login info
+    user.last_login_at = new Date();
+    user.last_login_ip = ipAddress;
+    await authRepository.saveUser(user);
+
+    // 7. Check if 2FA is enabled
+    const twoFactorConfig = await authRepository.findEnabledTwoFactorConfig(user.id);
+
+    if (twoFactorConfig) {
+      const tempTokenPayload: TokenPayload = {
+        userId: user.id,
+        username: user.username,
+        role: user.role as 'admin' | 'viewer',
+      };
+
+      const tempToken = TokenService.generateTempToken(tempTokenPayload);
+
+      await authRepository.createLoginHistory({
+        user_id: user.id,
+        username: user.username,
+        ip_address: ipAddress,
+        user_agent: userAgent,
+        status: 'pending_2fa',
+      });
+
+      return {
+        user: {
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          fullName: user.full_name,
+          role: user.role as 'admin' | 'viewer',
+          status: user.status as 'active' | 'locked' | 'inactive',
+          lastLoginAt: user.last_login_at,
+          createdAt: user.created_at,
+        },
+        requires2fa: true,
+        tempToken,
+      } as any;
+    }
+
+    // 8. Generate tokens (no 2FA)
+    const tokenPayload: TokenPayload = {
+      userId: user.id,
+      username: user.username,
+      role: user.role as 'admin' | 'viewer',
+    };
+
+    const { accessToken, refreshToken, refreshTokenExpiresAt } =
+      TokenService.generateTokenPair(
+        tokenPayload,
+        user.token_version,
+        data.rememberMe || false
+      );
+
+    // 9. Store refresh token
+    const refreshTokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
+
+    await authRepository.createRefreshToken({
+      user_id: user.id,
+      token_hash: refreshTokenHash,
+      expires_at: refreshTokenExpiresAt,
+      ip_address: ipAddress,
+      user_agent: userAgent,
+    });
+
+    // 10. Log successful login
+    await authRepository.createLoginHistory({
+      user_id: user.id,
+      username: user.username,
+      ip_address: ipAddress,
+      user_agent: userAgent,
+      status: 'success',
+    });
+
+    return {
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        fullName: user.full_name,
+        role: user.role as 'admin' | 'viewer',
+        status: user.status as 'active' | 'locked' | 'inactive',
+        lastLoginAt: user.last_login_at,
+        createdAt: user.created_at,
+      },
+      tokens: {
+        accessToken,
+        refreshToken,
+      },
+    };
+  }
+
+  /**
+   * Verify 2FA and complete login
+   */
+  async verifyTwoFactor(
+    tempToken: string,
+    code: string,
+    ipAddress: string,
+    userAgent: string | null
+  ): Promise<LoginResponse> {
+    const payload = TokenService.verifyAccessToken(tempToken);
+
+    if ((payload as any).purpose !== '2fa') {
+      throw new TwoFactorError('Invalid token purpose');
+    }
+
+    const user = await authRepository.findUserById(payload.userId);
+    if (!user) {
+      throw new UnauthorizedError('User không tồn tại');
+    }
+
+    let verified = await twoFactorService.verifyToken(user.id, code);
+
+    if (!verified) {
+      verified = await twoFactorService.verifyBackupCode(user.id, code);
+    }
+
+    if (!verified) {
+      await authRepository.createLoginHistory({
+        user_id: user.id,
+        username: user.username,
+        ip_address: ipAddress,
+        user_agent: userAgent,
+        status: 'failed_2fa',
+        failure_reason: 'Invalid 2FA code',
+      });
+
+      throw new TwoFactorError('Mã xác thực không chính xác');
+    }
+
+    const tokenPayload: TokenPayload = {
+      userId: user.id,
+      username: user.username,
+      role: user.role as 'admin' | 'viewer',
+    };
+
+    const { accessToken, refreshToken, refreshTokenExpiresAt } =
+      TokenService.generateTokenPair(
+        tokenPayload,
+        user.token_version,
+        false
+      );
+
+    const refreshTokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
+    await authRepository.createRefreshToken({
+      user_id: user.id,
+      token_hash: refreshTokenHash,
+      expires_at: refreshTokenExpiresAt,
+      ip_address: ipAddress,
+      user_agent: userAgent,
+    });
+
+    await authRepository.createLoginHistory({
+      user_id: user.id,
+      username: user.username,
+      ip_address: ipAddress,
+      user_agent: userAgent,
+      status: 'success',
+    });
+
+    return {
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        fullName: user.full_name,
+        role: user.role as 'admin' | 'viewer',
+        status: user.status as 'active' | 'locked' | 'inactive',
+        lastLoginAt: user.last_login_at,
+        createdAt: user.created_at,
+      },
+      tokens: {
+        accessToken,
+        refreshToken,
+      },
+    };
+  }
+
+  /**
+   * Refresh access token
+   */
+  async refreshToken(refreshToken: string): Promise<TokenPair> {
+    const payload = TokenService.verifyRefreshToken(refreshToken);
+
+    const user = await authRepository.findUserById(payload.userId);
+
+    if (!user) {
+      throw new UnauthorizedError('User không tồn tại');
+    }
+
+    if (payload.tokenVersion !== user.token_version) {
+      throw new UnauthorizedError('Token đã bị thu hồi');
+    }
+
+    if (user.status === 'locked') {
+      throw new ForbiddenError('Tài khoản đã bị khóa');
+    }
+
+    if (user.status === 'inactive') {
+      throw new ForbiddenError('Tài khoản đã bị vô hiệu hóa');
+    }
+
+    const refreshTokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
+    const storedToken = await authRepository.findRefreshToken(refreshTokenHash, user.id);
+
+    if (!storedToken || storedToken.isExpired()) {
+      throw new UnauthorizedError('Refresh token không hợp lệ hoặc đã hết hạn');
+    }
+
+    const tokenPayload: TokenPayload = {
+      userId: user.id,
+      username: user.username,
+      role: user.role as 'admin' | 'viewer',
+    };
+
+    const { accessToken, refreshToken: newRefreshToken } = TokenService.generateTokenPair(
+      tokenPayload,
+      user.token_version
+    );
+
+    storedToken.is_revoked = true;
+    await storedToken.save();
+
+    const newRefreshTokenHash = crypto.createHash('sha256').update(newRefreshToken).digest('hex');
+    await authRepository.createRefreshToken({
+      user_id: user.id,
+      token_hash: newRefreshTokenHash,
+      expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    });
+
+    return {
+      accessToken,
+      refreshToken: newRefreshToken,
+    };
+  }
+
+  /**
+   * Logout
+   */
+  async logout(userId: string, refreshToken?: string): Promise<void> {
+    if (refreshToken) {
+      const refreshTokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
+      await authRepository.revokeRefreshToken(refreshTokenHash, userId);
+    } else {
+      await authRepository.revokeAllUserRefreshTokens(userId);
+    }
+  }
+
+  /**
+   * Get current user info
+   */
+  async getCurrentUser(userId: string): Promise<UserResponse> {
+    const user = await authRepository.findUserById(userId);
+
+    if (!user) {
+      throw new NotFoundError('User không tồn tại');
+    }
+
+    return {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      fullName: user.full_name,
+      role: user.role as 'admin' | 'viewer',
+      status: user.status as 'active' | 'locked' | 'inactive',
+      lastLoginAt: user.last_login_at,
+      createdAt: user.created_at,
+    };
+  }
+
+  /**
+   * Request password reset
+   */
+  async requestPasswordReset(email: string): Promise<string> {
+    const user = await authRepository.findUserByEmail(email);
+
+    if (!user) {
+      return '';
+    }
+
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+
+    user.reset_token = resetToken;
+    user.reset_token_expires = expiresAt;
+    await authRepository.saveUser(user);
+
+    return resetToken;
+  }
+
+  /**
+   * Reset password with token
+   */
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    const user = await authRepository.findUserByResetToken(token);
+
+    if (!user || !user.isResetTokenValid()) {
+      throw new UnauthorizedError('Link đặt lại mật khẩu đã hết hạn hoặc không hợp lệ');
+    }
+
+    const validation = PasswordService.validateStrength(newPassword);
+    if (!validation.isValid) {
+      throw new Error(validation.errors.join(', '));
+    }
+
+    user.password_hash = newPassword;
+    user.reset_token = null;
+    user.reset_token_expires = null;
+    user.token_version += 1;
+    await authRepository.saveUser(user);
+  }
+
+  /**
+   * Change password
+   */
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string
+  ): Promise<void> {
+    const user = await authRepository.findUserById(userId);
+
+    if (!user) {
+      throw new NotFoundError('User không tồn tại');
+    }
+
+    const isCurrentPasswordValid = await user.comparePassword(currentPassword);
+
+    if (!isCurrentPasswordValid) {
+      throw new UnauthorizedError('Mật khẩu hiện tại không chính xác');
+    }
+
+    const validation = PasswordService.validateStrength(newPassword);
+    if (!validation.isValid) {
+      throw new Error(validation.errors.join(', '));
+    }
+
+    user.password_hash = newPassword;
+    user.token_version += 1;
+    await authRepository.saveUser(user);
+  }
+}
+
+export default new AuthService();

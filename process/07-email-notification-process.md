@@ -118,3 +118,45 @@ backend/src/services/
 
 ### Files Modified:
 - `frontend/src/modules/settings/pages/SettingsPage.tsx` - Refactored (~70 dòng)
+
+---
+
+## Email Repository Extraction - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Tách DB queries từ email services ra repositories
+
+### Changes:
+- Tạo `email-config.repository.ts` - EmailConfig queries
+- Tạo `email-recipient.repository.ts` - EmailRecipient queries
+- Tạo `notification.repository.ts` - NotificationPreference queries
+- Refactor `email-config.service.ts` - Dùng repository
+- Refactor `email-recipient.service.ts` - Dùng repository
+- Refactor `notification.service.ts` - Dùng repository
+
+### Files Created:
+- `backend/src/modules/email/repositories/email-config.repository.ts`
+- `backend/src/modules/email/repositories/email-recipient.repository.ts`
+- `backend/src/modules/email/repositories/notification.repository.ts`
+
+### Files Modified:
+- `backend/src/modules/email/services/email-config.service.ts` - Dùng repository
+- `backend/src/modules/email/services/email-recipient.service.ts` - Dùng repository
+- `backend/src/modules/email/services/notification.service.ts` - Dùng repository
+
+---
+
+## Alert Repository Extraction - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Tách DB queries từ alert.service.ts ra repository
+
+### Changes:
+- Tạo `alert.repository.ts` - Alert, Backup, Connection queries
+- Refactor `alert.service.ts` - Dùng alertRepository thay vì import models trực tiếp
+
+### Files Created:
+- `backend/src/modules/alert/repositories/alert.repository.ts`
+
+### Files Modified:
+- `backend/src/modules/alert/services/alert.service.ts` - Dùng repository

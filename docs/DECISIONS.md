@@ -524,9 +524,18 @@
   └── validators/            ← Shared validators (nếu có)
   ```
 - **Migration:** Tạo module mới (filesync) theo cấu trúc mới, các module cũ giữ nguyên (không refactor để tránh break)
-- **File liên quan:**
-  - `process/10-filesync-module-process.md`
-  - `plan/10-filesync-module-plan.md`
+- **Update 2026-08-24:** Đã move tất cả files vào modules, fix import paths
+- **Files liên quan:**
+  - `backend/src/modules/auth/` - Auth module (controllers, services, repositories, routes, types, validators)
+  - `backend/src/modules/connection/` - Connection module (controllers, services, repositories, routes, types, validators)
+  - `backend/src/modules/backup/` - Backup module (controllers, services, repositories, routes, types, validators)
+  - `backend/src/modules/restore/` - Restore module (controllers, services, repositories, routes, types, validators)
+  - `backend/src/modules/file/` - File module (controllers, services, routes, types, validators)
+  - `backend/src/modules/dashboard/` - Dashboard module (controllers, services, routes, types)
+  - `backend/src/modules/email/` - Email module (controllers, services, routes, types, validators)
+  - `backend/src/modules/alert/` - Alert module (controllers, services, routes)
+  - `backend/src/modules/ssh/` - SSH module (controllers, services, routes, types, validators)
+  - `backend/src/modules/filesync/` - FileSync module (full structure)
 
 ---
 
@@ -674,6 +683,34 @@
   - `frontend/src/modules/dashboard/hooks/useDashboard.ts` - Custom hooks
   - `frontend/src/App.tsx` - Wrap with QueryClientProvider
   - `frontend/src/modules/dashboard/pages/DashboardPage.tsx` - Refactored Dashboard
+
+---
+
+## [Frontend: Gộp Backups + FileSync vào 1 trang]
+
+- **Bối cảnh:** Backups và FileSync là 2 module liên quan đến bảo vệ dữ liệu, nhưng nằm riêng biệt khiến user phải chuyển trang
+- **Quyết định:** Gộp BackupsListPage + FileSyncPage thành `BackupsSyncPage` với 3 tabs chính
+- **Lý do:**
+  - Giảm số trang trong sidebar (9 → 8)
+  - User thấy tất cả data protection tools ở 1 nơi
+  - Tab "Lịch chạy" có thể hiển thị cả backup schedules + sync schedules
+  - FileSync vẫn giữ sub-tabs (destinations, sources, jobs) bên trong tab "Đồng bộ"
+- **Cấu trúc mới:**
+  ```
+  /backups → BackupsSyncPage
+  ├── Tab 1: "Sao lưu"     → BackupQuickTab + BackupsTable
+  ├── Tab 2: "Đồng bộ file" → DestinationsTab / SourcesTab / JobsTab (sub-tabs)
+  └── Tab 3: "Lịch chạy"   → ScheduleTab (backup schedules)
+  ```
+- **Routing:**
+  - `/backups` → BackupsSyncPage (merged)
+  - `/filesync` → redirect → `/backups`
+  - `/backups/:id` → BackupDetailPage (giữ nguyên)
+  - `/restore` → RestorePage (giữ nguyên)
+- **Files:**
+  - `frontend/src/modules/backups/pages/BackupsSyncPage.tsx` - NEW merged page
+  - `frontend/src/App.tsx` - Updated routes
+  - `frontend/src/shared/components/DashboardLayout.tsx` - Updated sidebar (bỏ /filesync)
 
 ---
 

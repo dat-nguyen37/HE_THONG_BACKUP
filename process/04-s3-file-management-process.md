@@ -141,3 +141,24 @@ MINIO_REGION=us-east-1
 ### Files Modified:
 - `frontend/src/modules/files/pages/FilesPage.tsx` - Refactored
 - `frontend/src/modules/files/pages/FileDetailPage.tsx` - Refactored
+
+---
+
+## File Repository Extraction - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Tách DB queries từ file.service.ts và retention.service.ts ra repositories
+
+### Changes:
+- Tạo `file.repository.ts` - Backup (files) và Connection queries
+- Tạo `retention.repository.ts` - RetentionConfig queries
+- Refactor `file.service.ts` - Dùng fileRepository thay vì import models trực tiếp
+- Refactor `retention.service.ts` - Dùng retentionRepository thay vì import models trực tiếp
+
+### Files Created:
+- `backend/src/modules/file/repositories/file.repository.ts`
+- `backend/src/modules/file/repositories/retention.repository.ts`
+
+### Files Modified:
+- `backend/src/modules/file/services/file.service.ts` - Dùng repository
+- `backend/src/modules/file/services/retention.service.ts` - Dùng repository

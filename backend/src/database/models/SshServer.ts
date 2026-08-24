@@ -5,7 +5,7 @@
 
 import { DataTypes, Model, Optional } from 'sequelize'
 import sequelize from '../config'
-import encryptionService from '../../services/encryption.service'
+import encryptionService from '../../modules/connection/services/encryption.service'
 
 interface SshServerAttributes {
   id: string

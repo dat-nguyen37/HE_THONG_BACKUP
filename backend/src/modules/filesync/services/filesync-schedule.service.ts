@@ -1,6 +1,6 @@
 import filesyncScheduleRepository from '../repositories/filesync-schedule.repository';
 import { CreateScheduleDTO, UpdateScheduleDTO, ScheduleResponse } from '../types';
-import { NotFoundError } from '../../../types/auth.types';
+import { NotFoundError } from '../../auth/types/auth.types';
 import { CronExpressionParser } from 'cron-parser';
 
 function toResponse(schedule: any): ScheduleResponse {

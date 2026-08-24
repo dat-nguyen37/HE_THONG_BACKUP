@@ -177,3 +177,22 @@ Xem `docs/DECISIONS.md` section "SSH Server Management: ssh2 + Docker qua SSH"
 ### Files Modified:
 - `frontend/src/modules/servers/pages/ServersPage.tsx` - Refactored
 - `frontend/src/modules/servers/pages/ServerDetailPage.tsx` - Refactored
+
+---
+
+## SSH Repository Extraction - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Tách DB queries từ ssh.service.ts và health-check.service.ts ra repository
+
+### Changes:
+- Tạo `ssh.repository.ts` - SshServer, Connection queries
+- Refactor `ssh.service.ts` - Dùng sshRepository thay vì import models trực tiếp
+- Refactor `health-check.service.ts` - Dùng sshRepository thay vì import models trực tiếp
+
+### Files Created:
+- `backend/src/modules/ssh/repositories/ssh.repository.ts`
+
+### Files Modified:
+- `backend/src/modules/ssh/services/ssh.service.ts` - Dùng repository
+- `backend/src/modules/ssh/services/health-check.service.ts` - Dùng repository

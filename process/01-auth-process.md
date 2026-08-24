@@ -56,3 +56,24 @@
 3. [x] Phase 3: API Layer (validators, controllers, routes) - DONE
 4. [x] Phase 4: Frontend (LoginForm, ProtectedRoute, etc.) - DONE
 5. [ ] Phase 5: Testing - IN PROGRESS
+
+---
+
+## Auth Repository Extraction - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Tách DB queries từ auth.service.ts và two-factor.service.ts ra repositories
+
+### Changes:
+- Tạo `auth.repository.ts` - User, RefreshToken, LoginHistory queries
+- Tạo `two-factor.repository.ts` - TwoFactorConfig queries
+- Refactor `auth.service.ts` - Dùng authRepository thay vì import models trực tiếp
+- Refactor `two-factor.service.ts` - Dùng twoFactorRepository thay vì import models trực tiếp
+
+### Files Created:
+- `backend/src/modules/auth/repositories/auth.repository.ts`
+- `backend/src/modules/auth/repositories/two-factor.repository.ts`
+
+### Files Modified:
+- `backend/src/modules/auth/services/auth.service.ts` - Dùng repository
+- `backend/src/modules/auth/services/two-factor.service.ts` - Dùng repository

@@ -1,7 +1,7 @@
 import filesyncJobRepository from '../repositories/filesync-job.repository';
 import filesyncJobFileRepository from '../repositories/filesync-job-file.repository';
 import { JobResponse, JobDetailResponse, JobFileResponse, PaginationQuery, PaginatedResponse } from '../types';
-import { NotFoundError } from '../../../types/auth.types';
+import { NotFoundError } from '../../auth/types/auth.types';
 
 function toResponse(job: any): JobResponse {
   return {

@@ -7,7 +7,7 @@ import ResetPasswordSuccessPage from "./modules/auth/pages/ResetPasswordSuccessP
 import DashboardPage from "./modules/dashboard/pages/DashboardPage";
 import ConnectionsPage from "./modules/connections/pages/ConnectionsPage";
 import ConnectionDetailPage from "./modules/connections/pages/ConnectionDetailPage";
-import BackupsListPage from "./modules/backups/pages/BackupsListPage";
+import BackupsSyncPage from "./modules/backups/pages/BackupsSyncPage";
 import BackupDetailPage from "./modules/backups/pages/BackupDetailPage";
 import FilesPage from "./modules/files/pages/FilesPage";
 import FileDetailPage from "./modules/files/pages/FileDetailPage";
@@ -62,7 +62,7 @@ function App() {
         path="/backups"
         element={
           <ProtectedRoute>
-            <BackupsListPage />
+            <BackupsSyncPage />
           </ProtectedRoute>
         }
       />
@@ -141,15 +141,8 @@ function App() {
         }
       />
 
-      {/* FileSync route */}
-      <Route
-        path="/filesync"
-        element={
-          <ProtectedRoute>
-            <FileSyncPage />
-          </ProtectedRoute>
-        }
-      />
+      {/* FileSync route - redirect to merged page */}
+      <Route path="/filesync" element={<Navigate to="/backups" replace />} />
 
       {/* Redirect root to login */}
       <Route path="*" element={<Navigate to="/login" replace />} />

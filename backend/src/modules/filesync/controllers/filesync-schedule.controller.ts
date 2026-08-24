@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import filesyncScheduleService from '../services/filesync-schedule.service';
 import filesyncEngineService from '../services/filesync-engine.service';
-import { ApiResponse, AppError } from '../../../types/auth.types';
+import { ApiResponse, AppError } from '../../auth/types/auth.types';
 
 export class FileSyncScheduleController {
   /**

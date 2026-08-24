@@ -1,6 +1,6 @@
 import filesyncDestinationRepository from '../repositories/filesync-destination.repository';
 import filesyncRuleRepository from '../repositories/filesync-rule.repository';
-import encryptionService from '../../../services/encryption.service';
+import encryptionService from '../../connection/services/encryption.service';
 import { createConnector } from '../connectors';
 import {
   CreateDestinationDTO,
@@ -13,7 +13,7 @@ import {
   UpdateSyncRuleDTO,
   SyncRuleResponse,
 } from '../types';
-import { NotFoundError } from '../../../types/auth.types';
+import { NotFoundError } from '../../auth/types/auth.types';
 
 function toResponse(destination: any): DestinationResponse {
   return {

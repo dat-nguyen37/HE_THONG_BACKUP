@@ -1,7 +1,7 @@
 import { DataTypes, Model } from "sequelize";
 import sequelize from "../config";
 import Connection from "./Connection";
-import { RestoreStatus } from "@/types/restore.types";
+import { RestoreStatus } from "../../modules/restore/types/restore.types";
 
 /**
  * Restore Model

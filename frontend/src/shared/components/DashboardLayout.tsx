@@ -60,10 +60,9 @@ const NAV_ITEMS: Array<{
 }> = [
   { path: "/dashboard", label: "Tổng quan", icon: "dashboard" },
   { path: "/connections", label: "Kết nối", icon: "database" },
-  { path: "/backups", label: "Sao lưu", icon: "cloud_upload" },
+  { path: "/backups", label: "Sao lưu & Đồng bộ", icon: "cloud_upload" },
   { path: "/files", label: "Files", icon: "folder" },
   { path: "/restore", label: "Khôi phục", icon: "history" },
-  { path: "/filesync", label: "Đồng bộ", icon: "sync" },
   { path: "/servers", label: "Máy chủ SSH", icon: "dns" },
   { path: "/logs", label: "Nhật ký", icon: "description" },
   { path: "/settings", label: "Cài đặt", icon: "settings" },

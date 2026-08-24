@@ -1,5 +1,5 @@
 import filesyncSourceRepository from '../repositories/filesync-source.repository';
-import encryptionService from '../../../services/encryption.service';
+import encryptionService from '../../connection/services/encryption.service';
 import { createConnector } from '../connectors';
 import {
   CreateCloudSourceDTO,
@@ -8,7 +8,7 @@ import {
   TestSourceConnectionDTO,
   TestConnectionResult,
 } from '../types';
-import { NotFoundError } from '../../../types/auth.types';
+import { NotFoundError } from '../../auth/types/auth.types';
 
 function toResponse(source: any): CloudSourceResponse {
   return {

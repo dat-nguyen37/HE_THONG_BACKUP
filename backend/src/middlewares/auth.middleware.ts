@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { TokenService, TokenPayload } from '../services/token.service';
+import { TokenService, TokenPayload } from '../modules/auth/services/token.service';
 import { User } from '../database/models';
 
 // Extend Express Request to include user

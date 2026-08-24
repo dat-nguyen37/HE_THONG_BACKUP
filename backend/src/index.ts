@@ -5,18 +5,17 @@ import morgan from "morgan";
 import dotenv from "dotenv";
 import { initializeDatabase } from "./database/config";
 import sequelize from "./database/config";
-import { createAuthRoutes } from "./routes/auth.routes";
-import { createConnectionRoutes } from "./routes/connection.routes";
-import { createBackupRoutes } from "./routes/backup.routes";
-import { createScheduleRoutes } from "./routes/schedule.routes";
-import { createFileRoutes } from "./routes/file.routes";
-import { createRestoreRoutes } from "./routes/restore.routes";
-import { createDashboardRoutes } from "./routes/dashboard.routes";
-import { createRetentionRoutes } from "./routes/retention.routes";
-import { createEmailRoutes } from "./routes/email.routes";
-import { createTwoFactorRoutes } from "./routes/two-factor.routes";
-import { createAlertRoutes } from "./routes/alert.routes";
-import { createSshRoutes } from "./routes/ssh.routes";
+
+// Module imports
+import { createAuthRoutes, createTwoFactorRoutes } from "./modules/auth";
+import { createConnectionRoutes } from "./modules/connection";
+import { createBackupRoutes, createScheduleRoutes, schedulerService } from "./modules/backup";
+import { createRestoreRoutes } from "./modules/restore";
+import { createFileRoutes, createRetentionRoutes, retentionScheduler } from "./modules/file";
+import { createDashboardRoutes } from "./modules/dashboard";
+import { createEmailRoutes } from "./modules/email";
+import { createAlertRoutes } from "./modules/alert";
+import { createSshRoutes, healthCheckScheduler } from "./modules/ssh";
 import {
   createFileSyncSourceRoutes,
   createFileSyncDestinationRoutes,
@@ -25,9 +24,6 @@ import {
   createFileSyncJobRoutes,
   filesyncCronService,
 } from "./modules/filesync";
-import schedulerService from "./services/scheduler.service";
-import retentionScheduler from "./services/retention-scheduler.service";
-import healthCheckScheduler from "./services/health-check-scheduler.service";
 
 // Load environment variables
 dotenv.config();
@@ -37,18 +33,18 @@ const app = express();
 const PORT = process.env.PORT || 8080;
 
 // Middleware
-app.use(helmet()); // Security headers
+app.use(helmet());
 app.use(
   cors({
     origin: process.env.CORS_ORIGIN || "http://localhost:5173",
     credentials: true,
   }),
 );
-app.use(morgan("dev")); // Logging
-app.use(express.json()); // Parse JSON bodies
-app.use(express.urlencoded({ extended: true })); // Parse URL-encoded bodies
+app.use(morgan("dev"));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-// Health check endpoint (before routes)
+// Health check endpoint
 app.get("/health", (req, res) => {
   res.status(200).json({
     status: "ok",
@@ -118,11 +114,9 @@ app.use(
  */
 const startServer = async (): Promise<void> => {
   try {
-    // Initialize database (create if not exists, sync models)
     console.log("🔧 Initializing database...");
     await initializeDatabase();
 
-    // Start listening
     app.listen(PORT, () => {
       console.log("");
       console.log("🚀 ============================================");
@@ -150,6 +144,8 @@ const startServer = async (): Promise<void> => {
       console.log("   GET  /api/backups/:id/progress - Get backup progress");
       console.log("   POST /api/backups/:id/cancel - Cancel backup");
       console.log("");
+
+      // Start schedulers
       console.log("⏰ Starting backup scheduler...");
       schedulerService.start();
 
@@ -162,7 +158,6 @@ const startServer = async (): Promise<void> => {
       console.log("🔄 Starting FileSync scheduler...");
       filesyncCronService.start();
 
-      // Seed admin user
       seedAdminUser();
     });
   } catch (error) {
@@ -171,16 +166,10 @@ const startServer = async (): Promise<void> => {
   }
 };
 
-/**
- * Seed admin user on first run
- */
 const seedAdminUser = async (): Promise<void> => {
   try {
     const { User } = await import("./database/models");
-
-    // Check if admin exists
     const adminExists = await User.findOne({ where: { username: "admin" } });
-
     if (!adminExists) {
       console.log("🌱 Seeding default admin user...");
       await User.create({
@@ -191,21 +180,16 @@ const seedAdminUser = async (): Promise<void> => {
         role: "admin",
         status: "active",
       });
-      console.log(
-        "✅ Admin user created (username: admin, password: Admin@123)",
-      );
+      console.log("✅ Admin user created (username: admin, password: Admin@123)");
       console.log("⚠️  CHANGE THIS PASSWORD IN PRODUCTION!");
     }
   } catch (error) {
-    // Ignore seed errors (user might already exist)
     console.log("ℹ️  Admin user seed skipped (may already exist)");
   }
 };
 
-// Start the server
 startServer();
 
-// Graceful shutdown
 process.on("SIGTERM", () => {
   console.log("SIGTERM received, shutting down gracefully...");
   schedulerService.stop();

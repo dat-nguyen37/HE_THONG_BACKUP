@@ -1,7 +1,7 @@
 import SftpConnector, { SftpConfig } from './sftp.connector';
 import FtpConnector, { FtpConfig } from './ftp.connector';
 import S3Connector, { S3Config } from './s3.connector';
-import encryptionService from '../../../services/encryption.service';
+import encryptionService from '../../connection/services/encryption.service';
 import FileSyncSource from '../../../database/models/FileSyncSource';
 import FileSyncDestination from '../../../database/models/FileSyncDestination';
 

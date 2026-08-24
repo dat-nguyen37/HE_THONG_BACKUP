@@ -1,4 +1,4 @@
-import { DatabaseType } from "../types/backup.types";
+import { DatabaseType } from "../modules/backup/types/backup.types";
 import os from "os"
 import fs from "fs"
 

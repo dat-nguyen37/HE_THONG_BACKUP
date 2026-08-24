@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { TokenPayload } from '../services/token.service';
+import { TokenPayload } from '../modules/auth/services/token.service';
 
 /**
  * Role Middleware
