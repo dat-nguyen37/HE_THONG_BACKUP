@@ -22,8 +22,9 @@ import FileSyncSource from './FileSyncSource';
 import FileSyncDestination from './FileSyncDestination';
 import FileSyncRule from './FileSyncRule';
 import FileSyncSchedule from './FileSyncSchedule';
+import FileSyncRun from './FileSyncRun';
+import FileSyncRunFile from './FileSyncRunFile';
 import FileSyncJob from './FileSyncJob';
-import FileSyncJobFile from './FileSyncJobFile';
 
 export {
   User,
@@ -45,11 +46,11 @@ export {
   FileSyncDestination,
   FileSyncRule,
   FileSyncSchedule,
+  FileSyncRun,
+  FileSyncRunFile,
   FileSyncJob,
-  FileSyncJobFile,
 };
 
-// Export default as object with all models
 export default {
   User,
   RefreshToken,
@@ -70,6 +71,7 @@ export default {
   FileSyncDestination,
   FileSyncRule,
   FileSyncSchedule,
+  FileSyncRun,
+  FileSyncRunFile,
   FileSyncJob,
-  FileSyncJobFile,
 };

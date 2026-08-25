@@ -1,5 +1,6 @@
 import filesyncDestinationRepository from '../repositories/filesync-destination.repository';
 import filesyncRuleRepository from '../repositories/filesync-rule.repository';
+import filesyncSourceRepository from '../repositories/filesync-source.repository';
 import encryptionService from '../../connection/services/encryption.service';
 import { createConnector } from '../connectors';
 import {
@@ -15,10 +16,12 @@ import {
 } from '../types';
 import { NotFoundError } from '../../auth/types/auth.types';
 
-function toResponse(destination: any): DestinationResponse {
+function toResponse(destination: any, source?: any): DestinationResponse {
   return {
     id: destination.id,
     name: destination.name,
+    source_id: destination.sourceId,
+    source_name: source?.name || null,
     type: destination.type,
     host: destination.host,
     port: destination.port,
@@ -51,36 +54,47 @@ const filesyncDestinationService = {
 
   async getAll(userId: string): Promise<DestinationResponse[]> {
     const destinations = await filesyncDestinationRepository.findAll(userId);
-    return destinations.map(toResponse);
+    // Fetch source info for each destination
+    const results = await Promise.all(
+      destinations.map(async (dest: any) => {
+        const source = dest.sourceId ? await filesyncSourceRepository.findById(dest.sourceId, userId) : null;
+        return toResponse(dest, source);
+      })
+    );
+    return results;
   },
 
   async getById(id: string, userId: string): Promise<DestinationResponse> {
     const destination = await filesyncDestinationRepository.findById(id, userId);
     if (!destination) throw new NotFoundError('Destination not found');
-    return toResponse(destination);
+    const source = (destination as any).sourceId
+      ? await filesyncSourceRepository.findById((destination as any).sourceId, userId)
+      : null;
+    return toResponse(destination, source);
   },
 
   async create(data: CreateDestinationDTO, userId: string): Promise<DestinationResponse> {
+    // Fetch source to get connection details
+    const source = await filesyncSourceRepository.findById(data.source_id, userId);
+    if (!source) throw new NotFoundError('Source not found');
+
     const createData: any = {
-      ...data,
+      name: data.name,
+      sourceId: data.source_id,
+      type: source.type,
+      host: source.host,
+      port: source.port,
+      username: source.username,
+      passwordEncrypted: source.passwordEncrypted,
+      passwordIv: source.passwordIv,
+      passwordTag: source.passwordTag,
+      privateKeyEncrypted: source.privateKeyEncrypted,
+      privateKeyIv: source.privateKeyIv,
+      privateKeyTag: source.privateKeyTag,
+      basePath: data.base_path || '/',
+      conflictStrategy: data.conflict_strategy || 'skip',
       createdBy: userId,
     };
-
-    // Encrypt password
-    if (data.password) {
-      const { encrypted, iv, tag } = encryptionService.encrypt(data.password);
-      createData.passwordEncrypted = encrypted;
-      createData.passwordIv = iv;
-      createData.passwordTag = tag;
-    }
-
-    // Encrypt private key
-    if (data.private_key) {
-      const { encrypted, iv, tag } = encryptionService.encrypt(data.private_key);
-      createData.privateKeyEncrypted = encrypted;
-      createData.privateKeyIv = iv;
-      createData.privateKeyTag = tag;
-    }
 
     const destination = await filesyncDestinationRepository.create(createData);
     return toResponse(destination);
@@ -88,23 +102,9 @@ const filesyncDestinationService = {
 
   async update(id: string, data: UpdateDestinationDTO, userId: string): Promise<DestinationResponse> {
     const updateData: any = { ...data };
-
-    // Encrypt password if provided
-    if (data.password) {
-      const { encrypted, iv, tag } = encryptionService.encrypt(data.password);
-      updateData.passwordEncrypted = encrypted;
-      updateData.passwordIv = iv;
-      updateData.passwordTag = tag;
-      delete updateData.password;
-    }
-
-    // Encrypt private key if provided
-    if (data.private_key) {
-      const { encrypted, iv, tag } = encryptionService.encrypt(data.private_key);
-      updateData.privateKeyEncrypted = encrypted;
-      updateData.privateKeyIv = iv;
-      updateData.privateKeyTag = tag;
-      delete updateData.private_key;
+    if (data.base_path !== undefined) {
+      updateData.basePath = data.base_path;
+      delete updateData.base_path;
     }
 
     const destination = await filesyncDestinationRepository.update(id, userId, updateData);

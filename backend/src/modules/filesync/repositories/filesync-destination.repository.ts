@@ -15,44 +15,14 @@ const filesyncDestinationRepository = {
     });
   },
 
-  async create(data: CreateDestinationDTO & {
-    passwordEncrypted?: string;
-    passwordIv?: string;
-    passwordTag?: string;
-    privateKeyEncrypted?: string;
-    privateKeyIv?: string;
-    privateKeyTag?: string;
-    createdBy: string;
-  }): Promise<FileSyncDestination> {
-    return FileSyncDestination.create({
-      name: data.name,
-      type: data.type,
-      host: data.host,
-      port: data.port,
-      username: data.username,
-      basePath: data.base_path,
-      passwordEncrypted: data.passwordEncrypted,
-      passwordIv: data.passwordIv,
-      passwordTag: data.passwordTag,
-      privateKeyEncrypted: data.privateKeyEncrypted,
-      privateKeyIv: data.privateKeyIv,
-      privateKeyTag: data.privateKeyTag,
-      createdBy: data.createdBy,
-    });
+  async create(data: any): Promise<FileSyncDestination> {
+    return FileSyncDestination.create(data);
   },
 
   async update(
     id: string,
     userId: string,
-    data: Partial<UpdateDestinationDTO & {
-      passwordEncrypted?: string;
-      passwordIv?: string;
-      passwordTag?: string;
-      privateKeyEncrypted?: string;
-      privateKeyIv?: string;
-      privateKeyTag?: string;
-      lastSyncedAt?: Date;
-    }>
+    data: any
   ): Promise<FileSyncDestination | null> {
     const destination = await this.findById(id, userId);
     if (!destination) return null;

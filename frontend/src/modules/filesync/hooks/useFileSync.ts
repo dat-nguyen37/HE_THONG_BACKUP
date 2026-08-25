@@ -9,6 +9,9 @@ import {
   JobFile,
   PaginatedResponse,
   SyncResult,
+  JobConfig,
+  CreateJobConfigDTO,
+  UpdateJobConfigDTO,
 } from "../../../services/filesyncApi";
 
 // ─── Queries: Sources ───────────────────────────────────────────────────────
@@ -242,6 +245,70 @@ export function useRunSchedule() {
     mutationFn: (id: string) => filesyncApi.runSchedule(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["filesync", "jobs"] });
+    },
+  });
+}
+
+// ─── Queries: Job Configs ──────────────────────────────────────────────────
+
+export function useJobConfigs() {
+  return useQuery<JobConfig[]>({
+    queryKey: ["filesync", "job-configs"],
+    queryFn: filesyncApi.getJobConfigs,
+  });
+}
+
+export function useJobConfig(id: string) {
+  return useQuery<JobConfig>({
+    queryKey: ["filesync", "job-configs", id],
+    queryFn: () => filesyncApi.getJobConfig(id),
+    enabled: !!id,
+  });
+}
+
+// ─── Mutations: Job Configs ────────────────────────────────────────────────
+
+export function useCreateJobConfig() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: CreateJobConfigDTO) => filesyncApi.createJobConfig(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["filesync", "job-configs"] });
+    },
+  });
+}
+
+export function useUpdateJobConfig() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: UpdateJobConfigDTO }) =>
+      filesyncApi.updateJobConfig(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["filesync", "job-configs"] });
+    },
+  });
+}
+
+export function useDeleteJobConfig() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => filesyncApi.deleteJobConfig(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["filesync", "job-configs"] });
+    },
+  });
+}
+
+export function useToggleJobConfig() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => filesyncApi.toggleJobConfig(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["filesync", "job-configs"] });
     },
   });
 }

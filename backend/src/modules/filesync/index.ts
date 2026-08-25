@@ -12,7 +12,6 @@ export { default as filesyncDestinationRepository } from "./repositories/filesyn
 export { default as filesyncRuleRepository } from "./repositories/filesync-rule.repository";
 export { default as filesyncScheduleRepository } from "./repositories/filesync-schedule.repository";
 export { default as filesyncJobRepository } from "./repositories/filesync-job.repository";
-export { default as filesyncJobFileRepository } from "./repositories/filesync-job-file.repository";
 
 // Services
 export { default as filesyncSourceService } from "./services/filesync-source.service";
@@ -33,6 +32,7 @@ export { createFileSyncSourceRoutes } from "./routes/filesync-source.routes";
 export { createFileSyncDestinationRoutes } from "./routes/filesync-destination.routes";
 export { createFileSyncRuleRoutes } from "./routes/filesync-rule.routes";
 export { createFileSyncScheduleRoutes } from "./routes/filesync-schedule.routes";
+export { createFileSyncRunRoutes } from "./routes/filesync-run.routes";
 export { createFileSyncJobRoutes } from "./routes/filesync-job.routes";
 
 // Validators

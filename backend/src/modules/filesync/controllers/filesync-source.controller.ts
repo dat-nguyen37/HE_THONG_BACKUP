@@ -103,7 +103,8 @@ export class FileSyncSourceController {
    */
   testConnection = async (req: Request, res: Response): Promise<void> => {
     try {
-      const result = await filesyncSourceService.testConnection(req.body);
+      const userId = req.user?.userId;
+      const result = await filesyncSourceService.testConnection(req.body, userId);
       const response: ApiResponse = { success: true, data: result };
       res.status(200).json(response);
     } catch (error) {

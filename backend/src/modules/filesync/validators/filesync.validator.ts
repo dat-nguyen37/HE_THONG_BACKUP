@@ -94,6 +94,7 @@ export const updateCloudSourceSchema = Joi.object({
 }).min(1);
 
 export const testSourceConnectionSchema = Joi.object({
+  source_id: Joi.string().uuid().optional(),
   type: Joi.string()
     .valid("sftp", "ftp", "s3")
     .required()
@@ -110,6 +111,11 @@ export const testSourceConnectionSchema = Joi.object({
   secret_key: Joi.string().max(255).optional().allow(null, ""),
   base_path: Joi.string().max(1000).optional().allow(null, ""),
 }).custom((value, helpers) => {
+  // Nếu có source_id, bỏ qua validation (lấy từ DB)
+  if (value.source_id) {
+    return value;
+  }
+
   const { type } = value;
 
   if (type === "sftp" || type === "ftp") {

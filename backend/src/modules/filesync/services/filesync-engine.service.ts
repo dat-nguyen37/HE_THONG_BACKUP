@@ -1,21 +1,5 @@
-import { Readable } from 'stream';
 import filesyncSourceRepository from '../repositories/filesync-source.repository';
-import filesyncDestinationRepository from '../repositories/filesync-destination.repository';
-import filesyncRuleRepository from '../repositories/filesync-rule.repository';
-import filesyncJobRepository from '../repositories/filesync-job.repository';
-import filesyncJobFileRepository from '../repositories/filesync-job-file.repository';
-import { createSourceConnector, createDestinationConnector, Connector } from '../connectors';
-import { FileSyncSource, FileSyncDestination, FileSyncRule } from '../../../database/models';
-import { ConflictStrategy } from '../types';
-
-export interface SyncOptions {
-  destinationId: string;
-  sourceId?: string;         // Specific source, or all if not specified
-  userId?: string;
-  dryRun?: boolean;          // Just list files, don't transfer
-  retryFailed?: boolean;     // Retry previously failed files
-  maxRetries?: number;       // Max retry attempts (default: 3)
-}
+import { createSourceConnector } from '../connectors';
 
 export interface SyncResult {
   jobId: string;
@@ -28,512 +12,258 @@ export interface SyncResult {
   duration: number;
 }
 
-export interface FileInfo {
-  name: string;
-  path: string;
-  size: number;
-  modifiedAt: Date;
-  sourceId: string;
+function formatFileSize(bytes: number): string {
+  if (bytes === 0) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
 }
 
-/**
- * FileSync Engine Service
- * Core sync logic - pull files from sources to destinations
- */
-const filesyncEngineService = {
-  /**
-   * Run sync for a destination
-   */
-  async runSync(options: SyncOptions): Promise<SyncResult> {
-    const { destinationId, sourceId, userId, dryRun = false, retryFailed = false, maxRetries = 3 } = options;
+async function runJobSync(job: any, userId: string): Promise<SyncResult> {
+  const startTime = Date.now();
+  const logs: string[] = [];
+  const errors: string[] = [];
+  let filteredFilesCount = 0;
 
-    const startTime = Date.now();
-    const errors: string[] = [];
-    const logs: string[] = [];
-    let totalFiles = 0;
-    let successFiles = 0;
-    let failedFiles = 0;
+  const addLog = (msg: string) => {
+    logs.push(msg);
+    console.log(msg);
+  };
 
-    // Helper to add log
-    const addLog = (msg: string) => {
-      logs.push(msg);
-      console.log(msg);
-    };
+  addLog('═══════════════════════════════════════════════');
+  addLog('🔄 [FileSync] BẮT ĐẦU ĐỒNG BỘ');
+  addLog('═══════════════════════════════════════════════');
 
-    addLog('═══════════════════════════════════════════════════════════════');
-    addLog('🔄 [FileSync] START SYNC');
-    addLog('═══════════════════════════════════════════════════════════════');
-
-    // 1. Get destination
+  try {
+    // Bước 1: Lấy nguồn
     addLog('');
-    addLog('📋 STEP 1: Get Destination');
-    const destination = await filesyncDestinationRepository.findById(destinationId, userId || '');
-    if (!destination) {
-      addLog('  ❌ FAIL: Destination not found');
-      throw new Error('Destination not found');
+    addLog('📋 BƯỚC 1: Lấy thông tin nguồn');
+    const source = await filesyncSourceRepository.findById(job.source_id, userId);
+    if (!source) {
+      addLog('  ❌ THẤT BẠI: Không tìm thấy nguồn');
+      throw new Error('Không tìm thấy nguồn');
     }
-    addLog('  ✅ OK: Found destination: ' + destination.name);
-    addLog('       Host: ' + `${destination.host}:${destination.port}`);
-    addLog('       Base Path: ' + destination.basePath);
-    addLog('       Conflict Strategy: ' + destination.conflictStrategy);
+    addLog(`  ✅ Nguồn: ${source.name} (${source.type})`);
+    addLog(`  📁 Host: ${source.host || source.bucket}`);
 
-    // 2. Get active rules for this destination
+    // Bước 2: Lấy đích
     addLog('');
-    addLog('📋 STEP 2: Get Rules');
-    const rules = await filesyncRuleRepository.findActiveByDestination(destinationId);
-    if (rules.length === 0) {
-      addLog('  ⚠️ WARNING: No active rules configured');
-      return {
-        jobId: '',
-        status: 'completed',
-        totalFiles: 0,
-        successFiles: 0,
-        failedFiles: 0,
-        errors: ['No active rules configured'],
-        logs,
-        duration: 0,
-      };
+    addLog('📋 BƯỚC 2: Lấy thông tin đích');
+    const dest = await filesyncSourceRepository.findById(job.dest_id, userId);
+    if (!dest) {
+      addLog('  ❌ THẤT BẠI: Không tìm thấy đích');
+      throw new Error('Không tìm thấy đích');
     }
-    addLog('  ✅ OK: Found ' + rules.length + ' active rules:');
-    rules.forEach((r, i) => addLog(`       ${i + 1}. ${r.name} | Pattern: ${r.filePattern} | Source: ${r.sourceId || 'ALL'}`));
+    addLog(`  ✅ Đích: ${dest.name} (${dest.type})`);
+    addLog(`  📁 Host: ${dest.host || dest.bucket}`);
 
-    // 3. Create job
+    // Bước 3: Kết nối nguồn
     addLog('');
-    addLog('📋 STEP 3: Create Job');
-    const job = await filesyncJobRepository.create({
-      destinationId,
-      createdBy: userId,
-    });
-    addLog('  ✅ OK: Job created: ' + job.id);
+    addLog('🔌 BƯỚC 3: Kết nối nguồn');
+    const sourceConnector = createSourceConnector(source as any);
 
     try {
-      // 4. Get sources to sync from
-      addLog('');
-      addLog('📋 STEP 4: Get Sources');
-      const sources = sourceId
-        ? [await filesyncSourceRepository.findById(sourceId, userId || '')].filter(Boolean)
-        : await filesyncSourceRepository.findAll(userId || '');
+      await sourceConnector.connect();
+      addLog('  ✅ Đã kết nối nguồn');
+    } catch (err: any) {
+      addLog(`  ❌ THẤT BẠI: Không thể kết nối nguồn - ${err.message}`);
+      throw new Error(`Không thể kết nối nguồn: ${err.message}`);
+    }
 
-      if (sources.length === 0) {
-        addLog('  ❌ FAIL: No sources found');
-        throw new Error('No sources found');
-      }
-      addLog('  ✅ OK: Found ' + sources.length + ' source(s):');
-      sources.forEach((s, i) => addLog(`       ${i + 1}. ${s.name} (${s.type}) | BasePath: ${s.basePath || '/'}`));
-
-      // 5. Connect to destination
-      addLog('');
-      addLog('📋 STEP 5: Connect to Destination');
-      const destConnector = createDestinationConnector(destination);
-
-      try {
-        await destConnector.connect();
-
-        // 6. Process each source
-        for (const source of sources) {
-          if (!source) continue;
-
-          try {
-            addLog('');
-            addLog('📋 STEP 6: Process Source - ' + source.name);
-            const sourceConnector = createSourceConnector(source);
-            await sourceConnector.connect();
-            addLog('  ✅ OK: Connected to source');
-
-            try {
-              // 7. Get files from source matching rules
-              addLog('');
-              addLog('📋 STEP 7: List & Filter Files');
-              const matchingFiles = await this.getMatchingFiles(sourceConnector, source, rules, job.id);
-              addLog('  ✅ OK: Found ' + matchingFiles.length + ' matching file(s)');
-
-              // 8. Filter already synced files (skip duplicates)
-              const newFiles = await this.filterAlreadySynced(matchingFiles, destinationId);
-              addLog('  ✅ OK: New files to sync: ' + newFiles.length);
-
-              totalFiles += newFiles.length;
-
-              // 9. Transfer files
-              addLog('');
-              addLog('📋 STEP 8: Transfer Files');
-              if (!dryRun) {
-                let fileIndex = 0;
-                for (const file of newFiles) {
-                  fileIndex++;
-                  addLog(`  📄 [${fileIndex}/${newFiles.length}] Transferring: ${file.name}`);
-                  try {
-                    await this.transferFile(
-                      sourceConnector,
-                      destConnector,
-                      file,
-                      destination
-                    );
-                    successFiles++;
-                    addLog(`  ✅ OK: ${file.name} transferred successfully`);
-
-                    // Update job file record
-                    await filesyncJobFileRepository.updateStatus(
-                      file.jobFileId,
-                      'completed'
-                    );
-                  } catch (err: any) {
-                    failedFiles++;
-                    errors.push(`Failed to transfer ${file.name}: ${err.message}`);
-                    addLog(`  ❌ FAIL: ${file.name} - ${err.message}`);
-
-                    // Update job file record
-                    await filesyncJobFileRepository.updateStatus(
-                      file.jobFileId,
-                      'failed',
-                      { errorMessage: err.message }
-                    );
-                  }
-                }
-              }
-            } finally {
-              await sourceConnector.disconnect();
-            }
-          } catch (err: any) {
-            errors.push(`Error processing source ${source.name}: ${err.message}`);
-          }
-        }
-      } finally {
-        await destConnector.disconnect();
-      }
-
-      // 10. Retry failed files if enabled
-      if (retryFailed && failedFiles > 0) {
-        addLog('');
-        addLog('📋 STEP 9: Retry Failed Files');
-        const retryResult = await this.retryFailedFiles(job.id, maxRetries);
-        successFiles += retryResult.successFiles;
-        failedFiles -= retryResult.successFiles;
-        addLog('  ✅ OK: Retry completed - Success: ' + retryResult.successFiles + ' | Failed: ' + retryResult.failedFiles);
-      }
-
-      // 11. Update job status
-      const status = failedFiles === 0 ? 'completed' : successFiles === 0 ? 'failed' : 'partial';
-      await filesyncJobRepository.updateStatus(job.id, status, {
-        totalFiles,
-        successFiles,
-        failedFiles,
-        logs,
-      });
-
-      // 12. Update destination last synced
-      if (successFiles > 0) {
-        await filesyncDestinationRepository.update(destinationId, userId || '', {
-          lastSyncedAt: new Date(),
+    // Bước 4: Liệt kê file tại đường dẫn nguồn
+    addLog('');
+    addLog(`📂 BƯỚC 4: Liệt kê file tại: ${job.source_path || '/'}`);
+    let files: any[] = [];
+    try {
+      files = await sourceConnector.listFiles(job.source_path || '/');
+      addLog(`  ✅ Tìm thấy ${files.length} file/thư mục`);
+      if (files.length === 0) {
+        addLog(`  ⚠️ Không có file nào tại đường dẫn: ${job.source_path}`);
+      } else {
+        files.forEach((f: any) => {
+          const size = f.size ? ` (${formatFileSize(f.size)})` : '';
+          const type = f.isDirectory ? '[Thư mục]' : '[File]';
+          addLog(`    ${type} ${f.name}${size}`);
         });
       }
-
-      // Final summary
-      const duration = ((Date.now() - startTime) / 1000).toFixed(1);
-      addLog('');
-      addLog('═══════════════════════════════════════════════════════════════');
-      addLog('✅ [FileSync] SYNC COMPLETED');
-      addLog('═══════════════════════════════════════════════════════════════');
-      addLog('  Status: ' + status.toUpperCase());
-      addLog('  Total Files: ' + totalFiles);
-      addLog('  Success: ' + successFiles);
-      addLog('  Failed: ' + failedFiles);
-      addLog('  Duration: ' + `${duration}s`);
-      if (errors.length > 0) {
-        addLog('  Errors:');
-        errors.forEach(e => addLog('    - ' + e));
-      }
-      addLog('═══════════════════════════════════════════════════════════════');
-
-      return {
-        jobId: job.id,
-        status,
-        totalFiles,
-        successFiles,
-        failedFiles,
-        errors,
-        logs,
-        duration: parseFloat(duration),
-      };
     } catch (err: any) {
-      addLog('');
-      addLog('═══════════════════════════════════════════════════════════════');
-      addLog('❌ [FileSync] SYNC FAILED');
-      addLog('═══════════════════════════════════════════════════════════════');
-      addLog('  Error: ' + err.message);
-      addLog('═══════════════════════════════════════════════════════════════');
-
-      // Update job as failed
-      await filesyncJobRepository.updateStatus(job.id, 'failed', {
-        totalFiles,
-        successFiles,
-        failedFiles,
-        logs,
-      });
-
-      throw err;
+      addLog(`  ❌ THẤT BẠI: Không thể liệt kê file - ${err.message}`);
+      addLog(`  ℹ️ Kiểm tra: Đường dẫn nguồn có tồn tại không?`);
+      errors.push(`Lỗi liệt kê file: ${err.message}`);
     }
-  },
 
-  /**
-   * Get files from source that match rules
-   */
-  async getMatchingFiles(
-    connector: Connector,
-    source: FileSyncSource,
-    rules: FileSyncRule[],
-    jobId: string
-  ): Promise<(FileInfo & { jobFileId: string })[]> {
-    const basePath = source.basePath || '/';
-    const files: (FileInfo & { jobFileId: string })[] = [];
+    // Bước 5: Lọc theo kiểu file
+    addLog('');
+    addLog(`🔍 BƯỚC 5: Lọc theo kiểu file: ${job.file_types.join(', ')}`);
+    let filteredFiles = files;
+    if (job.file_types && !job.file_types.includes('*')) {
+      filteredFiles = files.filter((f: any) => {
+        return job.file_types.some((pattern: string) => {
+          if (pattern === '*') return true;
+          if (pattern.startsWith('.')) {
+            return f.name.toLowerCase().endsWith(pattern.toLowerCase());
+          }
+          return f.name.toLowerCase().includes(pattern.toLowerCase());
+        });
+      });
+      addLog(`  ✅ Sau khi lọc: ${filteredFiles.length} file`);
+    } else {
+      addLog('  ✅ Không lọc (chấp nhận tất cả file)');
+    }
+    filteredFilesCount = filteredFiles.length;
 
-    console.log('📂 [FileSync] Listing files from basePath:', basePath);
+    // Bước 6: Kết nối đích
+    addLog('');
+    addLog('🔌 BƯỚC 6: Kết nối đích');
+    addLog(`  📁 Đường dẫn đích: ${job.dest_path}`);
+    const destConnector = createSourceConnector(dest as any);
 
-    // List all files from source
-    const sourceFiles = await connector.listFiles(basePath);
-    console.log('📄 [FileSync] Total files found in source:', sourceFiles.length);
-    sourceFiles.forEach(f => console.log('  -', f.name, '| Size:', f.size, '| Path:', f.path));
+    try {
+      await destConnector.connect();
+      addLog('  ✅ Đã kết nối đích');
 
-    // Filter by rules
-    for (const rule of rules) {
-      // Skip rule if it's for a specific source and doesn't match
-      if (rule.sourceId && rule.sourceId !== source.id) {
+      // Kiểm tra thư mục đích có tồn tại không
+      addLog('');
+      addLog('📂 BƯỚC 6.5: Kiểm tra thư mục đích');
+      try {
+        const destFiles = await destConnector.listFiles(job.dest_path || '/');
+        addLog(`  ✅ Thư mục đích tồn tại - Tìm thấy ${destFiles.length} file/thư mục`);
+        destFiles.forEach((f: any) => {
+          const size = f.size ? ` (${formatFileSize(f.size)})` : '';
+          addLog(`    📄 ${f.name}${size}`);
+        });
+      } catch (err: any) {
+        addLog(`  ❌ THẤT BẠI: Thư mục đích không tồn tại hoặc không thể truy cập`);
+        addLog(`  ℹ️ Chi tiết: ${err.message}`);
+        addLog(`  ℹ️ Đường dẫn: ${job.dest_path}`);
+        throw new Error(`Thư mục đích không tồn tại: ${job.dest_path} - ${err.message}`);
+      }
+    } catch (err: any) {
+      addLog(`  ❌ THẤT BẠI: Không thể kết nối đích - ${err.message}`);
+      addLog(`  ℹ️ Kiểm tra: Endpoint, Access Key, Secret Key có đúng không?`);
+      throw new Error(`Không thể kết nối đích: ${err.message}`);
+    }
+
+    // Bước 7: Sao chép file
+    addLog('');
+    addLog('📤 BƯỚC 7: Sao chép file đến đích');
+    addLog(`  📁 Đường dẫn đích: ${job.dest_path}`);
+    addLog(`  📄 Số file cần sao chép: ${filteredFilesCount}`);
+
+    let successCount = 0;
+    let failCount = 0;
+
+    for (let i = 0; i < filteredFiles.length; i++) {
+      const file = filteredFiles[i];
+      const fileIndex = i + 1;
+
+      // Bỏ qua thư mục, chỉ copy file
+      if (file.isDirectory) {
+        addLog(`  ⏭️ [${fileIndex}/${filteredFiles.length}] Bỏ qua thư mục: ${file.name}`);
         continue;
       }
 
-      const pattern = rule.filePattern;
-      const matchingFiles = sourceFiles.filter((file) => {
-        if (file.isDirectory) {
-          console.log('⏭️ [Skip] Directory:', file.name);
-          return false;
-        }
-        return this.matchFilePattern(file.name, pattern);
-      });
-      console.log('✅ [Rule]', rule.name, '→ Matching files:', matchingFiles.length);
+      addLog(`  📄 [${fileIndex}/${filteredFiles.length}] Đang sao chép: ${file.name}`);
 
-      for (const file of matchingFiles) {
-        // Build destination path
-        const destPath = this.buildDestPath(file, rule, source);
-
-        // Create job file record
-        const jobFile = await filesyncJobFileRepository.create({
-          jobId: jobId,
-          sourceId: source.id,
-          fileName: file.name,
-          fileSize: file.size,
-          sourcePath: file.path,
-          destPath: destPath,
-        });
-
-        files.push({
-          ...file,
-          sourceId: source.id,
-          jobFileId: jobFile.id,
-          destPath: destPath,  // ← Thêm dòng này
-        });
-      }
-    }
-
-    return files;
-  },
-
-  /**
-   * Match file against pattern (simple glob-like matching)
-   */
-  matchFilePattern(fileName: string, pattern: string): boolean {
-    // Convert glob pattern to regex
-    const regexPattern = pattern
-      .replace(/\./g, '\\.')      // Escape dots
-      .replace(/\*/g, '.*')       // * -> .*
-      .replace(/\?/g, '.');       // ? -> .
-
-    const regex = new RegExp(`^${regexPattern}$`, 'i');
-    const result = regex.test(fileName);
-    console.log('🔍 [Match]', fileName, '~=', pattern, '→', result ? '✅' : '❌');
-    return result;
-  },
-
-  /**
-   * Build destination path based on rule
-   */
-  buildDestPath(
-    file: { name: string; path: string },
-    rule: FileSyncRule,
-    source: FileSyncSource
-  ): string {
-    const now = new Date();
-    const yyyy = now.getFullYear().toString();
-    const mm = (now.getMonth() + 1).toString().padStart(2, '0');
-    const dd = now.getDate().toString().padStart(2, '0');
-
-    let subDir = rule.subDirectory || '';
-    subDir = subDir.replace('{source_name}', source.name);
-    subDir = subDir.replace('{yyyy}', yyyy);
-    subDir = subDir.replace('{mm}', mm);
-    subDir = subDir.replace('{dd}', dd);
-
-    console.log('📝 [BuildPath] file.name:', file.name, '| subDir:', subDir);
-
-    if (subDir) {
-      return `${subDir}/${file.name}`.replace(/\/+/g, '/');
-    }
-
-    return file.name;
-  },
-
-  /**
-   * Filter out already synced files
-   */
-  async filterAlreadySynced(
-    files: FileInfo[],
-    destinationId: string
-  ): Promise<FileInfo[]> {
-    // For now, we'll sync all files
-    // In the future, we can track synced files in a separate table
-    return files;
-  },
-
-  /**
-   * Transfer file from source to destination
-   */
-  async transferFile(
-    sourceConnector: Connector,
-    destConnector: Connector,
-    file: FileInfo & { jobFileId: string; destPath: string },
-    destination: FileSyncDestination
-  ): Promise<void> {
-    console.log('🔄 [Transfer] Starting transfer:', file.name, '| Path:', file.path, '| DestPath:', file.destPath);
-
-    // Update status to transferring
-    await filesyncJobFileRepository.updateStatus(file.jobFileId, 'transferring');
-
-    // Build full destination path
-    const basePath = destination.basePath || '/';
-    // Normalize: remove trailing slashes from basePath, leading slashes from destPath
-    const cleanBase = basePath.replace(/[/\\]+$/, '');
-    const cleanDest = file.destPath.replace(/^[/\\]+/, '');
-    // Join with forward slash (SFTP standard)
-    const fullDestPath = `${cleanBase}/${cleanDest}`;
-    console.log('📁 [Transfer] Full dest path:', fullDestPath);
-
-    // Create directories recursively if not exists
-    const lastSlash = fullDestPath.lastIndexOf('/');
-    if (lastSlash > 0) {
-      const parentDir = fullDestPath.substring(0, lastSlash);
-      console.log('📁 [Transfer] Creating dirs:', parentDir);
-      // Create each directory level
-      const parts = parentDir.split('/').filter(p => p);
-      let currentPath = parts[0] || '/'; // Root (C: on Windows)
-      for (let i = 1; i < parts.length; i++) {
-        currentPath = `${currentPath}/${parts[i]}`;
-        await destConnector.mkdir(currentPath).catch(err => {
-          console.log('⚠️ [Transfer] mkdir skip:', currentPath, '-', err.message);
-        });
-      }
-    }
-
-    // Check if file exists at destination
-    const exists = await destConnector.exists(fullDestPath);
-
-    if (exists) {
-      // Handle conflict based on strategy
-      switch (destination.conflictStrategy) {
-        case 'skip':
-          return; // Skip this file
-        case 'rename':
-          // Add timestamp to filename
-          const timestamp = Date.now();
-          const ext = file.name.substring(file.name.lastIndexOf('.'));
-          const baseName = file.name.substring(0, file.name.lastIndexOf('.'));
-          file.destPath = `${file.destPath.substring(0, file.destPath.lastIndexOf('/') + 1)}${baseName}_${timestamp}${ext}`;
-          break;
-        case 'overwrite':
-        default:
-          // Continue with overwrite
-          break;
-      }
-    }
-
-    // Download from source
-    const data = await sourceConnector.downloadToBuffer(file.path);
-
-    // Upload to destination
-    const finalDestPath = exists && destination.conflictStrategy === 'rename'
-      ? `${basePath}/${file.destPath}`.replace(/\/+/g, '/')
-      : fullDestPath;
-
-    await destConnector.uploadFile(finalDestPath, Buffer.from(data));
-  },
-
-  /**
-   * Preview sync (dry run)
-   */
-  async previewSync(options: SyncOptions): Promise<{
-    totalFiles: number;
-    files: Array<{ name: string; path: string; size: number; source: string }>;
-  }> {
-    const result = await this.runSync({ ...options, dryRun: true });
-    return {
-      totalFiles: result.totalFiles,
-      files: [], // Would need to collect file info during dry run
-    };
-  },
-
-  /**
-   * Retry failed files
-   */
-  async retryFailedFiles(
-    jobId: string,
-    maxRetries: number = 3
-  ): Promise<{ successFiles: number; failedFiles: number }> {
-    const failedFiles = await filesyncJobFileRepository.findFailedForRetry(jobId, maxRetries);
-
-    let successFiles = 0;
-    let failedFilesCount = 0;
-
-    for (const file of failedFiles) {
       try {
-        // Get source and destination
-        const source = await filesyncSourceRepository.findById(file.sourceId, '');
-        if (!source) continue;
+        // Tải file từ nguồn
+        const sourceConn = sourceConnector as any;
+        let fileBuffer: Buffer;
 
-        const job = await filesyncJobRepository.findById(jobId);
-        if (!job) continue;
-
-        const destination = await filesyncDestinationRepository.findById(job.destinationId, '');
-        if (!destination) continue;
-
-        // Create connectors
-        const sourceConnector = createSourceConnector(source);
-        const destConnector = createDestinationConnector(destination);
-
-        await sourceConnector.connect();
-        await destConnector.connect();
-
-        try {
-          // Download and upload
-          const data = await sourceConnector.downloadToBuffer(file.sourcePath);
-          const basePath = destination.basePath || '/';
-          const fullDestPath = `${basePath}/${file.destPath}`.replace(/\/+/g, '/');
-
-          await destConnector.uploadFile(fullDestPath, Buffer.from(data));
-
-          // Update status
-          await filesyncJobFileRepository.updateStatus(file.id, 'completed');
-          successFiles++;
-        } finally {
-          await sourceConnector.disconnect();
-          await destConnector.disconnect();
+        if (source.type === 's3' || source.type === 'ftp') {
+          // S3/FTP có downloadToBuffer
+          fileBuffer = await sourceConn.downloadToBuffer(file.path || file.name);
+        } else {
+          // SFTP dùng downloadFile rồi convert sang Buffer
+          const stream = await sourceConn.downloadFile(file.path || file.name);
+          const chunks: Buffer[] = [];
+          for await (const chunk of stream) {
+            chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+          }
+          fileBuffer = Buffer.concat(chunks);
         }
+
+        addLog(`    ✅ Đã tải từ nguồn: ${formatFileSize(fileBuffer.length)}`);
+
+        // Tải lên đích
+        const destPath = job.dest_path
+          ? `${job.dest_path.replace(/\/$/, '')}/${file.name}`
+          : file.name;
+        const destConn = destConnector as any;
+        await destConn.uploadFile(destPath, fileBuffer);
+        addLog(`    ✅ Đã tải lên đích: ${destPath}`);
+
+        successCount++;
+        addLog(`  ✅ [${fileIndex}/${filteredFiles.length}] Thành công: ${file.name}`);
       } catch (err: any) {
-        failedFilesCount++;
-        await filesyncJobFileRepository.updateStatus(file.id, 'failed', {
-          errorMessage: err.message,
-        });
+        failCount++;
+        addLog(`  ❌ [${fileIndex}/${filteredFiles.length}] Thất bại: ${file.name} - ${err.message}`);
+        errors.push(`Lỗi sao chép ${file.name}: ${err.message}`);
       }
     }
 
-    return { successFiles, failedFiles: failedFilesCount };
-  },
+    // Bước 8: Ngắt kết nối nguồn và đích
+    addLog('');
+    addLog('🔌 BƯỚC 8: Ngắt kết nối');
+    try {
+      await sourceConnector.disconnect();
+      addLog('  ✅ Đã ngắt kết nối nguồn');
+    } catch (err: any) {
+      addLog(`  ⚠️ Cảnh báo: Lỗi ngắt kết nối nguồn - ${err.message}`);
+    }
+    try {
+      await destConnector.disconnect();
+      addLog('  ✅ Đã ngắt kết nối đích');
+    } catch (err: any) {
+      addLog(`  ⚠️ Cảnh báo: Lỗi ngắt kết nối đích - ${err.message}`);
+    }
+
+    const duration = Date.now() - startTime;
+    addLog('');
+    addLog('═══════════════════════════════════════════════');
+    addLog('✅ [FileSync] ĐỒNG BỘ HOÀN THÀNH');
+    addLog(`  Thời gian: ${duration}ms`);
+    addLog(`  Tổng file: ${filteredFilesCount}`);
+    addLog(`  Thành công: ${successCount}`);
+    addLog(`  Thất bại: ${failCount}`);
+    addLog('═══════════════════════════════════════════════');
+
+    return {
+      jobId: job.id,
+      status: failCount > 0 ? (successCount > 0 ? 'partial' : 'failed') : 'completed',
+      totalFiles: filteredFilesCount,
+      successFiles: successCount,
+      failedFiles: failCount,
+      errors,
+      logs,
+      duration,
+    };
+
+  } catch (err: any) {
+    const duration = Date.now() - startTime;
+    addLog('');
+    addLog('═══════════════════════════════════════════════');
+    addLog('❌ [FileSync] ĐỒNG BỘ THẤT BẠI');
+    addLog(`  Lỗi: ${err.message}`);
+    addLog(`  Thời gian: ${duration}ms`);
+    addLog('═══════════════════════════════════════════════');
+
+    return {
+      jobId: job.id,
+      status: 'failed',
+      totalFiles: filteredFilesCount,
+      successFiles: 0,
+      failedFiles: filteredFilesCount,
+      errors: [err.message],
+      logs,
+      duration,
+    };
+  }
+}
+
+const filesyncEngineService = {
+  runJobSync,
 };
 
 export default filesyncEngineService;

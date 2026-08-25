@@ -16,14 +16,14 @@ export default function JobsTab() {
   async function loadData() {
     setIsLoading(true)
     try {
-      const [jobsData, destinationsData] = await Promise.all([filesyncApi.getJobs(page, 20), filesyncApi.getDestinations()])
+      const [jobsData, destinationsData] = await Promise.all([filesyncApi.getRuns(page, 20), filesyncApi.getDestinations()])
       setJobs(jobsData.data); setTotalPages(jobsData.pagination.total_pages); setDestinations(destinationsData)
     } catch (err) { if (err instanceof ApiError) setError(err.message) }
     finally { setIsLoading(false) }
   }
 
   async function viewJobDetail(id: string) {
-    try { const job = await filesyncApi.getJob(id); setSelectedJob(job) }
+    try { const job = await filesyncApi.getRun(id); setSelectedJob(job) }
     catch (err) { if (err instanceof ApiError) setError(err.message) }
   }
 

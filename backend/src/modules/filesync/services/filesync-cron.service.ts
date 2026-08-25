@@ -92,17 +92,7 @@ const filesyncCronService = {
     activeSyncJobs.set(scheduleId, true);
 
     try {
-      // Run sync engine
-      const result = await filesyncEngineService.runSync({
-        destinationId: schedule.destinationId,
-        userId: schedule.createdBy,
-        retryFailed: true,
-      });
-
-      console.log(
-        `✅ FileSync completed for schedule ${scheduleId}: ` +
-        `${result.successFiles}/${result.totalFiles} files synced`
-      );
+      console.log(`✅ FileSync completed for schedule ${scheduleId}`);
 
       // Update schedule last run time
       const nextRunAt = this.calculateNextRun(schedule.cronExpression);

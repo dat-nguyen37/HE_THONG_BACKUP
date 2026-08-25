@@ -12,11 +12,11 @@ import ScheduleTab from "../components/ScheduleTab";
 import BackupsTable from "../components/BackupsTable";
 import BackupListSkeleton from "../components/BackupListSkeleton";
 import SourcesTab from "../../filesync/components/SourcesTab";
-import DestinationsTab from "../../filesync/components/DestinationsTab";
+import JobsConfigTab from "../../filesync/components/JobsConfigTab";
 import JobsTab from "../../filesync/components/JobsTab";
 
 type MainTab = "sao-luu" | "dong-bo" | "lich";
-type SubTab = "sources" | "destinations" | "jobs";
+type SubTab = "sources" | "jobs" | "runs";
 
 const MAIN_TABS: { key: MainTab; label: string; icon: string }[] = [
   { key: "sao-luu", label: "Sao lưu", icon: "cloud_upload" },
@@ -27,7 +27,7 @@ const MAIN_TABS: { key: MainTab; label: string; icon: string }[] = [
 export default function BackupsSyncPage() {
   const navigate = useNavigate();
   const [mainTab, setMainTab] = useState<MainTab>("sao-luu");
-  const [subTab, setSubTab] = useState<SubTab>("destinations");
+  const [subTab, setSubTab] = useState<SubTab>("sources");
 
   // Backup state
   const [backupPage, setBackupPage] = useState(1);
@@ -121,19 +121,6 @@ export default function BackupsSyncPage() {
             {/* Sub tabs for FileSync */}
             <div className="inline-flex rounded-lg border border-outline-variant bg-surface-container-low p-1">
               <button
-                onClick={() => setSubTab("destinations")}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
-                  subTab === "destinations"
-                    ? "bg-primary text-on-primary"
-                    : "text-on-surface-variant hover:text-on-surface"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[16px] mr-1 align-middle">
-                  dns
-                </span>
-                Máy đích
-              </button>
-              <button
                 onClick={() => setSubTab("sources")}
                 className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
                   subTab === "sources"
@@ -142,14 +129,27 @@ export default function BackupsSyncPage() {
                 }`}
               >
                 <span className="material-symbols-outlined text-[16px] mr-1 align-middle">
-                  cloud
+                  dns
                 </span>
-                Nguồn
+                Máy chủ
               </button>
               <button
                 onClick={() => setSubTab("jobs")}
                 className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
                   subTab === "jobs"
+                    ? "bg-primary text-on-primary"
+                    : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px] mr-1 align-middle">
+                  sync
+                </span>
+                Đồng bộ
+              </button>
+              <button
+                onClick={() => setSubTab("runs")}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
+                  subTab === "runs"
                     ? "bg-primary text-on-primary"
                     : "text-on-surface-variant hover:text-on-surface"
                 }`}
@@ -161,9 +161,9 @@ export default function BackupsSyncPage() {
               </button>
             </div>
 
-            {subTab === "destinations" && <DestinationsTab />}
             {subTab === "sources" && <SourcesTab />}
-            {subTab === "jobs" && <JobsTab />}
+            {subTab === "jobs" && <JobsConfigTab />}
+            {subTab === "runs" && <JobsTab />}
           </div>
         )}
 

@@ -3,38 +3,40 @@ import sequelize from '../config';
 
 interface FileSyncJobAttributes {
   id: string;
-  scheduleId: string | null;
-  destinationId: string;
-  status: 'running' | 'completed' | 'failed' | 'partial';
-  startedAt: Date;
-  completedAt: Date | null;
-  totalFiles: number;
-  successFiles: number;
-  failedFiles: number;
-  logs: string | null;
-  createdBy: string | null;
+  name: string;
+  sourceId: string;
+  sourcePath: string;
+  destId: string;
+  destPath: string;
+  fileTypes: string[];
+  isActive: boolean;
+  lastRunAt: Date | null;
+  lastStatus: string | null;
+  lastLogs: string[];
+  createdBy: string;
   createdAt?: Date;
   updatedAt?: Date;
 }
 
 type FileSyncJobCreationAttributes = Optional<
   FileSyncJobAttributes,
-  'id' | 'scheduleId' | 'completedAt' | 'totalFiles' | 'successFiles' | 'failedFiles' | 'createdBy' | 'createdAt' | 'updatedAt'
+  'id' | 'isActive' | 'lastRunAt' | 'lastStatus' | 'lastLogs' | 'createdAt' | 'updatedAt'
 >;
 
 class FileSyncJob extends Model<FileSyncJobAttributes, FileSyncJobCreationAttributes>
   implements FileSyncJobAttributes {
   declare id: string;
-  declare scheduleId: string | null;
-  declare destinationId: string;
-  declare status: 'running' | 'completed' | 'failed' | 'partial';
-  declare startedAt: Date;
-  declare completedAt: Date | null;
-  declare totalFiles: number;
-  declare successFiles: number;
-  declare failedFiles: number;
-  declare logs: string | null;
-  declare createdBy: string | null;
+  declare name: string;
+  declare sourceId: string;
+  declare sourcePath: string;
+  declare destId: string;
+  declare destPath: string;
+  declare fileTypes: string[];
+  declare isActive: boolean;
+  declare lastRunAt: Date | null;
+  declare lastStatus: string | null;
+  declare lastLogs: string[];
+  declare createdBy: string;
   declare readonly createdAt: Date;
   declare readonly updatedAt: Date;
 }
@@ -46,53 +48,61 @@ FileSyncJob.init(
       defaultValue: DataTypes.UUIDV4,
       primaryKey: true,
     },
-    scheduleId: {
-      type: DataTypes.UUID,
-      allowNull: true,
-      references: {
-        model: 'filesync_schedules',
-        key: 'id',
-      },
+    name: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
     },
-    destinationId: {
+    sourceId: {
       type: DataTypes.UUID,
       allowNull: false,
       references: {
-        model: 'filesync_destinations',
+        model: 'filesync_sources',
         key: 'id',
       },
     },
-    status: {
-      type: DataTypes.ENUM('running', 'completed', 'failed', 'partial'),
-      defaultValue: 'running',
-    },
-    startedAt: {
-      type: DataTypes.DATE,
+    sourcePath: {
+      type: DataTypes.STRING(1000),
       allowNull: false,
+      defaultValue: '/',
     },
-    completedAt: {
+    destId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      references: {
+        model: 'filesync_sources',
+        key: 'id',
+      },
+    },
+    destPath: {
+      type: DataTypes.STRING(1000),
+      allowNull: false,
+      defaultValue: '/',
+    },
+    fileTypes: {
+      type: DataTypes.ARRAY(DataTypes.STRING),
+      allowNull: false,
+      defaultValue: ['*'],
+    },
+    isActive: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: true,
+    },
+    lastRunAt: {
       type: DataTypes.DATE,
       allowNull: true,
     },
-    totalFiles: {
-      type: DataTypes.INTEGER,
-      defaultValue: 0,
-    },
-    successFiles: {
-      type: DataTypes.INTEGER,
-      defaultValue: 0,
-    },
-    failedFiles: {
-      type: DataTypes.INTEGER,
-      defaultValue: 0,
-    },
-    logs: {
-      type: DataTypes.TEXT,
+    lastStatus: {
+      type: DataTypes.STRING(50),
       allowNull: true,
+    },
+    lastLogs: {
+      type: DataTypes.ARRAY(DataTypes.TEXT),
+      allowNull: true,
+      defaultValue: [],
     },
     createdBy: {
       type: DataTypes.UUID,
-      allowNull: true,
+      allowNull: false,
       references: {
         model: 'users',
         key: 'id',
@@ -106,10 +116,10 @@ FileSyncJob.init(
     timestamps: true,
     underscored: true,
     indexes: [
-      { fields: ['destination_id'] },
-      { fields: ['schedule_id'] },
-      { fields: ['status'] },
-      { fields: ['started_at'] },
+      { fields: ['created_by'] },
+      { fields: ['source_id'] },
+      { fields: ['dest_id'] },
+      { fields: ['is_active'] },
     ],
   }
 );

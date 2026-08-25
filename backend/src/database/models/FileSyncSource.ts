@@ -23,7 +23,9 @@ interface FileSyncSourceAttributes {
   secretKeyEncrypted: string | null;
   secretKeyIv: string | null;
   secretKeyTag: string | null;
-  basePath: string | null;
+  status: string;
+  lastTestedAt: Date | null;
+  lastTestStatus: string | null;
   isActive: boolean;
   lastSyncedAt: Date | null;
   createdBy: string;
@@ -38,7 +40,7 @@ type FileSyncSourceCreationAttributes = Optional<
   'bucket' | 'region' | 'endpoint' |
   'accessKeyEncrypted' | 'accessKeyIv' | 'accessKeyTag' |
   'secretKeyEncrypted' | 'secretKeyIv' | 'secretKeyTag' |
-  'basePath' | 'isActive' | 'lastSyncedAt' | 'createdAt' | 'updatedAt'
+  'status' | 'lastTestedAt' | 'lastTestStatus' | 'isActive' | 'lastSyncedAt' | 'createdAt' | 'updatedAt'
 >;
 
 class FileSyncSource extends Model<FileSyncSourceAttributes, FileSyncSourceCreationAttributes>
@@ -64,7 +66,9 @@ class FileSyncSource extends Model<FileSyncSourceAttributes, FileSyncSourceCreat
   declare secretKeyEncrypted: string | null;
   declare secretKeyIv: string | null;
   declare secretKeyTag: string | null;
-  declare basePath: string | null;
+  declare status: string;
+  declare lastTestedAt: Date | null;
+  declare lastTestStatus: string | null;
   declare isActive: boolean;
   declare lastSyncedAt: Date | null;
   declare createdBy: string;
@@ -159,8 +163,16 @@ FileSyncSource.init(
       type: DataTypes.STRING(255),
       allowNull: true,
     },
-    basePath: {
-      type: DataTypes.STRING(1000),
+    status: {
+      type: DataTypes.STRING(50),
+      defaultValue: 'unknown',
+    },
+    lastTestedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    lastTestStatus: {
+      type: DataTypes.STRING(50),
       allowNull: true,
     },
     isActive: {

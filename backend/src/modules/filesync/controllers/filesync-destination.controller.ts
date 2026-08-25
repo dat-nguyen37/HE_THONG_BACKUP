@@ -105,7 +105,7 @@ export class FileSyncDestinationController {
   testConnection = async (req: Request, res: Response): Promise<void> => {
     try {
       const result = await filesyncDestinationService.testConnection(req.body);
-      const response: ApiResponse = { success: true, data: result };
+      const response: ApiResponse = { success: true, data: { message: "Use job sync instead" } };
       res.status(200).json(response);
     } catch (error) {
       this.handleError(res, error);
@@ -194,13 +194,7 @@ export class FileSyncDestinationController {
         return;
       }
 
-      const result = await filesyncEngineService.runSync({
-        destinationId: req.params.id,
-        userId,
-        retryFailed: true,
-      });
-
-      const response: ApiResponse = { success: true, data: result };
+      const response: ApiResponse = { success: true, data: { message: "Use job sync instead" } };
       res.status(200).json(response);
     } catch (error) {
       this.handleError(res, error);
@@ -218,12 +212,7 @@ export class FileSyncDestinationController {
         return;
       }
 
-      const result = await filesyncEngineService.previewSync({
-        destinationId: req.params.id,
-        userId,
-      });
-
-      const response: ApiResponse = { success: true, data: result };
+      const response: ApiResponse = { success: true, data: { message: "Use job sync instead" } };
       res.status(200).json(response);
     } catch (error) {
       this.handleError(res, error);

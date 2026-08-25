@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   Destination,
-  DestinationType,
   ConflictStrategy,
   SyncRule,
   SyncResult,
@@ -9,11 +8,11 @@ import {
 } from "../../../services/filesyncApi";
 import {
   useDestinations,
+  useSources,
   useLatestJobsPerDestination,
   useCreateDestination,
   useUpdateDestination,
   useDeleteDestination,
-  useTestDestination,
   useSyncDestination,
   useRules,
   useCreateRule,
@@ -71,17 +70,12 @@ export default function DestinationsTab() {
   const createMutation = useCreateDestination();
   const updateMutation = useUpdateDestination();
   const deleteMutation = useDeleteDestination();
-  const testMutation = useTestDestination();
   const syncMutation = useSyncDestination();
   const createRuleMutation = useCreateRule();
   const deleteRuleMutation = useDeleteRule();
 
   const [showForm, setShowForm] = useState(false);
   const [editingDest, setEditingDest] = useState<Destination | null>(null);
-  const [testResult, setTestResult] = useState<{
-    success: boolean;
-    message: string;
-  } | null>(null);
   const [selectedDest, setSelectedDest] = useState<Destination | null>(null);
   const [showRules, setShowRules] = useState(false);
   const [showRuleForm, setShowRuleForm] = useState(false);
@@ -99,14 +93,12 @@ export default function DestinationsTab() {
 
   const rules = rulesQuery.data ?? [];
 
+  const sourcesQuery = useSources();
+  const sources = sourcesQuery.data ?? [];
+
   const [form, setForm] = useState({
     name: "",
-    type: "sftp" as DestinationType,
-    host: "",
-    port: 22,
-    username: "",
-    password: "",
-    private_key: "",
+    source_id: "",
     base_path: "/upload",
     conflict_strategy: "skip" as ConflictStrategy,
   });
@@ -115,16 +107,10 @@ export default function DestinationsTab() {
     setEditingDest(null);
     setForm({
       name: "",
-      type: "sftp",
-      host: "",
-      port: 22,
-      username: "",
-      password: "",
-      private_key: "",
+      source_id: sources[0]?.id || "",
       base_path: "/upload",
       conflict_strategy: "skip",
     });
-    setTestResult(null);
     setShowForm(true);
   }
 
@@ -132,29 +118,11 @@ export default function DestinationsTab() {
     setEditingDest(dest);
     setForm({
       name: dest.name,
-      type: dest.type,
-      host: dest.host,
-      port: dest.port,
-      username: dest.username,
-      password: "",
-      private_key: "",
+      source_id: dest.source_id,
       base_path: dest.base_path,
       conflict_strategy: dest.conflict_strategy,
     });
-    setTestResult(null);
     setShowForm(true);
-  }
-
-  function handleTest() {
-    setTestResult(null);
-    testMutation.mutate(form, {
-      onSuccess: (res) => setTestResult(res),
-      onError: (err) =>
-        setTestResult({
-          success: false,
-          message: err instanceof Error ? err.message : "Test failed",
-        }),
-    });
   }
 
   function handleSave() {
@@ -269,8 +237,7 @@ export default function DestinationsTab() {
               </div>
 
               <div className="mt-4 space-y-2 text-sm">
-                <Row label="Máy chủ" value={`${dest.host}:${dest.port}`} />
-                <Row label="Tài khoản" value={dest.username} />
+                <Row label="Nguồn" value={dest.source_name || "N/A"} />
                 <Row label="Đường dẫn" value={dest.base_path} />
                 <Row label="Xung đột" value={dest.conflict_strategy} />
                 <Row
@@ -342,57 +309,38 @@ export default function DestinationsTab() {
                   label="Tên"
                   value={form.name}
                   onChange={(v) => setForm({ ...form, name: v })}
+                  placeholder="VD: Server backup"
                 />
                 <div>
                   <label className="block text-on-surface-variant text-sm mb-1">
-                    Loại
+                    Nguồn (Source)
                   </label>
                   <select
-                    value={form.type}
+                    value={form.source_id}
                     onChange={(e) =>
-                      setForm({
-                        ...form,
-                        type: e.target.value as DestinationType,
-                        port: e.target.value === "sftp" ? 22 : 21,
-                      })
+                      setForm({ ...form, source_id: e.target.value })
                     }
                     className="w-full px-3 py-2 bg-surface-container-high border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:border-primary"
+                    disabled={!!editingDest}
                   >
-                    <option value="sftp">SFTP</option>
-                    <option value="ftp">FTP</option>
+                    <option value="">Chọn nguồn</option>
+                    {sources.map((source) => (
+                      <option key={source.id} value={source.id}>
+                        {source.name} ({source.type.toUpperCase()})
+                      </option>
+                    ))}
                   </select>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <Field
-                    label="Máy chủ"
-                    value={form.host}
-                    onChange={(v) => setForm({ ...form, host: v })}
-                  />
-                  <Field
-                    label="Cổng"
-                    value={String(form.port)}
-                    onChange={(v) =>
-                      setForm({ ...form, port: parseInt(v) || 22 })
-                    }
-                    type="number"
-                  />
+                  {sources.length === 0 && (
+                    <p className="text-xs text-on-surface-variant mt-1">
+                      Chưa có nguồn nào. Hãy tạo nguồn trước.
+                    </p>
+                  )}
                 </div>
                 <Field
-                  label="Tài khoản"
-                  value={form.username}
-                  onChange={(v) => setForm({ ...form, username: v })}
-                />
-                <Field
-                  label="Mật khẩu"
-                  value={form.password}
-                  onChange={(v) => setForm({ ...form, password: v })}
-                  type="password"
-                  placeholder={editingDest ? "Để trống giữ nguyên" : ""}
-                />
-                <Field
-                  label="Đường dẫn"
+                  label="Đường dẫn đích (Base Path)"
                   value={form.base_path}
                   onChange={(v) => setForm({ ...form, base_path: v })}
+                  placeholder="/upload"
                 />
                 <div>
                   <label className="block text-on-surface-variant text-sm mb-1">
@@ -412,24 +360,6 @@ export default function DestinationsTab() {
                     <option value="overwrite">Ghi đè</option>
                     <option value="rename">Đổi tên</option>
                   </select>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={handleTest}
-                    disabled={testMutation.isPending}
-                    className="px-4 py-2 text-sm bg-surface-container-high text-on-surface rounded-lg hover:opacity-80 disabled:opacity-50"
-                  >
-                    {testMutation.isPending
-                      ? "Đang kiểm tra..."
-                      : "Kiểm tra kết nối"}
-                  </button>
-                  {testResult && (
-                    <span
-                      className={`text-sm ${testResult.success ? "text-green-500" : "text-red-500"}`}
-                    >
-                      {testResult.message}
-                    </span>
-                  )}
                 </div>
               </div>
               <div className="flex justify-end gap-2 mt-6">

@@ -23,7 +23,9 @@ export interface CloudSource {
   bucket: string | null
   region: string | null
   endpoint: string | null
-  base_path: string | null
+  status: string
+  last_tested_at: string | null
+  last_test_status: string | null
   is_active: boolean
   last_synced_at: string | null
   created_by: string
@@ -33,6 +35,8 @@ export interface CloudSource {
 export interface Destination {
   id: string
   name: string
+  source_id: string
+  source_name: string | null
   type: DestinationType
   host: string
   port: number
@@ -81,6 +85,40 @@ export interface Job {
   logs: string[]
   created_by: string | null
   created_at: string
+}
+
+// New Job Config (sync config - replaces destinations + rules)
+export interface JobConfig {
+  id: string
+  name: string
+  source_id: string
+  source_path: string
+  dest_id: string
+  dest_path: string
+  file_types: string[]
+  is_active: boolean
+  last_run_at: string | null
+  last_status: string | null
+  last_logs: string[]
+  created_by: string
+  created_at: string
+}
+
+export interface CreateJobConfigDTO {
+  name: string
+  source_id: string
+  source_path?: string
+  dest_id: string
+  dest_path?: string
+  file_types?: string[]
+}
+
+export interface UpdateJobConfigDTO {
+  name?: string
+  source_path?: string
+  dest_path?: string
+  file_types?: string[]
+  is_active?: boolean
 }
 
 export interface JobFile {
@@ -207,7 +245,7 @@ export const filesyncApi = {
 
   /** POST /api/filesync/destinations/:id/sync */
   syncDestination: async (id: string) => {
-    const res = await request<{ success: boolean; data: SyncResult }>(`/filesync/destinations/${id}/sync`, { method: 'POST' })
+    const res = await request<{ success: boolean; data: SyncResult }>(`/filesync/jobs/${id}/sync`, { method: 'POST' })
     return res.data
   },
 
@@ -271,9 +309,15 @@ export const filesyncApi = {
 
   // ─── Jobs ─────────────────────────────────────────────────────────────────
 
-  /** GET /api/filesync/jobs */
-  getJobs: async (page: number = 1, limit: number = 20) => {
-    const res = await request<{ success: boolean; data: PaginatedResponse<Job> }>(`/filesync/jobs?page=${page}&limit=${limit}`, { method: 'GET' })
+  /** GET /api/filesync/runs */
+  getRuns: async (page: number = 1, limit: number = 20) => {
+    const res = await request<{ success: boolean; data: PaginatedResponse<Job> }>(`/filesync/runs?page=${page}&limit=${limit}`, { method: 'GET' })
+    return res.data
+  },
+
+  /** GET /api/filesync/runs/:id */
+  getRun: async (id: string) => {
+    const res = await request<{ success: boolean; data: Job & { files: JobFile[] } }>(`/filesync/runs/${id}`, { method: 'GET' })
     return res.data
   },
 
@@ -286,6 +330,44 @@ export const filesyncApi = {
   /** GET /api/filesync/jobs/:id */
   getJob: async (id: string) => {
     const res = await request<{ success: boolean; data: Job & { files: JobFile[] } }>(`/filesync/jobs/${id}`, { method: 'GET' })
+    return res.data
+  },
+
+  // ─── Job Configs (Sync Configs) ────────────────────────────────────────
+
+  /** GET /api/filesync/jobs */
+  getJobConfigs: async () => {
+    const res = await request<{ success: boolean; data: JobConfig[] }>('/filesync/jobs', { method: 'GET' })
+    return res.data
+  },
+
+  /** GET /api/filesync/jobs/:id */
+  getJobConfig: async (id: string) => {
+    const res = await request<{ success: boolean; data: JobConfig }>(`/filesync/jobs/${id}`, { method: 'GET' })
+    return res.data
+  },
+
+  /** POST /api/filesync/jobs */
+  createJobConfig: async (data: CreateJobConfigDTO) => {
+    const res = await request<{ success: boolean; data: JobConfig }>('/filesync/jobs', { method: 'POST', body: data })
+    return res.data
+  },
+
+  /** PUT /api/filesync/jobs/:id */
+  updateJobConfig: async (id: string, data: UpdateJobConfigDTO) => {
+    const res = await request<{ success: boolean; data: JobConfig }>(`/filesync/jobs/${id}`, { method: 'PUT', body: data })
+    return res.data
+  },
+
+  /** DELETE /api/filesync/jobs/:id */
+  deleteJobConfig: async (id: string) => {
+    const res = await request<{ success: boolean; data: { message: string } }>(`/filesync/jobs/${id}`, { method: 'DELETE' })
+    return res.data
+  },
+
+  /** PATCH /api/filesync/jobs/:id/toggle */
+  toggleJobConfig: async (id: string) => {
+    const res = await request<{ success: boolean; data: JobConfig }>(`/filesync/jobs/${id}/toggle`, { method: 'PATCH' })
     return res.data
   },
 }

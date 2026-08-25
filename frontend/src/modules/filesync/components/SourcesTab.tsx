@@ -1,8 +1,5 @@
 import { useState } from "react";
-import {
-  CloudSource,
-  CloudSourceType,
-} from "../../../services/filesyncApi";
+import { CloudSource, CloudSourceType } from "../../../services/filesyncApi";
 import {
   useSources,
   useCreateSource,
@@ -24,6 +21,7 @@ export default function SourcesTab() {
     success: boolean;
     message: string;
   } | null>(null);
+  const [testingId, setTestingId] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     name: "",
@@ -38,7 +36,6 @@ export default function SourcesTab() {
     endpoint: "",
     access_key: "",
     secret_key: "",
-    base_path: "/",
   });
 
   const sources = sourcesQuery.data ?? [];
@@ -58,7 +55,6 @@ export default function SourcesTab() {
       endpoint: "",
       access_key: "",
       secret_key: "",
-      base_path: "/",
     });
     setTestResult(null);
     setShowForm(true);
@@ -79,7 +75,6 @@ export default function SourcesTab() {
       endpoint: source.endpoint || "",
       access_key: "",
       secret_key: "",
-      base_path: source.base_path || "/",
     });
     setTestResult(null);
     setShowForm(true);
@@ -97,14 +92,41 @@ export default function SourcesTab() {
     });
   }
 
+  function handleTestSource(source: CloudSource) {
+    setTestingId(source.id);
+    testMutation.mutate(
+      {
+        source_id: source.id,
+        type: source.type,
+      },
+      {
+        onSuccess: (res) => {
+          setTestResult(res);
+          setTestingId(null);
+          sourcesQuery.refetch();
+        },
+        onError: (err) => {
+          setTestResult({
+            success: false,
+            message: err instanceof Error ? err.message : "Test failed",
+          });
+          setTestingId(null);
+        },
+      },
+    );
+  }
+
   function handleSave() {
     const mutation = editingSource ? updateMutation : createMutation;
-    mutation.mutate(editingSource ? { id: editingSource.id, data: form } : form, {
-      onSuccess: () => {
-        setShowForm(false);
-        setEditingSource(null);
+    mutation.mutate(
+      editingSource ? { id: editingSource.id, data: form } : form,
+      {
+        onSuccess: () => {
+          setShowForm(false);
+          setEditingSource(null);
+        },
       },
-    });
+    );
   }
 
   function getTypeIcon(type: CloudSourceType) {
@@ -157,7 +179,9 @@ export default function SourcesTab() {
           <span className="material-symbols-outlined text-[48px] text-on-surface-variant">
             cloud_off
           </span>
-          <h3 className="mt-4 text-on-surface font-medium">Chưa có nguồn nào</h3>
+          <h3 className="mt-4 text-on-surface font-medium">
+            Chưa có nguồn nào
+          </h3>
           <p className="mt-2 text-on-surface-variant text-sm">
             Thêm nguồn cloud để bắt đầu
           </p>
@@ -177,13 +201,17 @@ export default function SourcesTab() {
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-lg ${getTypeColor(source.type)}`}>
+                  <div
+                    className={`p-2 rounded-lg ${getTypeColor(source.type)}`}
+                  >
                     <span className="material-symbols-outlined text-white text-[20px]">
                       {getTypeIcon(source.type)}
                     </span>
                   </div>
                   <div>
-                    <h3 className="text-on-surface font-medium">{source.name}</h3>
+                    <h3 className="text-on-surface font-medium">
+                      {source.name}
+                    </h3>
                     <p className="text-on-surface-variant text-sm uppercase">
                       {source.type}
                     </p>
@@ -209,12 +237,68 @@ export default function SourcesTab() {
                     <Row label="Tài khoản" value={source.username || "N/A"} />
                   </>
                 )}
+                <div className="flex items-center gap-2 pt-2 border-t border-outline-variant">
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      source.last_test_status === "success"
+                        ? "bg-green-500"
+                        : source.last_test_status === "failed"
+                          ? "bg-red-500"
+                          : "bg-gray-400"
+                    }`}
+                  />
+                  <span className="text-xs text-on-surface-variant">
+                    {source.last_test_status === "success"
+                      ? "Đã kết nối"
+                      : source.last_test_status === "failed"
+                        ? "Lỗi kết nối"
+                        : "Chưa kiểm tra"}
+                  </span>
+                  {source.last_tested_at && (
+                    <span className="text-xs text-on-surface-variant/50">
+                      • {new Date(source.last_tested_at).toLocaleString()}
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className="mt-4 flex gap-2">
                 <button
+                  onClick={() => handleTestSource(source)}
+                  disabled={testingId === source.id}
+                  className="flex-1 px-3 py-2 text-sm bg-green-500/10 text-green-500 rounded-lg hover:bg-green-500/20 disabled:opacity-50 flex items-center justify-center gap-1"
+                >
+                  {testingId === source.id ? (
+                    <>
+                      <svg className="animate-spin h-3 w-3" viewBox="0 0 24 24">
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        />
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        />
+                      </svg>
+                      Đang kiểm tra...
+                    </>
+                  ) : (
+                    <>
+                      <span className="material-symbols-outlined text-[16px]">
+                        power
+                      </span>
+                      Kiểm tra
+                    </>
+                  )}
+                </button>
+                <button
                   onClick={() => openEdit(source)}
-                  className="flex-1 px-3 py-2 text-sm bg-surface-container-high text-on-surface rounded-lg hover:opacity-80"
+                  className="px-3 py-2 text-sm bg-surface-container-high text-on-surface rounded-lg hover:opacity-80"
                 >
                   Sửa
                 </button>
@@ -232,6 +316,32 @@ export default function SourcesTab() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Test Result */}
+      {testResult && (
+        <div
+          className={`p-4 rounded-xl border ${
+            testResult.success
+              ? "bg-green-500/10 border-green-500/20"
+              : "bg-red-500/10 border-red-500/20"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <span
+              className={`material-symbols-outlined ${
+                testResult.success ? "text-green-500" : "text-red-500"
+              }`}
+            >
+              {testResult.success ? "check_circle" : "error"}
+            </span>
+            <span
+              className={testResult.success ? "text-green-500" : "text-red-500"}
+            >
+              {testResult.message}
+            </span>
+          </div>
         </div>
       )}
 
@@ -299,9 +409,7 @@ export default function SourcesTab() {
                       value={form.password}
                       onChange={(v) => setForm({ ...form, password: v })}
                       type="password"
-                      placeholder={
-                        editingSource ? "Để trống giữ nguyên" : ""
-                      }
+                      placeholder={editingSource ? "Để trống giữ nguyên" : ""}
                     />
                   </>
                 ) : (
@@ -333,9 +441,7 @@ export default function SourcesTab() {
                       value={form.secret_key}
                       onChange={(v) => setForm({ ...form, secret_key: v })}
                       type="password"
-                      placeholder={
-                        editingSource ? "Để trống giữ nguyên" : ""
-                      }
+                      placeholder={editingSource ? "Để trống giữ nguyên" : ""}
                     />
                   </>
                 )}

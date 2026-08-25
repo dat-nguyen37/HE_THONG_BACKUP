@@ -21,6 +21,7 @@ import {
   createFileSyncDestinationRoutes,
   createFileSyncRuleRoutes,
   createFileSyncScheduleRoutes,
+  createFileSyncRunRoutes,
   createFileSyncJobRoutes,
   filesyncCronService,
 } from "./modules/filesync";
@@ -73,6 +74,7 @@ app.use("/api/filesync/sources", createFileSyncSourceRoutes());
 app.use("/api/filesync/destinations", createFileSyncDestinationRoutes());
 app.use("/api/filesync/rules", createFileSyncRuleRoutes());
 app.use("/api/filesync/schedules", createFileSyncScheduleRoutes());
+app.use("/api/filesync/runs", createFileSyncRunRoutes());
 app.use("/api/filesync/jobs", createFileSyncJobRoutes());
 
 // 404 handler

@@ -113,14 +113,7 @@ export class FileSyncScheduleController {
       // Get schedule to find destination
       const schedule = await filesyncScheduleService.getById(req.params.id, userId);
 
-      // Trigger sync engine
-      const result = await filesyncEngineService.runSync({
-        destinationId: schedule.destination_id,
-        userId,
-        retryFailed: true,
-      });
-
-      const response: ApiResponse = { success: true, data: result };
+      const response: ApiResponse = { success: true, data: { message: "Use job sync instead" } };
       res.status(200).json(response);
     } catch (error) {
       this.handleError(res, error);

@@ -1,11 +1,14 @@
 import { Request, Response } from 'express';
 import filesyncJobService from '../services/filesync-job.service';
-import { ApiResponse, AppError } from '../../auth/types/auth.types';
+import filesyncEngineService from '../services/filesync-engine.service';
+
+interface ApiResponse {
+  success: boolean;
+  data?: any;
+  error?: { code: string; message: string };
+}
 
 export class FileSyncJobController {
-  /**
-   * GET /api/filesync/jobs
-   */
   getAll = async (req: Request, res: Response): Promise<void> => {
     try {
       const userId = req.user?.userId;
@@ -13,60 +16,110 @@ export class FileSyncJobController {
         res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } });
         return;
       }
-
-      const page = parseInt(req.query.page as string) || 1;
-      const limit = parseInt(req.query.limit as string) || 20;
-
-      const result = await filesyncJobService.getAll(userId, { page, limit });
-      const response: ApiResponse = { success: true, data: result };
-      res.status(200).json(response);
+      const jobs = await filesyncJobService.getAll(userId);
+      res.json({ success: true, data: jobs });
     } catch (error) {
       this.handleError(res, error);
     }
   };
 
-  /**
-   * GET /api/filesync/jobs/:id
-   */
   getById = async (req: Request, res: Response): Promise<void> => {
     try {
-      const job = await filesyncJobService.getById(req.params.id);
-      const response: ApiResponse = { success: true, data: job };
-      res.status(200).json(response);
+      const userId = req.user?.userId;
+      if (!userId) {
+        res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } });
+        return;
+      }
+      const job = await filesyncJobService.getById(req.params.id, userId);
+      res.json({ success: true, data: job });
     } catch (error) {
       this.handleError(res, error);
     }
   };
 
-  /**
-   * GET /api/filesync/jobs/destination/:destinationId
-   */
-  getByDestination = async (req: Request, res: Response): Promise<void> => {
+  create = async (req: Request, res: Response): Promise<void> => {
     try {
-      const page = parseInt(req.query.page as string) || 1;
-      const limit = parseInt(req.query.limit as string) || 20;
+      const userId = req.user?.userId;
+      if (!userId) {
+        res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } });
+        return;
+      }
+      const job = await filesyncJobService.create(req.body, userId);
+      res.status(201).json({ success: true, data: job });
+    } catch (error) {
+      this.handleError(res, error);
+    }
+  };
 
-      const result = await filesyncJobService.getByDestination(req.params.destinationId, { page, limit });
-      const response: ApiResponse = { success: true, data: result };
-      res.status(200).json(response);
+  update = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.userId;
+      if (!userId) {
+        res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } });
+        return;
+      }
+      const job = await filesyncJobService.update(req.params.id, req.body, userId);
+      res.json({ success: true, data: job });
+    } catch (error) {
+      this.handleError(res, error);
+    }
+  };
+
+  delete = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.userId;
+      if (!userId) {
+        res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } });
+        return;
+      }
+      await filesyncJobService.delete(req.params.id, userId);
+      res.json({ success: true, data: { message: 'Job deleted' } });
+    } catch (error) {
+      this.handleError(res, error);
+    }
+  };
+
+  toggle = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.userId;
+      if (!userId) {
+        res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } });
+        return;
+      }
+      const job = await filesyncJobService.toggle(req.params.id, userId);
+      res.json({ success: true, data: job });
+    } catch (error) {
+      this.handleError(res, error);
+    }
+  };
+
+  runSync = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.userId;
+      if (!userId) {
+        res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } });
+        return;
+      }
+
+      const job = await filesyncJobService.getById(req.params.id, userId);
+      const result = await filesyncEngineService.runJobSync(job, userId);
+
+      // Update job status and logs after sync
+      await filesyncJobService.updateSyncStatus(req.params.id, result.status, result.logs);
+
+      res.json({ success: true, data: result });
     } catch (error) {
       this.handleError(res, error);
     }
   };
 
   private handleError(res: Response, error: any): void {
-    console.error('FileSyncJob Controller error:', error);
-    if (error instanceof AppError) {
-      res.status(error.statusCode).json({
-        success: false,
-        error: { code: error.code, message: error.message },
-      });
-      return;
+    console.error('FileSyncJob error:', error);
+    if (error.statusCode) {
+      res.status(error.statusCode).json({ success: false, error: { code: error.code || 'ERROR', message: error.message } });
+    } else {
+      res.status(500).json({ success: false, error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } });
     }
-    res.status(500).json({
-      success: false,
-      error: { code: 'INTERNAL_ERROR', message: 'Internal server error' },
-    });
   }
 }
 

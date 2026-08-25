@@ -21,7 +21,9 @@ function toResponse(source: any): CloudSourceResponse {
     bucket: source.bucket,
     region: source.region,
     endpoint: source.endpoint,
-    base_path: source.basePath,
+    status: source.status || 'unknown',
+    last_tested_at: source.lastTestedAt?.toISOString() || null,
+    last_test_status: source.lastTestStatus || null,
     is_active: source.isActive,
     last_synced_at: source.lastSyncedAt?.toISOString() || null,
     created_by: source.createdBy,
@@ -132,36 +134,100 @@ const filesyncSourceService = {
     if (!deleted) throw new NotFoundError('Cloud source not found');
   },
 
-  async testConnection(data: TestSourceConnectionDTO): Promise<TestConnectionResult> {
+  async testConnection(data: TestSourceConnectionDTO, userId?: string): Promise<TestConnectionResult> {
     const startTime = Date.now();
-    const connector = createConnector({
-      type: data.type,
-      host: data.host,
-      port: data.port,
-      username: data.username,
-      password: data.password,
-      privateKey: data.private_key,
-      bucket: data.bucket,
-      region: data.region,
-      endpoint: data.endpoint,
-      accessKey: data.access_key,
-      secretKey: data.secret_key,
-      basePath: data.base_path,
-    });
+
+    // Nếu có source_id, lấy từ DB và decrypt credentials
+    let config: any;
+    if ((data as any).source_id && userId) {
+      const source = await filesyncSourceRepository.findById((data as any).source_id, userId);
+      if (!source) throw new Error('Source not found');
+
+      config = {
+        type: source.type,
+        host: source.host,
+        port: source.port,
+        username: source.username,
+        bucket: source.bucket,
+        region: source.region,
+        endpoint: source.endpoint,
+      };
+
+      // Decrypt password if exists
+      if (source.passwordEncrypted && source.passwordIv && source.passwordTag) {
+        config.password = encryptionService.decrypt(
+          source.passwordEncrypted,
+          source.passwordIv,
+          source.passwordTag
+        );
+      }
+
+      // Decrypt private key if exists
+      if (source.privateKeyEncrypted && source.privateKeyIv && source.privateKeyTag) {
+        config.privateKey = encryptionService.decrypt(
+          source.privateKeyEncrypted,
+          source.privateKeyIv,
+          source.privateKeyTag
+        );
+      }
+
+      // Decrypt access key if exists
+      if (source.accessKeyEncrypted && source.accessKeyIv && source.accessKeyTag) {
+        config.accessKey = encryptionService.decrypt(
+          source.accessKeyEncrypted,
+          source.accessKeyIv,
+          source.accessKeyTag
+        );
+      }
+
+      // Decrypt secret key if exists
+      if (source.secretKeyEncrypted && source.secretKeyIv && source.secretKeyTag) {
+        config.secretKey = encryptionService.decrypt(
+          source.secretKeyEncrypted,
+          source.secretKeyIv,
+          source.secretKeyTag
+        );
+      }
+    } else {
+      config = {
+        type: data.type,
+        host: data.host,
+        port: data.port,
+        username: data.username,
+        password: data.password,
+        privateKey: data.private_key,
+        bucket: data.bucket,
+        region: data.region,
+        endpoint: data.endpoint,
+        accessKey: data.access_key,
+        secretKey: data.secret_key,
+      };
+    }
+
+    const connector = createConnector(config);
 
     try {
       await connector.connect();
 
       // Try to list files to verify connection works
-      const basePath = data.base_path || (data.type === 's3' ? '' : '/');
+      const basePath = data.type === 's3' ? '' : '/';
       await connector.listFiles(basePath);
 
       await connector.disconnect();
 
+      // Cập nhật trạng thái nếu test từ source_id
+      if ((data as any).source_id) {
+        await filesyncSourceRepository.update((data as any).source_id, userId || '', {
+          status: 'connected',
+          lastTestedAt: new Date(),
+          lastTestStatus: 'success',
+        } as any);
+      }
+
       return {
         success: true,
         latency_ms: Date.now() - startTime,
-        message: `Connection to ${data.type} source successful`,
+        message: `Kết nối ${data.type} thành công`,
         details: {
           type: data.type,
           host: data.host,
@@ -170,10 +236,34 @@ const filesyncSourceService = {
       };
     } catch (error: any) {
       await connector.disconnect().catch(() => {});
+
+      // Dịch lỗi sang tiếng Việt rõ hơn
+      let friendlyMessage = error.message || 'Connection failed';
+      if (error.message?.includes('ECONNRESET')) {
+        friendlyMessage = `Kết nối bị từ chối - Kiểm tra lại Host, Port và đảm bảo server đang chạy`;
+      } else if (error.message?.includes('ECONNREFUSED')) {
+        friendlyMessage = `Không thể kết nối - Server không mở port ${data.port}`;
+      } else if (error.message?.includes('ETIMEDOUT')) {
+        friendlyMessage = `Hết thời gian kết nối - Kiểm tra lại Host và Port`;
+      } else if (error.message?.includes('InvalidAccessKeyId') || error.message?.includes('Invalid') && data.type === 's3') {
+        friendlyMessage = `Sai Access Key hoặc Secret Key`;
+      } else if (error.message?.includes('SignatureDoesNotMatch')) {
+        friendlyMessage = `Secret Key không chính xác`;
+      }
+
+      // Cập nhật trạng thái nếu test từ source_id
+      if ((data as any).source_id) {
+        await filesyncSourceRepository.update((data as any).source_id, userId || '', {
+          status: 'error',
+          lastTestedAt: new Date(),
+          lastTestStatus: 'failed',
+        } as any);
+      }
+
       return {
         success: false,
         latency_ms: Date.now() - startTime,
-        message: error.message || 'Connection failed',
+        message: friendlyMessage,
       };
     }
   },

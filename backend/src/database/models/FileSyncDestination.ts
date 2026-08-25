@@ -4,6 +4,7 @@ import sequelize from '../config';
 interface FileSyncDestinationAttributes {
   id: string;
   name: string;
+  sourceId: string;  // Link to Source
   type: 'sftp' | 'ftp';
   host: string;
   port: number;
@@ -34,6 +35,7 @@ class FileSyncDestination extends Model<FileSyncDestinationAttributes, FileSyncD
   implements FileSyncDestinationAttributes {
   declare id: string;
   declare name: string;
+  declare sourceId: string;
   declare type: 'sftp' | 'ftp';
   declare host: string;
   declare port: number;
@@ -63,6 +65,14 @@ FileSyncDestination.init(
     name: {
       type: DataTypes.STRING(255),
       allowNull: false,
+    },
+    sourceId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      references: {
+        model: 'filesync_sources',
+        key: 'id',
+      },
     },
     type: {
       type: DataTypes.ENUM('sftp', 'ftp'),
@@ -137,6 +147,7 @@ FileSyncDestination.init(
     underscored: true,
     indexes: [
       { fields: ['created_by'] },
+      { fields: ['source_id'] },
       { fields: ['type'] },
       { fields: ['is_active'] },
     ],

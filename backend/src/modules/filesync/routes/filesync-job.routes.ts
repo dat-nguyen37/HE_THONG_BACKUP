@@ -1,17 +1,20 @@
 import { Router } from 'express';
-import filesyncJobController from '../controllers/filesync-job.controller';
+import { FileSyncJobController } from '../controllers/filesync-job.controller';
 import authMiddleware from '../../../middlewares/auth.middleware';
 
-export const createFileSyncJobRoutes = (): Router => {
+export function createFileSyncJobRoutes(): Router {
   const router = Router();
+  const controller = new FileSyncJobController();
+
   router.use(authMiddleware.requireAuth);
 
-  // Job history
-  router.get('/', filesyncJobController.getAll);
-  router.get('/:id', filesyncJobController.getById);
-  router.get('/destination/:destinationId', filesyncJobController.getByDestination);
+  router.get('/', controller.getAll);
+  router.get('/:id', controller.getById);
+  router.post('/', controller.create);
+  router.put('/:id', controller.update);
+  router.delete('/:id', controller.delete);
+  router.patch('/:id/toggle', controller.toggle);
+  router.post('/:id/sync', controller.runSync);
 
   return router;
-};
-
-export default createFileSyncJobRoutes;
+}

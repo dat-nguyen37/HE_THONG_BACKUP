@@ -260,3 +260,101 @@ frontend/src/modules/filesync/
 ### Files Modified:
 - `frontend/src/modules/filesync/components/SourcesTab.tsx` - Refactored
 - `frontend/src/modules/filesync/components/DestinationsTab.tsx` - Refactored
+
+---
+
+## Source Base Path Input - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Thêm input field `base_path` vào form tạo/sửa nguồn để chọn đường dẫn gốc đọc file
+
+### Changes:
+- Thêm input "Đường dẫn gốc (Base Path)" vào SourcesTab form
+- Hiển thị `base_path` trên source card
+- Field đã có sẵn trong model `FileSyncSource.basePath`, chỉ cần thêm UI
+
+### Files Modified:
+- `frontend/src/modules/filesync/components/SourcesTab.tsx` - Thêm input + display
+
+---
+
+## Destination - Link to Source - Added 2026-08-24
+
+- **Trạng thái:** Done
+- **Mô tả:** Destination chọn Source có sẵn thay vì nhập connection details riêng
+
+### Changes:
+- Thêm `sourceId` field vào model `FileSyncDestination`
+- Destination tự động copy connection details từ Source khi tạo
+- Form tạo/sửa destination chỉ cần chọn Source + nhập base_path
+- Card hiển thị source_name thay vì host/username
+
+### New Flow:
+```
+Nguồn (Source)              Máy đích (Destination)
+├── host/port               ├── sourceId → link tới Source
+├── username/password       ├── base_path (đường dẫn GHI)
+├── base_path (đọc từ)     └── conflict_strategy
+└── (server A)
+```
+
+### Files Modified:
+- `backend/src/database/models/FileSyncDestination.ts` - Thêm sourceId field
+- `backend/src/modules/filesync/types/index.ts` - Update DTO types
+- `backend/src/modules/filesync/services/filesync-destination.service.ts` - Copy connection from source
+- `backend/src/modules/filesync/repositories/filesync-destination.repository.ts` - Simplify create
+- `frontend/src/services/filesyncApi.ts` - Thêm source_id, source_name
+- `frontend/src/modules/filesync/components/DestinationsTab.tsx` - Form chọn source
+
+---
+
+## FileSync Architecture Refactor - Added 2026-08-24
+
+- **Trạng thái:** In Progress
+- **Mô tả:** Đơn giản hóa FileSync - gộp Source/Destination, tạo Job table mới
+
+### Changes:
+1. Xóa `basePath` khỏi Source model (path chỉ nhập khi tạo Job)
+2. Source dùng chung cho cả máy nguồn và máy đích
+3. Tạo `filesync_jobs` table mới (thay vì destinations + rules)
+4. Jobs cũ (execution history) → đổi tên thành `filesync_runs`
+
+### New Architecture:
+```
+Source (máy chủ)      Job (công việc đồng bộ)
+├── type              ├── source_id → Source nào
+├── host/port         ├── source_path → Path trên source
+├── endpoint (MinIO)  ├── dest_id → Source nào (gì cũng được)
+├── bucket            ├── dest_path → Path trên dest
+└── credentials       └── file_types → ["*.sql"]
+```
+
+### Files Modified:
+- `backend/src/database/models/FileSyncSource.ts` - Xóa basePath
+- `backend/src/modules/filesync/types/index.ts` - Xóa basePath
+- `backend/src/modules/filesync/services/filesync-source.service.ts` - Xóa basePath
+- `frontend/src/services/filesyncApi.ts` - Xóa base_path
+- `frontend/src/modules/filesync/components/SourcesTab.tsx` - Xóa basePath input
+
+### TODO (còn lại):
+- [ ] Rename `FileSyncJob` → `FileSyncRun` (execution history)
+- [ ] Tạo `FileSyncJob` model mới (sync config)
+- [ ] Tạo Job service/repository
+- [ ] Tạo Job controller/routes
+- [ ] Update frontend Job UI
+- [ ] Xóa `filesync_destinations` và `filesync_rules` tables
+
+### Frontend Updates:
+- Thêm `JobConfig`, `CreateJobConfigDTO`, `UpdateJobConfigDTO` types
+- Thêm JobConfig API calls: getJobConfigs, createJobConfig, updateJobConfig, deleteJobConfig, toggleJobConfig
+- Thêm JobConfig hooks: useJobConfigs, useCreateJobConfig, useUpdateJobConfig, useDeleteJobConfig, useToggleJobConfig
+- Tạo `JobsConfigTab.tsx` - UI quản lý công việc đồng bộ
+- Cập nhật `FileSyncPage.tsx` - Tabs: Nguồn / Công việc / Lịch sử
+- Cập nhật `BackupsSyncPage.tsx` - Tab "Đồng bộ" dùng JobsConfigTab
+
+### New FileSync Page Tabs:
+```
+Nguồn (Sources)     - Quản lý máy chủ
+Công việc (Jobs)    - Quản lý công việc đồng bộ (source + dest + path + types)
+Lịch sử (Runs)      - Lịch sử chạy (execution history)
+```

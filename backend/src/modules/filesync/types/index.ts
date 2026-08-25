@@ -1,21 +1,20 @@
 // ─── Cloud Source Types ─────────────────────────────────────────────────────
 
-export type CloudSourceType = 'sftp' | 'ftp' | 's3';
+export type CloudSourceType = "sftp" | "ftp" | "s3";
 
 export interface CreateCloudSourceDTO {
   name: string;
   type: CloudSourceType;
-  host?: string;           // SFTP/FTP
-  port?: number;           // SFTP/FTP
-  username?: string;       // SFTP/FTP
-  password?: string;       // SFTP/FTP
-  private_key?: string;    // SFTP key auth
-  bucket?: string;         // S3
-  region?: string;         // S3
-  endpoint?: string;       // S3-compatible
-  access_key?: string;     // S3
-  secret_key?: string;     // S3
-  base_path?: string;      // SFTP/FTP root folder
+  host?: string; // SFTP/FTP
+  port?: number; // SFTP/FTP
+  username?: string; // SFTP/FTP
+  password?: string; // SFTP/FTP
+  private_key?: string; // SFTP key auth
+  bucket?: string; // S3
+  region?: string; // S3
+  endpoint?: string; // S3-compatible
+  access_key?: string; // S3
+  secret_key?: string; // S3
 }
 
 export interface UpdateCloudSourceDTO {
@@ -30,7 +29,6 @@ export interface UpdateCloudSourceDTO {
   endpoint?: string;
   access_key?: string;
   secret_key?: string;
-  base_path?: string;
   is_active?: boolean;
 }
 
@@ -44,7 +42,9 @@ export interface CloudSourceResponse {
   bucket: string | null;
   region: string | null;
   endpoint: string | null;
-  base_path: string | null;
+  status: string;
+  last_tested_at: string | null;
+  last_test_status: string | null;
   is_active: boolean;
   last_synced_at: string | null;
   created_by: string;
@@ -76,28 +76,18 @@ export interface TestConnectionResult {
 
 // ─── Destination Types ──────────────────────────────────────────────────────
 
-export type DestinationType = 'sftp' | 'ftp';
-export type ConflictStrategy = 'overwrite' | 'skip' | 'rename';
+export type DestinationType = "sftp" | "ftp";
+export type ConflictStrategy = "overwrite" | "skip" | "rename";
 
 export interface CreateDestinationDTO {
   name: string;
-  type: DestinationType;
-  host: string;
-  port: number;
-  username: string;
-  password?: string;
-  private_key?: string;
-  base_path: string;
+  source_id: string;
+  base_path?: string;
   conflict_strategy?: ConflictStrategy;
 }
 
 export interface UpdateDestinationDTO {
   name?: string;
-  host?: string;
-  port?: number;
-  username?: string;
-  password?: string;
-  private_key?: string;
   base_path?: string;
   conflict_strategy?: ConflictStrategy;
   is_active?: boolean;
@@ -106,6 +96,8 @@ export interface UpdateDestinationDTO {
 export interface DestinationResponse {
   id: string;
   name: string;
+  source_id: string;
+  source_name: string | null;
   type: DestinationType;
   host: string;
   port: number;
@@ -142,9 +134,9 @@ export interface DiskSpaceInfo {
 
 export interface CreateSyncRuleDTO {
   name: string;
-  source_id?: string;      // null = all sources
-  file_pattern: string;    // "*.pdf", "image/*", "*.mp4"
-  sub_directory?: string;  // "{source_name}/{yyyy}/{mm}/{dd}"
+  source_id?: string; // null = all sources
+  file_pattern: string; // "*.pdf", "image/*", "*.mp4"
+  sub_directory?: string; // "{source_name}/{yyyy}/{mm}/{dd}"
   priority?: number;
 }
 
@@ -173,7 +165,7 @@ export interface SyncRuleResponse {
 
 export interface CreateScheduleDTO {
   destination_id: string;
-  cron_expression: string;   // "0 */6 * * *"
+  cron_expression: string; // "0 */6 * * *"
 }
 
 export interface UpdateScheduleDTO {
@@ -194,8 +186,8 @@ export interface ScheduleResponse {
 
 // ─── Job Types ──────────────────────────────────────────────────────────────
 
-export type JobStatus = 'running' | 'completed' | 'failed' | 'partial';
-export type FileStatus = 'pending' | 'transferring' | 'completed' | 'failed';
+export type JobStatus = "running" | "completed" | "failed" | "partial";
+export type FileStatus = "pending" | "transferring" | "completed" | "failed";
 
 export interface JobResponse {
   id: string;

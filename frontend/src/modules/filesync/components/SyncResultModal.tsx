@@ -47,8 +47,8 @@ export default function SyncResultModal({ result, onClose }: Props) {
                     ? "error"
                     : "warning"}
               </span>
-              <span className="text-on-surface font-medium capitalize">
-                {result.status}
+              <span className="text-on-surface font-medium">
+                {result.status === "completed" ? "Thành công" : result.status === "failed" ? "Thất bại" : "Một phần"}
               </span>
             </div>
           </div>
