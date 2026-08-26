@@ -9,9 +9,13 @@ import path from "path";
 import fs from "fs";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { s3Client, BUCKET_NAME } from "../../../config/minio";
-import { buildDumpCommand, getDumpFileExtension } from "../../../utils/dump-command";
+import {
+  buildDumpCommand,
+  getDumpFileExtension,
+} from "../../../utils/dump-command";
 import { calculateBufferChecksum } from "../../../utils/checksum";
 import notificationService from "../../email/services/notification.service";
+import filesyncJobService from "../../filesync/services/filesync-job.service";
 
 const BACKUP_DIR =
   process.env.BACKUP_DIR || path.join(process.cwd(), "backups");
@@ -87,14 +91,22 @@ const schedulerService = {
           }
 
           console.log(
-            `🚀 Executing scheduled backup: "${schedule.name}" (${schedule.id})`,
+            `🚀 Executing scheduled: "${schedule.name}" (${schedule.id}) type=${schedule.type}`,
           );
-          this.executeScheduledBackup(schedule).catch((err) => {
-            console.error(
-              `❌ Scheduled backup failed for "${schedule.name}":`,
-              err,
-            );
-          });
+
+          // Check type and execute accordingly
+          if (schedule.type === "file") {
+            this.executeFileSync(schedule).catch((err) => {
+              console.error(`❌ File sync failed for "${schedule.name}":`, err);
+            });
+          } else {
+            this.executeScheduledBackup(schedule).catch((err) => {
+              console.error(
+                `❌ Scheduled backup failed for "${schedule.name}":`,
+                err,
+              );
+            });
+          }
         }
       }
     } catch (error) {
@@ -107,6 +119,16 @@ const schedulerService = {
    */
   async executeScheduledBackup(schedule: any): Promise<void> {
     const scheduleId = schedule.id;
+
+    // Kiểm tra loại lịch
+    if (schedule.type === "file" && schedule.filesyncJobId) {
+      // Lịch chạy cho file sync
+      console.log(`📁 Executing file sync schedule: "${schedule.name}"`);
+      await this.executeFileSync(schedule);
+      return;
+    }
+
+    // Lịch chạy cho DB backup
     const connection = schedule.connection;
     console.log("dss", connection.uri);
 
@@ -118,6 +140,9 @@ const schedulerService = {
 
     // Mark as running
     activeScheduledBackups.set(scheduleId, true);
+
+    // Khai báo backupId ngoài try để catch block có thể access và update status
+    let backupId: string | null = null;
 
     try {
       // 1. Decrypt password
@@ -135,6 +160,7 @@ const schedulerService = {
         type: "scheduled",
         createdBy: schedule.createdBy,
       });
+      backupId = backup.id;
 
       // 3. Execute backup
       const timestamp = new Date()
@@ -153,7 +179,7 @@ const schedulerService = {
       const s3Key = `${connection.type}/${connection.databaseName}/${filename}`;
 
       // Update status to dumping
-      await backupRepository.updateStatus(backup.id, "dumping", { filename });
+      await backupRepository.updateStatus(backupId, "dumping", { filename });
 
       // Build dump command
       const { command, args } = buildDumpCommand({
@@ -167,8 +193,8 @@ const schedulerService = {
         uri: connection.uri || undefined,
       });
 
-      // Execute dump
-      await this.executeCommand(command, args, password);
+      // Execute dump (dùng schedulerService thay vì this để tránh this-binding issue)
+      await schedulerService.executeCommand(command, args, password);
 
       // Get file size
       let uploadFilePath = tempFilePath;
@@ -186,7 +212,7 @@ const schedulerService = {
       const fileSize = stats.size;
 
       // Update progress to uploading
-      await backupRepository.updateStatus(backup.id, "uploading", {
+      await backupRepository.updateStatus(backupId, "uploading", {
         progress: 70,
         fileSize,
       });
@@ -222,8 +248,8 @@ const schedulerService = {
         fs.unlinkSync(tempFilePath);
       }
 
-      // Complete
-      await backupRepository.updateStatus(backup.id, "completed", {
+      // Complete - update backup record
+      await backupRepository.updateStatus(backupId, "completed", {
         progress: 100,
         compressedSize: fileSize,
         filePath: `minio:${s3Key}`,
@@ -260,6 +286,21 @@ const schedulerService = {
       }
     } catch (error: any) {
       console.error(`❌ Scheduled backup failed: "${schedule.name}"`, error);
+
+      // FIX: Update backup record sang "failed" để frontend hiển thị đúng trạng thái.
+      // Trước đây chỉ update schedule, backup record vẫn còn ở "uploading"/"dumping"
+      // khiến frontend poll mãi không dừng.
+      if (backupId) {
+        try {
+          await backupRepository.updateStatus(backupId, "failed", {
+            errorMessage: error.message || "Scheduled backup failed",
+            errorStack: error.stack || null,
+          });
+        } catch (updateErr) {
+          console.error("Failed to update backup status to failed:", updateErr);
+        }
+      }
+
       await this.updateScheduleFailure(
         scheduleId,
         error.message || "Unknown error",
@@ -267,6 +308,109 @@ const schedulerService = {
       );
     } finally {
       activeScheduledBackups.delete(scheduleId);
+    }
+  },
+
+  /**
+   * Execute file sync schedule
+   */
+  async executeFileSync(schedule: any): Promise<void> {
+    const scheduleId = schedule.id;
+    activeScheduledBackups.set(scheduleId, true);
+
+    console.log(
+      `📁 executeFileSync - scheduleId: ${scheduleId}, filesyncJobId: ${schedule.filesyncJobId}, type: ${schedule.type}`,
+    );
+
+    try {
+      // Import filesync engine service
+      const { default: filesyncEngineService } =
+        await import("../../filesync/services/filesync-engine.service");
+
+      // Get job config
+      const { default: filesyncJobRepository } =
+        await import("../../filesync/repositories/filesync-job.repository");
+
+      if (!schedule.filesyncJobId) {
+        console.error(
+          `❌ File sync job ID is undefined for schedule: ${scheduleId}`,
+        );
+        await this.updateScheduleFailure(
+          scheduleId,
+          "File sync job ID is undefined",
+        );
+        return;
+      }
+
+      const job = await filesyncJobService.getById(
+        schedule.filesyncJobId,
+        undefined,
+      );
+
+      if (!job) {
+        console.error(`❌ File sync job not found: ${schedule.filesyncJobId}`);
+        await this.updateScheduleFailure(scheduleId, "File sync job not found");
+        return;
+      }
+
+      console.log(`📁 Running file sync: "${job.name}"`);
+      const result = await filesyncEngineService.runJobSync(
+        job,
+        schedule.createdBy,
+      );
+
+      // Update schedule
+      await this.updateScheduleSuccess(
+        scheduleId,
+        result.status === "completed" ? "completed" : "failed",
+      );
+
+      // Update job status
+      await filesyncJobRepository.update(
+        schedule.filesyncJobId,
+        schedule.createdBy,
+        {
+          lastRunAt: new Date(),
+          lastStatus: result.status,
+          lastLogs: result.logs,
+        },
+      );
+
+      console.log(
+        `✅ File sync completed: ${result.successFiles}/${result.totalFiles} files`,
+      );
+    } catch (error: any) {
+      console.error(`❌ File sync failed for "${schedule.name}":`, error);
+      await this.updateScheduleFailure(scheduleId, error.message);
+    } finally {
+      activeScheduledBackups.delete(scheduleId);
+    }
+  },
+
+  /**
+   * Update schedule success
+   */
+  async updateScheduleSuccess(
+    scheduleId: string,
+    status: string,
+  ): Promise<void> {
+    try {
+      const { default: BackupSchedule } =
+        await import("../../../database/models/BackupSchedule");
+      const schedule = await BackupSchedule.findByPk(scheduleId);
+      if (!schedule) return;
+
+      const nextRunAt = getNextRunTime(schedule.cronExpression);
+
+      await scheduleRepository.update(scheduleId, schedule.createdBy, {
+        lastRunAt: new Date(),
+        lastRunStatus: status,
+        nextRunAt,
+        consecutiveFailures: 0,
+        lastErrorMessage: null,
+      });
+    } catch (error) {
+      console.error("Error updating schedule success:", error);
     }
   },
 

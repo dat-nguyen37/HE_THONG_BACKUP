@@ -82,7 +82,7 @@ export default function SchedulesPage() {
     // Simple cron explanation
     const parts = expression.split(' ')
     if (parts.length >= 5) {
-      const [min, hour, , , dow] = parts
+      const [min, hour] = parts
       if (min.startsWith('*/')) return `Every ${min.slice(2)} minutes`
       if (hour.startsWith('*/')) return `Every ${hour.slice(2)} hours`
       if (min !== '*' && hour !== '*') return `At ${hour}:${min.padStart(2, '0')}`

@@ -72,7 +72,7 @@ class FtpConnector {
         name: item.name,
         path: `${remotePath}/${item.name}`.replace(/\/+/g, '/'),
         size: item.size,
-        modifiedAt: item.modifiedAt,
+        modifiedAt: item.modifiedAt || new Date(),
         isDirectory: item.isDirectory,
       }));
     } catch (err) {
@@ -118,16 +118,8 @@ class FtpConnector {
   async uploadFile(remotePath: string, data: Buffer | Readable): Promise<void> {
     if (!this.client) throw new Error('Not connected');
 
-    if (Buffer.isBuffer(data)) {
-      await this.client.uploadFrom(data, remotePath);
-    } else {
-      // For streams, collect buffer first
-      const chunks: Buffer[] = [];
-      for await (const chunk of data) {
-        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-      }
-      await this.client.uploadFrom(Buffer.concat(chunks), remotePath);
-    }
+    const stream = Buffer.isBuffer(data) ? Readable.from(data) : data;
+    await this.client.uploadFrom(stream, remotePath);
   }
 
   /**

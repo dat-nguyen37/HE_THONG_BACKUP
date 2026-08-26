@@ -27,13 +27,17 @@ export default function LogsPage() {
   const markAllAsReadMutation = useMarkAllAsRead();
   const dismissMutation = useDismissAlert();
 
+  function handleRefresh() {
+    alertsQuery.refetch();
+  }
+
   const alerts = alertsQuery.data?.alerts ?? [];
   const totalPages = alertsQuery.data?.totalPages ?? 1;
   const total = alertsQuery.data?.total ?? 0;
   const unreadCount = alerts.filter((a) => !a.isRead).length;
 
   return (
-    <DashboardLayout title="Logs">
+    <DashboardLayout title="Logs" onRefresh={handleRefresh} isRefreshing={alertsQuery.isFetching}>
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>

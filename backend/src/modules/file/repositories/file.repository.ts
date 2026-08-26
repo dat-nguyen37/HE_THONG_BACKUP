@@ -100,9 +100,11 @@ const fileRepository = {
     return Backup.findAll({
       where: { createdBy: userId, status: 'completed' },
       attributes: [
+        'connectionId',
         [fn('COUNT', col('id')), 'fileCount'],
         [fn('SUM', col('file_size')), 'totalSize'],
       ],
+      group: ['connectionId'],
       raw: true,
     });
   },

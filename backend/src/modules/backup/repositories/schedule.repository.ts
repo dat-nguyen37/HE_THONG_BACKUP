@@ -39,22 +39,18 @@ const scheduleRepository = {
   async findActiveSchedules(): Promise<any[]> {
     return BackupSchedule.findAll({
       where: { isActive: true },
+      attributes: [
+        'id', 'connectionId', 'filesyncJobId', 'type', 'name',
+        'cronExpression', 'timezone', 'isActive', 'lastRunAt',
+        'lastRunStatus', 'nextRunAt', 'consecutiveFailures',
+        'lastErrorMessage', 'createdBy',
+      ],
       include: [
         {
           model: Connection,
           as: "connection",
-          attributes: [
-            "name",
-            "type",
-            "host",
-            "port",
-            "username",
-            "passwordEncrypted",
-            "encryptionIv",
-            "encryptionTag",
-            "databaseName",
-            "uri",
-          ],
+          attributes: ["name", "type", "host", "port", "username", "passwordEncrypted", "encryptionIv", "encryptionTag", "databaseName", "uri"],
+          required: false,
         },
       ],
     });

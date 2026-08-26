@@ -10,6 +10,10 @@ export default function ServersPage() {
   const serversQuery = useServers();
   const deleteMutation = useDeleteServer();
 
+  function handleRefresh() {
+    serversQuery.refetch();
+  }
+
   const [showForm, setShowForm] = useState(false);
 
   const servers = serversQuery.data ?? [];
@@ -21,7 +25,7 @@ export default function ServersPage() {
   }
 
   return (
-    <DashboardLayout title="Máy chủ SSH">
+    <DashboardLayout title="Máy chủ SSH" onRefresh={handleRefresh} isRefreshing={serversQuery.isFetching}>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">

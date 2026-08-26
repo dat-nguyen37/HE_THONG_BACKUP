@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { backupsApi, Backup, BackupProgress } from "../../../services/backupsApi";
-import { schedulesApi, Schedule, PaginatedSchedules } from "../../../services/schedulesApi";
+import { schedulesApi, PaginatedSchedules } from "../../../services/schedulesApi";
 import { connectionsApi, Connection } from "../../../services/connectionsApi";
 
 // ─── Queries ────────────────────────────────────────────────────────────────
@@ -17,17 +17,38 @@ export function useBackup(id: string) {
     queryKey: ["backups", id],
     queryFn: () => backupsApi.getById(id),
     enabled: !!id,
-  });
-}
-
-export function useBackupProgress(id: string, enabled = false) {
-  return useQuery<BackupProgress | null>({
-    queryKey: ["backups", id, "progress"],
-    queryFn: () => backupsApi.getProgress(id),
-    enabled,
+    // Poll khi backup đang running để đảm bảo luôn sync với DB
     refetchInterval: (query) => {
       const status = query.state.data?.status;
       if (status && ["pending", "dumping", "compressing", "uploading"].includes(status)) {
+        return 3000; // poll mỗi 3s khi đang running
+      }
+      return false;
+    },
+  });
+}
+
+export function useBackupProgress(id: string, enabled = false, onProgressNull?: () => void) {
+  return useQuery<BackupProgress | null>({
+    queryKey: ["backups", id, "progress"],
+    queryFn: async () => {
+      const data = await backupsApi.getProgress(id);
+      // Nếu backend trả null → backup đã done/failed, notify để refetch backup status
+      if (data === null) {
+        onProgressNull?.();
+      }
+      return data;
+    },
+    enabled,
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      // Nếu data là undefined → chưa fetch lần nào, tiếp tục poll
+      if (data === undefined) return 2000;
+      // Nếu data là null → backend đã xóa khỏi activeBackups (done/fail)
+      // Dừng poll, onProgressNull đã được gọi để trigger refetch backup
+      if (data === null) return false;
+      // Nếu có data, poll khi đang running
+      if (["pending", "dumping", "compressing", "uploading"].includes(data.status)) {
         return 2000;
       }
       return false;
@@ -77,7 +98,7 @@ export function useCreateSchedule() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: { connectionId: string; name: string; cronExpression: string }) =>
+    mutationFn: (data: { connectionId?: string; filesyncJobId?: string; type?: 'db' | 'file'; name: string; cronExpression: string }) =>
       schedulesApi.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["schedules"] });

@@ -8,7 +8,9 @@ import Connection from './Connection';
  */
 class BackupSchedule extends Model {
   declare id: string;
-  declare connectionId: string;
+  declare connectionId: string | null;
+  declare filesyncJobId: string | null;
+  declare type: 'db' | 'file';
   declare name: string;
   declare cronExpression: string;
   declare timezone: string;
@@ -32,7 +34,20 @@ BackupSchedule.init(
     },
     connectionId: {
       type: DataTypes.UUID,
+      allowNull: true,
+    },
+    filesyncJobId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: 'filesync_jobs',
+        key: 'id',
+      },
+    },
+    type: {
+      type: DataTypes.ENUM('db', 'file'),
       allowNull: false,
+      defaultValue: 'db',
     },
     name: {
       type: DataTypes.STRING(255),

@@ -17,7 +17,6 @@ export default function DestinationsPage() {
   const [rules, setRules] = useState<SyncRule[]>([])
   const [showRules, setShowRules] = useState(false)
   const [showRuleForm, setShowRuleForm] = useState(false)
-  const [editingRule, setEditingRule] = useState<SyncRule | null>(null)
   const [ruleForm, setRuleForm] = useState({
     name: '',
     file_pattern: '*',

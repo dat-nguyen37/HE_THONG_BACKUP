@@ -42,12 +42,13 @@ export function useRestoreProgress(id: string, enabled = false) {
 }
 
 export function useRestoreLogs(id: string) {
+  const queryClient = useQueryClient();
   return useQuery<RestoreLog[]>({
     queryKey: ["restores", id, "logs"],
     queryFn: () => restoresApi.getLogs(id),
     enabled: !!id,
-    refetchInterval: (query) => {
-      const restore = query.client.getQueryData<Restore>(["restores", id]);
+    refetchInterval: () => {
+      const restore = queryClient.getQueryData<Restore>(["restores", id]);
       if (restore && ["pending", "downloading", "creating_safety_snapshot", "restoring"].includes(restore.status)) {
         return 2000;
       }

@@ -2,7 +2,6 @@ import { useState } from "react";
 import {
   Destination,
   ConflictStrategy,
-  SyncRule,
   SyncResult,
   Job,
 } from "../../../services/filesyncApi";

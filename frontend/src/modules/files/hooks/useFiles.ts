@@ -2,7 +2,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   filesApi,
   StorageStats,
-  ConnectionTree,
   FileDetail,
   PaginatedDirectories,
   PaginatedFiles,

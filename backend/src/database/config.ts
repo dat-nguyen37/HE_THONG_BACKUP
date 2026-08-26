@@ -1,14 +1,14 @@
-import { Sequelize } from 'sequelize';
-import dotenv from 'dotenv';
+import { Sequelize } from "sequelize";
+import dotenv from "dotenv";
 
 dotenv.config();
 
 // Database configuration
-const dbHost = process.env.DB_HOST || 'localhost';
-const dbPort = parseInt(process.env.DB_PORT || '5432');
-const dbName = process.env.DB_NAME || 'webbackupmanager';
-const dbUser = process.env.DB_USER || 'postgres';
-const dbPassword = process.env.DB_PASSWORD || '';
+const dbHost = process.env.DB_HOST || "localhost";
+const dbPort = parseInt(process.env.DB_PORT || "5432");
+const dbName = process.env.DB_NAME || "webbackupmanager";
+const dbUser = process.env.DB_USER || "postgres";
+const dbPassword = process.env.DB_PASSWORD || "";
 
 /**
  * Create Sequelize instance with PostgreSQL
@@ -16,8 +16,8 @@ const dbPassword = process.env.DB_PASSWORD || '';
 const sequelize = new Sequelize(dbName, dbUser, dbPassword, {
   host: dbHost,
   port: dbPort,
-  dialect: 'postgres',
-  logging: process.env.NODE_ENV === 'development' ? console.log : false,
+  dialect: "postgres",
+  logging: process.env.NODE_ENV === "development" ? console.log : false,
   pool: {
     max: 20,
     min: 5,
@@ -39,7 +39,7 @@ export const initializeDatabase = async (): Promise<void> => {
     const tempSequelize = new Sequelize({
       host: dbHost,
       port: dbPort,
-      dialect: 'postgres',
+      dialect: "postgres",
       username: dbUser,
       password: dbPassword,
       logging: false,
@@ -47,7 +47,7 @@ export const initializeDatabase = async (): Promise<void> => {
 
     // Check if database exists
     const [results] = await tempSequelize.query(
-      `SELECT 1 FROM pg_database WHERE datname = '${dbName}'`
+      `SELECT 1 FROM pg_database WHERE datname = '${dbName}'`,
     );
 
     if (results.length === 0) {
@@ -63,18 +63,16 @@ export const initializeDatabase = async (): Promise<void> => {
 
     // Authenticate with the target database
     await sequelize.authenticate();
-    console.log('✅ Connected to PostgreSQL database');
+    console.log("✅ Connected to PostgreSQL database");
 
     // Sync all models (create tables if not exist)
-    console.log('🔄 Syncing database models...');
+    console.log("🔄 Syncing database models...");
     await sequelize.sync({
-      alter: process.env.NODE_ENV === 'development',
-      force: false, // Set to true to drop and recreate tables (WARNING: Data loss!)
+      alter: true, // Tự động thêm/sửa columns theo model (KHÔNG xóa data)
     });
-    console.log('✅ Database models synced successfully');
-
+    console.log("✅ Database models synced successfully");
   } catch (error) {
-    console.error('❌ Database initialization failed:', error);
+    console.error("❌ Database initialization failed:", error);
     throw error;
   }
 };

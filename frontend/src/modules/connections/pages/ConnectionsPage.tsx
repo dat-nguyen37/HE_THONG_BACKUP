@@ -12,6 +12,13 @@ export default function ConnectionsPage() {
   const connectionsQuery = useConnections();
   const healthQuery = useConnectionHealth();
 
+  const isRefreshing = connectionsQuery.isFetching;
+
+  function handleRefresh() {
+    connectionsQuery.refetch();
+    healthQuery.refetch();
+  }
+
   const [searchQuery, setSearchQuery] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editingConnection, setEditingConnection] = useState<Connection | null>(
@@ -44,7 +51,7 @@ export default function ConnectionsPage() {
   );
 
   return (
-    <DashboardLayout title="Kết nối Database">
+    <DashboardLayout title="Kết nối Database" onRefresh={handleRefresh} isRefreshing={isRefreshing}>
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="relative">

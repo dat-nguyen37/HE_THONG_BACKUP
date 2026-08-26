@@ -1,20 +1,15 @@
-import FileSyncJob from '../../../database/models/FileSyncJob';
+import { NotFoundError } from "@/modules/auth/types/auth.types";
+import FileSyncJob from "../../../database/models/FileSyncJob";
 
 const filesyncJobRepository = {
   async findAll(userId: string): Promise<FileSyncJob[]> {
     return FileSyncJob.findAll({
       where: { createdBy: userId },
-      order: [['createdAt', 'DESC']],
+      order: [["createdAt", "DESC"]],
     });
   },
 
-  async findById(id: string, userId: string): Promise<FileSyncJob | null> {
-    return FileSyncJob.findOne({
-      where: { id, createdBy: userId },
-    });
-  },
-
-  async findByIdOnly(id: string): Promise<FileSyncJob | null> {
+  async findById(id: string): Promise<FileSyncJob | null> {
     return FileSyncJob.findByPk(id);
   },
 
@@ -22,8 +17,12 @@ const filesyncJobRepository = {
     return FileSyncJob.create(data);
   },
 
-  async update(id: string, userId: string, data: any): Promise<FileSyncJob | null> {
-    const job = await this.findById(id, userId);
+  async update(
+    id: string,
+    userId: string,
+    data: any,
+  ): Promise<FileSyncJob | null> {
+    const job = await this.findById(id);
     if (!job) return null;
     await job.update(data);
     return job;
@@ -39,7 +38,7 @@ const filesyncJobRepository = {
   async findActive(userId: string): Promise<FileSyncJob[]> {
     return FileSyncJob.findAll({
       where: { createdBy: userId, isActive: true },
-      order: [['createdAt', 'DESC']],
+      order: [["createdAt", "DESC"]],
     });
   },
 };

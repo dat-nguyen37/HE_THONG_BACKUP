@@ -188,6 +188,10 @@ export class ScheduleController {
       }
 
       const schedule = await scheduleService.getById(req.params.id, userId);
+      if (!schedule.connectionId) {
+        res.status(400).json({ success: false, error: { code: 'INVALID_SCHEDULE', message: 'Schedule has no connection' } });
+        return;
+      }
       const history = await scheduleService.getHistory(
         schedule.connectionId,
         userId,

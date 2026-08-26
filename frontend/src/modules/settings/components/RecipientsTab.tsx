@@ -2,8 +2,6 @@ import { useState } from "react";
 import { EmailRecipient } from "../../../services/settingsApi";
 import {
   useRecipients,
-  useCreateRecipient,
-  useUpdateRecipient,
   useToggleRecipient,
   useDeleteRecipient,
 } from "../hooks/useSettings";

@@ -20,11 +20,11 @@ export default function JobsPage() {
     setIsLoading(true)
     try {
       const [jobsData, destinationsData] = await Promise.all([
-        filesyncApi.getJobs(page, 20),
+        filesyncApi.getRuns(page, 20),
         filesyncApi.getDestinations(),
       ])
       setJobs(jobsData.data)
-      setTotalPages(jobsData.pagination.total_pages)
+      setTotalPages(jobsData.pagination?.total_pages || 1)
       setDestinations(destinationsData)
     } catch (err) {
       if (err instanceof ApiError) setError(err.message)
@@ -35,7 +35,7 @@ export default function JobsPage() {
 
   async function viewJobDetail(id: string) {
     try {
-      const job = await filesyncApi.getJob(id)
+      const job = await filesyncApi.getRun(id)
       setSelectedJob(job)
     } catch (err) {
       if (err instanceof ApiError) setError(err.message)

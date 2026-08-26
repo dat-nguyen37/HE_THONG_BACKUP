@@ -1,6 +1,6 @@
-import { Client, ConnectConfig, SFTPWrapper, Stats } from 'ssh2';
-import { Readable } from 'stream';
-import encryptionService from '../../connection/services/encryption.service';
+import { Client, ConnectConfig, SFTPWrapper, Stats } from "ssh2";
+import { Readable } from "stream";
+import encryptionService from "../../connection/services/encryption.service";
 
 export interface SftpFileInfo {
   name: string;
@@ -58,7 +58,7 @@ class SftpConnector {
         }
       }
 
-      this.client.on('ready', () => {
+      this.client.on("ready", () => {
         this.client!.sftp((err, sftp) => {
           if (err) {
             reject(err);
@@ -69,7 +69,7 @@ class SftpConnector {
         });
       });
 
-      this.client.on('error', (err) => {
+      this.client.on("error", (err) => {
         reject(err);
       });
 
@@ -95,7 +95,7 @@ class SftpConnector {
    * List files in directory
    */
   async listFiles(remotePath: string): Promise<SftpFileInfo[]> {
-    if (!this.sftp) throw new Error('Not connected');
+    if (!this.sftp) throw new Error("Not connected");
 
     return new Promise((resolve, reject) => {
       this.sftp!.readdir(remotePath, (err, list) => {
@@ -106,7 +106,7 @@ class SftpConnector {
 
         const files: SftpFileInfo[] = list.map((item) => ({
           name: item.filename,
-          path: `${remotePath}/${item.filename}`.replace(/\/+/g, '/'),
+          path: `${remotePath}/${item.filename}`.replace(/\/+/g, "/"),
           size: item.attrs.size,
           modifiedAt: new Date(item.attrs.mtime * 1000),
           isDirectory: (item.attrs.mode & 0o40000) !== 0,
@@ -121,7 +121,7 @@ class SftpConnector {
    * Download file from remote
    */
   async downloadFile(remotePath: string): Promise<Readable> {
-    if (!this.sftp) throw new Error('Not connected');
+    if (!this.sftp) throw new Error("Not connected");
 
     const readStream = this.sftp.createReadStream(remotePath);
     return readStream;
@@ -131,21 +131,21 @@ class SftpConnector {
    * Upload file to remote
    */
   async uploadFile(remotePath: string, data: Buffer | Readable): Promise<void> {
-    if (!this.sftp) throw new Error('Not connected');
+    if (!this.sftp) throw new Error("Not connected");
 
     // Convert Windows path to SFTP path (forward slashes)
-    const sftpPath = remotePath.replace(/\\/g, '/');
-    console.log('📤 [SFTP] Uploading to:', sftpPath);
+    const sftpPath = remotePath.replace(/\\/g, "/");
+    console.log("📤 [SFTP] Uploading to:", sftpPath);
 
     return new Promise((resolve, reject) => {
       const writeStream = this.sftp!.createWriteStream(sftpPath);
 
-      writeStream.on('close', () => {
-        console.log('✅ [SFTP] Upload success:', remotePath);
+      writeStream.on("close", () => {
+        console.log("✅ [SFTP] Upload success:", remotePath);
         resolve();
       });
-      writeStream.on('error', (err) => {
-        console.log('❌ [SFTP] Upload error:', err.message);
+      writeStream.on("error", (err: any) => {
+        console.log("❌ [SFTP] Upload error:", err.message);
         reject(err);
       });
 
@@ -161,7 +161,7 @@ class SftpConnector {
    * Delete file on remote
    */
   async deleteFile(remotePath: string): Promise<void> {
-    if (!this.sftp) throw new Error('Not connected');
+    if (!this.sftp) throw new Error("Not connected");
 
     return new Promise((resolve, reject) => {
       this.sftp!.unlink(remotePath, (err) => {
@@ -175,19 +175,19 @@ class SftpConnector {
    * Create directory on remote
    */
   async mkdir(remotePath: string): Promise<void> {
-    if (!this.sftp) throw new Error('Not connected');
+    if (!this.sftp) throw new Error("Not connected");
 
     // Convert Windows path to SFTP path (forward slashes)
-    const sftpPath = remotePath.replace(/\\/g, '/');
-    console.log('📁 [SFTP] mkdir:', sftpPath);
+    const sftpPath = remotePath.replace(/\\/g, "/");
+    console.log("📁 [SFTP] mkdir:", sftpPath);
 
     return new Promise((resolve, reject) => {
       this.sftp!.mkdir(sftpPath, (err) => {
         if (err) {
-          console.log('❌ [SFTP] mkdir error:', err.message);
+          console.log("❌ [SFTP] mkdir error:", err.message);
           reject(err);
         } else {
-          console.log('✅ [SFTP] mkdir success:', sftpPath);
+          console.log("✅ [SFTP] mkdir success:", sftpPath);
           resolve();
         }
       });
@@ -198,15 +198,15 @@ class SftpConnector {
    * Check if file exists
    */
   async exists(remotePath: string): Promise<boolean> {
-    if (!this.sftp) throw new Error('Not connected');
+    if (!this.sftp) throw new Error("Not connected");
 
     // Convert Windows path to SFTP path (forward slashes)
-    const sftpPath = remotePath.replace(/\\/g, '/');
-    console.log('🔍 [SFTP] Checking exists:', sftpPath);
+    const sftpPath = remotePath.replace(/\\/g, "/");
+    console.log("🔍 [SFTP] Checking exists:", sftpPath);
 
     return new Promise((resolve) => {
       this.sftp!.stat(sftpPath, (err) => {
-        console.log('🔍 [SFTP] exists result:', !err);
+        console.log("🔍 [SFTP] exists result:", !err);
         resolve(!err);
       });
     });
@@ -216,7 +216,7 @@ class SftpConnector {
    * Get file stats
    */
   async stat(remotePath: string): Promise<Stats> {
-    if (!this.sftp) throw new Error('Not connected');
+    if (!this.sftp) throw new Error("Not connected");
 
     return new Promise((resolve, reject) => {
       this.sftp!.stat(remotePath, (err, stats) => {
@@ -229,10 +229,14 @@ class SftpConnector {
   /**
    * Get available disk space
    */
-  async getDiskSpace(): Promise<{ total: number; available: number; used: number }> {
+  async getDiskSpace(): Promise<{
+    total: number;
+    available: number;
+    used: number;
+  }> {
     // SFTP doesn't have a direct way to get disk space
     // We'll use df command via exec if needed
-    throw new Error('Disk space check not supported via SFTP');
+    throw new Error("Disk space check not supported via SFTP");
   }
 }
 

@@ -73,15 +73,26 @@ const scheduleService = {
       );
     }
 
-    // Check duplicate name for same connection
-    const existing = await scheduleRepository.findByConnectionId(
-      data.connectionId,
-      userId,
-    );
-    if (existing.some((s: any) => s.name === data.name)) {
-      throw new ConflictError(
-        "Schedule name already exists for this connection",
+    // Validate type
+    const scheduleType = data.type || 'db';
+    if (scheduleType === 'db' && !data.connectionId) {
+      throw new AppError('connectionId is required for DB schedules', 400, 'MISSING_CONNECTION');
+    }
+    if (scheduleType === 'file' && !data.filesyncJobId) {
+      throw new AppError('filesyncJobId is required for file sync schedules', 400, 'MISSING_JOB');
+    }
+
+    // Check duplicate name (only for DB schedules with connectionId)
+    if (scheduleType === 'db' && data.connectionId) {
+      const existing = await scheduleRepository.findByConnectionId(
+        data.connectionId,
+        userId,
       );
+      if (existing.some((s: any) => s.name === data.name)) {
+        throw new ConflictError(
+          "Schedule name already exists for this connection",
+        );
+      }
     }
 
     // Calculate next run time
@@ -95,13 +106,15 @@ const scheduleService = {
     }
 
     const schedule = await scheduleRepository.create({
-      connectionId: data.connectionId,
+      connectionId: data.connectionId ?? null,
+      filesyncJobId: data.filesyncJobId ?? null,
+      type: scheduleType,
       name: data.name,
       cronExpression: data.cronExpression,
       timezone: data.timezone || "Asia/Ho_Chi_Minh",
       nextRunAt,
       createdBy: userId,
-    });
+    } as any);
 
     // Fetch the created schedule with connection info
     const createdSchedule = await scheduleRepository.findById(
@@ -191,11 +204,13 @@ const scheduleService = {
   },
 
   toResponse(schedule: any): ScheduleResponse {
-    return {
+    const response = {
       id: schedule.id,
       connectionId: schedule.connectionId,
-      connectionName: schedule.connection?.name || "Unknown",
-      connectionType: schedule.connection?.type || "unknown",
+      connectionName: schedule.connection?.name || null,
+      connectionType: schedule.connection?.type || null,
+      filesyncJobId: schedule.filesyncJobId || null,
+      type: schedule.type || 'db',
       name: schedule.name,
       cronExpression: schedule.cronExpression,
       timezone: schedule.timezone,
@@ -209,6 +224,7 @@ const scheduleService = {
       createdAt: schedule.createdAt,
       updatedAt: schedule.updatedAt,
     };
+    return response;
   },
 };
 

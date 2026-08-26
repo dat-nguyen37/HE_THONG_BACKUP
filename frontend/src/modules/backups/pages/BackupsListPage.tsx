@@ -18,7 +18,7 @@ export default function BackupsListPage() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabType>("backup");
   const [backupPage, setBackupPage] = useState(1);
-  const [schedulePage, setSchedulePage] = useState(1);
+  const schedulePage = 1;
   const limit = 10;
   const schedulePageSize = 3;
 
@@ -26,6 +26,14 @@ export default function BackupsListPage() {
   const backupsQuery = useBackups(backupPage, limit);
   const schedulesQuery = useSchedules(schedulePage, schedulePageSize);
   const createBackupMutation = useCreateBackup();
+
+  const isRefreshing = connectionsQuery.isFetching || backupsQuery.isFetching;
+
+  function handleRefresh() {
+    connectionsQuery.refetch();
+    backupsQuery.refetch();
+    schedulesQuery.refetch();
+  }
 
   const connections = connectionsQuery.data ?? [];
   const backups = backupsQuery.data ?? [];
@@ -48,14 +56,14 @@ export default function BackupsListPage() {
 
   if (showSkeleton) {
     return (
-      <DashboardLayout title="Sao lưu">
+      <DashboardLayout title="Sao lưu" onRefresh={handleRefresh} isRefreshing={isRefreshing}>
         <BackupListSkeleton />
       </DashboardLayout>
     );
   }
 
   return (
-    <DashboardLayout title="Sao lưu">
+    <DashboardLayout title="Sao lưu" onRefresh={handleRefresh} isRefreshing={isRefreshing}>
       <div className="w-full min-h-[calc(100vh-6rem)] space-y-6 px-2 sm:px-4 lg:px-6">
         {/* Tab Switcher */}
         <div className="flex flex-col gap-2">

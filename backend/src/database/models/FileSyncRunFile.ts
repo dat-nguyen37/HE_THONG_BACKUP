@@ -3,35 +3,37 @@ import sequelize from '../config';
 
 interface FileSyncRunFileAttributes {
   id: string;
-  jobId: string;
-  sourceId: string;
+  runId: string;
+  jobId?: string | null;
+  sourceId?: string | null;
   fileName: string;
   fileSize: number;
-  sourcePath: string;
-  destPath: string;
+  sourcePath?: string | null;
+  destPath?: string | null;
   status: 'pending' | 'transferring' | 'completed' | 'failed';
-  errorMessage: string | null;
-  retryCount: number;
-  startedAt: Date | null;
-  completedAt: Date | null;
+  errorMessage?: string | null;
+  retryCount?: number;
+  startedAt?: Date | null;
+  completedAt?: Date | null;
   createdAt?: Date;
   updatedAt?: Date;
 }
 
 type FileSyncRunFileCreationAttributes = Optional<
   FileSyncRunFileAttributes,
-  'id' | 'errorMessage' | 'retryCount' | 'startedAt' | 'completedAt' | 'createdAt' | 'updatedAt'
+  'id' | 'jobId' | 'sourceId' | 'sourcePath' | 'destPath' | 'errorMessage' | 'retryCount' | 'startedAt' | 'completedAt' | 'createdAt' | 'updatedAt'
 >;
 
 class FileSyncRunFile extends Model<FileSyncRunFileAttributes, FileSyncRunFileCreationAttributes>
   implements FileSyncRunFileAttributes {
   declare id: string;
-  declare jobId: string;
-  declare sourceId: string;
+  declare runId: string;
+  declare jobId: string | null;
+  declare sourceId: string | null;
   declare fileName: string;
   declare fileSize: number;
-  declare sourcePath: string;
-  declare destPath: string;
+  declare sourcePath: string | null;
+  declare destPath: string | null;
   declare status: 'pending' | 'transferring' | 'completed' | 'failed';
   declare errorMessage: string | null;
   declare retryCount: number;
@@ -48,9 +50,18 @@ FileSyncRunFile.init(
       defaultValue: DataTypes.UUIDV4,
       primaryKey: true,
     },
-    jobId: {
+    runId: {
       type: DataTypes.UUID,
       allowNull: false,
+      references: {
+        model: 'filesync_runs',
+        key: 'id',
+      },
+      onDelete: 'CASCADE',
+    },
+    jobId: {
+      type: DataTypes.UUID,
+      allowNull: true,
       references: {
         model: 'filesync_jobs',
         key: 'id',
@@ -58,7 +69,7 @@ FileSyncRunFile.init(
     },
     sourceId: {
       type: DataTypes.UUID,
-      allowNull: false,
+      allowNull: true,
       references: {
         model: 'filesync_sources',
         key: 'id',
@@ -74,11 +85,11 @@ FileSyncRunFile.init(
     },
     sourcePath: {
       type: DataTypes.STRING(2000),
-      allowNull: false,
+      allowNull: true,
     },
     destPath: {
       type: DataTypes.STRING(2000),
-      allowNull: false,
+      allowNull: true,
     },
     status: {
       type: DataTypes.ENUM('pending', 'transferring', 'completed', 'failed'),
@@ -108,6 +119,7 @@ FileSyncRunFile.init(
     timestamps: true,
     underscored: true,
     indexes: [
+      { fields: ['run_id'] },
       { fields: ['job_id'] },
       { fields: ['source_id'] },
       { fields: ['status'] },

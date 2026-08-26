@@ -15,12 +15,19 @@ export default function BackupDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
+  // Poll backup status khi đang running để catch trạng thái cuối
   const backupQuery = useBackup(id!);
   const isRunning =
     backupQuery.data &&
     RUNNING_STATUSES.includes(backupQuery.data.status);
 
-  const progressQuery = useBackupProgress(id!, isRunning ?? false);
+  // Khi progress = null (backend đã done/fail & xóa khỏi activeBackups),
+  // refetch backup ngay để lấy trạng thái thật từ DB
+  const progressQuery = useBackupProgress(
+    id!,
+    isRunning ?? false,
+    () => backupQuery.refetch(),
+  );
   const cancelMutation = useCancelBackup();
   const retryMutation = useCreateBackup();
 

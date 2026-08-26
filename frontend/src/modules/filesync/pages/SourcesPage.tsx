@@ -81,7 +81,7 @@ export default function SourcesPage() {
       endpoint: source.endpoint || '',
       access_key: '',
       secret_key: '',
-      base_path: source.base_path || '/',
+      base_path: (source as any).base_path || '/',
     })
     setTestResult(null)
     setShowForm(true)
@@ -242,7 +242,7 @@ export default function SourcesPage() {
                   )}
                   <div className="flex justify-between">
                     <span className="text-on-surface-variant">Base Path</span>
-                    <span className="text-on-surface font-mono text-xs">{source.base_path}</span>
+                    <span className="text-on-surface font-mono text-xs">{(source as any).base_path}</span>
                   </div>
                 </div>
 

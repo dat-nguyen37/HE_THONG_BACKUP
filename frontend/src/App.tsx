@@ -17,7 +17,6 @@ import SettingsPage from "./modules/settings/pages/SettingsPage";
 import LogsPage from "./modules/logs/pages/LogsPage";
 import ServersPage from "./modules/servers/pages/ServersPage";
 import ServerDetailPage from "./modules/servers/pages/ServerDetailPage";
-import FileSyncPage from "./modules/filesync/pages/FileSyncPage";
 import ProtectedRoute from "./shared/components/ProtectedRoute";
 
 function App() {

@@ -15,23 +15,23 @@ import SourcesTab from "../../filesync/components/SourcesTab";
 import JobsConfigTab from "../../filesync/components/JobsConfigTab";
 import JobsTab from "../../filesync/components/JobsTab";
 
-type MainTab = "sao-luu" | "dong-bo" | "lich";
+type MainTab = "sao-luu-db" | "sao-luu-file" | "lich";
 type SubTab = "sources" | "jobs" | "runs";
 
 const MAIN_TABS: { key: MainTab; label: string; icon: string }[] = [
-  { key: "sao-luu", label: "Sao lưu", icon: "cloud_upload" },
-  { key: "dong-bo", label: "Đồng bộ file", icon: "sync" },
+  { key: "sao-luu-db", label: "Sao lưu DB", icon: "cloud_upload" },
+  { key: "sao-luu-file", label: "Sao lưu file", icon: "sync" },
   { key: "lich", label: "Lịch chạy", icon: "schedule" },
 ];
 
 export default function BackupsSyncPage() {
   const navigate = useNavigate();
-  const [mainTab, setMainTab] = useState<MainTab>("sao-luu");
+  const [mainTab, setMainTab] = useState<MainTab>("sao-luu-db");
   const [subTab, setSubTab] = useState<SubTab>("sources");
 
   // Backup state
   const [backupPage, setBackupPage] = useState(1);
-  const [schedulePage, setSchedulePage] = useState(1);
+  const schedulePage = 1;
   const limit = 10;
   const schedulePageSize = 3;
 
@@ -95,7 +95,7 @@ export default function BackupsSyncPage() {
         </div>
 
         {/* Tab: Sao lưu */}
-        {mainTab === "sao-luu" && (
+        {mainTab === "sao-luu-db" && (
           <div className="space-y-6">
             <BackupQuickTab
               connections={connections}
@@ -116,7 +116,7 @@ export default function BackupsSyncPage() {
         )}
 
         {/* Tab: Đồng bộ file */}
-        {mainTab === "dong-bo" && (
+        {mainTab === "sao-luu-file" && (
           <div className="space-y-6">
             {/* Sub tabs for FileSync */}
             <div className="inline-flex rounded-lg border border-outline-variant bg-surface-container-low p-1">

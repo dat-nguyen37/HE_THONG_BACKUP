@@ -6,10 +6,9 @@ import Joi from 'joi';
  */
 
 export const createScheduleSchema = Joi.object({
-  connectionId: Joi.string().uuid().required().messages({
-    'string.uuid': 'Invalid connection ID',
-    'any.required': 'Connection ID is required',
-  }),
+  type: Joi.string().valid('db', 'file').default('db'),
+  connectionId: Joi.string().uuid().allow(null, ''),
+  filesyncJobId: Joi.string().uuid().allow(null, ''),
   name: Joi.string().min(1).max(255).required().messages({
     'string.empty': 'Schedule name is required',
     'string.max': 'Schedule name must be at most 255 characters',
@@ -18,6 +17,14 @@ export const createScheduleSchema = Joi.object({
     'string.empty': 'Cron expression is required',
   }),
   timezone: Joi.string().default('Asia/Ho_Chi_Minh'),
+}).custom((value, helpers) => {
+  if (value.type === 'db' && !value.connectionId) {
+    return helpers.error('any.custom', { message: 'Connection ID is required for DB schedules' });
+  }
+  if (value.type === 'file' && !value.filesyncJobId) {
+    return helpers.error('any.custom', { message: 'File sync Job ID is required for file schedules' });
+  }
+  return value;
 });
 
 export const updateScheduleSchema = Joi.object({

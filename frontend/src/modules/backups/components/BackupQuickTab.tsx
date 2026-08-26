@@ -7,7 +7,7 @@ interface Props {
   onSelectConnection: (conn: Connection) => void;
   onStartBackup: () => void;
   isStarting: boolean;
-  schedulesCount: number;
+  schedulesCount?: number;
 }
 
 export default function BackupQuickTab({
@@ -16,10 +16,9 @@ export default function BackupQuickTab({
   onSelectConnection,
   onStartBackup,
   isStarting,
-  schedulesCount,
 }: Props) {
   return (
-    <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+    <div className="grid gap-6">
       {/* Quick Backup */}
       <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6 min-h-[320px] max-w-full">
         <h2 className="font-headline-sm text-headline-sm text-on-surface mb-4">
@@ -121,7 +120,7 @@ export default function BackupQuickTab({
       </div>
 
       {/* Schedule Preview */}
-      <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6">
+      {/* <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6">
         <h2 className="font-headline-sm text-headline-sm text-on-surface mb-4">
           Sao lưu theo lịch
         </h2>
@@ -139,7 +138,7 @@ export default function BackupQuickTab({
               : "Chưa có lịch nào được cấu hình"}
           </p>
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }

@@ -11,9 +11,11 @@ export type ScheduleStatus = "completed" | "failed" | "skipped";
 
 export interface Schedule {
   id: string;
-  connectionId: string;
-  connectionName: string;
-  connectionType: string;
+  connectionId: string | null;
+  connectionName: string | null;
+  connectionType: string | null;
+  filesyncJobId: string | null;
+  type: 'db' | 'file';
   name: string;
   cronExpression: string;
   timezone: string;
@@ -29,7 +31,9 @@ export interface Schedule {
 }
 
 export interface CreateScheduleDTO {
-  connectionId: string;
+  connectionId?: string;
+  filesyncJobId?: string;
+  type?: 'db' | 'file';
   name: string;
   cronExpression: string;
   timezone?: string;

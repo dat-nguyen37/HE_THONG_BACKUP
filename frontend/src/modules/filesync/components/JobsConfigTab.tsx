@@ -7,9 +7,8 @@ import {
   useDeleteJobConfig,
   useToggleJobConfig,
   useSyncDestination,
-  useJob,
 } from "../hooks/useFileSync";
-import { JobConfig, Job } from "../../../services/filesyncApi";
+import { JobConfig, SyncResult } from "../../../services/filesyncApi";
 import SyncResultModal from "./SyncResultModal";
 
 function getStatusIcon(status: string | null) {
@@ -63,6 +62,8 @@ export default function JobsConfigTab() {
     dest_id: "",
     dest_path: "/",
     file_types: ["*"],
+    delete_after_sync: false,
+    conflict_strategy: "skip" as "skip" | "overwrite" | "rename",
   });
 
   function openCreate() {
@@ -74,6 +75,8 @@ export default function JobsConfigTab() {
       dest_id: sources[1]?.id || sources[0]?.id || "",
       dest_path: "/",
       file_types: ["*"],
+      delete_after_sync: false,
+      conflict_strategy: "skip",
     });
     setShowForm(true);
   }
@@ -87,6 +90,8 @@ export default function JobsConfigTab() {
       dest_id: job.dest_id,
       dest_path: job.dest_path,
       file_types: job.file_types,
+      delete_after_sync: job.delete_after_sync,
+      conflict_strategy: job.conflict_strategy,
     });
     setShowForm(true);
   }
@@ -261,7 +266,7 @@ export default function JobsConfigTab() {
                 <div className="flex flex-col gap-1.5">
                   <label className="text-sm font-medium text-on-surface-variant">Kiểu file</label>
                   <div className="flex flex-wrap gap-2">
-                    {["*", ".sql", ".dump", ".gz", ".log", ".bak"].map((type) => (
+                    {["*", ".sql", ".dump", ".gz", ".log", ".bak", ".txt", ".csv", ".doc", ".docx", ".pdf", ".xls", ".xlsx", ".ppt", ".pptx", ".zip", ".rar", ".7z", ".json", ".xml", ".html"].map((type) => (
                       <button
                         key={type}
                         onClick={() => toggleFileType(type)}
@@ -275,6 +280,30 @@ export default function JobsConfigTab() {
                       </button>
                     ))}
                   </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-sm font-medium text-on-surface-variant">Chiến lược khi trùng tên</label>
+                  <select
+                    value={form.conflict_strategy}
+                    onChange={(e) => setForm({ ...form, conflict_strategy: e.target.value as any })}
+                    className="bg-surface-container-high border border-outline-variant rounded-lg p-3 text-on-surface focus:outline-none focus:border-primary"
+                  >
+                    <option value="skip">Bỏ qua (giữ file cũ)</option>
+                    <option value="overwrite">Ghi đè (thay file cũ)</option>
+                    <option value="rename">Đổi tên (giữ cả 2)</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <label className="text-sm font-medium text-on-surface-variant">Xóa file nguồn sau khi đồng bộ</label>
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, delete_after_sync: !form.delete_after_sync })}
+                    className={`w-10 h-5 rounded-full transition-colors ${form.delete_after_sync ? "bg-red-500" : "bg-surface-container-highest"}`}
+                  >
+                    <div className={`w-4 h-4 rounded-full bg-white transition-transform ${form.delete_after_sync ? "translate-x-5" : "translate-x-0.5"}`} />
+                  </button>
                 </div>
               </div>
 
@@ -441,7 +470,7 @@ function JobCard({ job, sourceName, destName, onEdit, onDelete, onToggle, onSync
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-4 text-sm">
+      <div className="mt-3 grid grid-cols-4 gap-4 text-sm">
         <div>
           <span className="text-on-surface-variant text-xs">Nguồn</span>
           <p className="text-on-surface">{job.source_path}</p>
@@ -454,7 +483,19 @@ function JobCard({ job, sourceName, destName, onEdit, onDelete, onToggle, onSync
           <span className="text-on-surface-variant text-xs">Kiểu file</span>
           <p className="text-on-surface">{job.file_types.join(", ")}</p>
         </div>
+        <div>
+          <span className="text-on-surface-variant text-xs">Trùng tên</span>
+          <p className="text-on-surface">
+            {job.conflict_strategy === "skip" ? "Bỏ qua" : job.conflict_strategy === "overwrite" ? "Ghi đè" : "Đổi tên"}
+          </p>
+        </div>
       </div>
+      {job.delete_after_sync && (
+        <div className="mt-2 text-xs text-red-500 flex items-center gap-1">
+          <span className="material-symbols-outlined text-[14px]">delete</span>
+          Xóa file nguồn sau khi sync
+        </div>
+      )}
     </div>
   );
 }

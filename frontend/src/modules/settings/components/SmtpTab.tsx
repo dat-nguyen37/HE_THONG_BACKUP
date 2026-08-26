@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { EmailConfig } from "../../../services/settingsApi";
 import {
   useEmailConfig,
   useUpdateEmailConfig,

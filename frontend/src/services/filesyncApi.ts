@@ -74,15 +74,24 @@ export interface Schedule {
 
 export interface Job {
   id: string
+  job_id?: string
+  job_name?: string
+  source_name?: string
+  source_path?: string
+  dest_name?: string
+  dest_path?: string
+  file_types?: string[]
   schedule_id: string | null
   destination_id: string
   status: JobStatus
   started_at: string
   completed_at: string | null
+  duration?: number
   total_files: number
   success_files: number
   failed_files: number
   logs: string[]
+  errors?: string[]
   created_by: string | null
   created_at: string
 }
@@ -96,6 +105,8 @@ export interface JobConfig {
   dest_id: string
   dest_path: string
   file_types: string[]
+  delete_after_sync: boolean
+  conflict_strategy: 'skip' | 'overwrite' | 'rename'
   is_active: boolean
   last_run_at: string | null
   last_status: string | null
@@ -111,6 +122,8 @@ export interface CreateJobConfigDTO {
   dest_id: string
   dest_path?: string
   file_types?: string[]
+  delete_after_sync?: boolean
+  conflict_strategy?: 'skip' | 'overwrite' | 'rename'
 }
 
 export interface UpdateJobConfigDTO {
@@ -118,6 +131,8 @@ export interface UpdateJobConfigDTO {
   source_path?: string
   dest_path?: string
   file_types?: string[]
+  delete_after_sync?: boolean
+  conflict_strategy?: 'skip' | 'overwrite' | 'rename'
   is_active?: boolean
 }
 

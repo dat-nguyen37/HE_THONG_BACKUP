@@ -83,7 +83,13 @@ export default function ServerDetailPage() {
   function handleConnect() {
     if (!id) return;
     connectMutation.mutate(id, {
-      onSuccess: () => serverQuery.refetch(),
+      onSuccess: async () => {
+        await serverQuery.refetch();
+        // Ép tải lại các thông tin chi tiết ngay sau khi kết nối thành công
+        containersQuery.refetch();
+        systemInfoQuery.refetch();
+        diskUsageQuery.refetch();
+      },
     });
   }
 

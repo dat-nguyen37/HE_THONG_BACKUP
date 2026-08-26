@@ -57,6 +57,18 @@ class S3Connector {
     }
 
     this.client = new S3Client(clientConfig);
+
+    // Test connection by listing objects
+    try {
+      const command = new ListObjectsV2Command({
+        Bucket: this.config.bucket,
+        MaxKeys: 1,
+      });
+      await this.client.send(command);
+    } catch (err: any) {
+      this.client = null;
+      throw new Error(`Kết nối S3 thất bại: ${err.message}`);
+    }
   }
 
   /**
@@ -72,8 +84,10 @@ class S3Connector {
   async listFiles(remotePath: string): Promise<S3FileInfo[]> {
     if (!this.client) throw new Error('Not connected');
 
-    const prefix = remotePath.startsWith('/') ? remotePath.slice(1) : remotePath;
-    const normalizedPrefix = prefix ? `${prefix}/` : '';
+    // Xử lý path: bỏ leading /, giữ nguyên trailing /
+    let prefix = remotePath.startsWith('/') ? remotePath.slice(1) : remotePath;
+    // Nếu path đã có trailing / thì không thêm nữa
+    const normalizedPrefix = prefix ? (prefix.endsWith('/') ? prefix : `${prefix}/`) : '';
 
     console.log('🔍 [S3] Listing files - Bucket:', this.config.bucket, '| Prefix:', normalizedPrefix || '(root)');
 

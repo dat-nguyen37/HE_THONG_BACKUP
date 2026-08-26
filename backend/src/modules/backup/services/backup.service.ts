@@ -145,7 +145,7 @@ const backupService = {
         outputPath: tempFilePath,
       });
       // Execute dump
-      await this.executeCommand(command, args, backupId, connInfo.password);
+      await backupService.executeCommand(command, args, backupId, connInfo.password);
 
       // Get file size - for MongoDB it's a directory, need to tar.gz it first
       let uploadFilePath = tempFilePath;

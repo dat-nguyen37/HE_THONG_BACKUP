@@ -3,37 +3,43 @@ import sequelize from '../config';
 
 interface FileSyncRunAttributes {
   id: string;
-  scheduleId: string | null;
-  destinationId: string;
+  scheduleId?: string | null;
+  destinationId?: string | null;
+  jobId?: string | null;
   status: 'running' | 'completed' | 'failed' | 'partial';
   startedAt: Date;
-  completedAt: Date | null;
+  completedAt?: Date | null;
   totalFiles: number;
   successFiles: number;
   failedFiles: number;
-  logs: string | null;
-  createdBy: string | null;
+  duration?: number;
+  logs?: string | null;
+  errors?: string | null;
+  createdBy?: string | null;
   createdAt?: Date;
   updatedAt?: Date;
 }
 
 type FileSyncRunCreationAttributes = Optional<
   FileSyncRunAttributes,
-  'id' | 'scheduleId' | 'completedAt' | 'totalFiles' | 'successFiles' | 'failedFiles' | 'createdBy' | 'createdAt' | 'updatedAt'
+  'id' | 'scheduleId' | 'destinationId' | 'jobId' | 'completedAt' | 'totalFiles' | 'successFiles' | 'failedFiles' | 'duration' | 'logs' | 'errors' | 'createdBy' | 'createdAt' | 'updatedAt'
 >;
 
 class FileSyncRun extends Model<FileSyncRunAttributes, FileSyncRunCreationAttributes>
   implements FileSyncRunAttributes {
   declare id: string;
   declare scheduleId: string | null;
-  declare destinationId: string;
+  declare destinationId: string | null;
+  declare jobId: string | null;
   declare status: 'running' | 'completed' | 'failed' | 'partial';
   declare startedAt: Date;
   declare completedAt: Date | null;
   declare totalFiles: number;
   declare successFiles: number;
   declare failedFiles: number;
+  declare duration: number;
   declare logs: string | null;
+  declare errors: string | null;
   declare createdBy: string | null;
   declare readonly createdAt: Date;
   declare readonly updatedAt: Date;
@@ -56,9 +62,13 @@ FileSyncRun.init(
     },
     destinationId: {
       type: DataTypes.UUID,
-      allowNull: false,
+      allowNull: true,
+    },
+    jobId: {
+      type: DataTypes.UUID,
+      allowNull: true,
       references: {
-        model: 'filesync_destinations',
+        model: 'filesync_jobs',
         key: 'id',
       },
     },
@@ -86,7 +96,15 @@ FileSyncRun.init(
       type: DataTypes.INTEGER,
       defaultValue: 0,
     },
+    duration: {
+      type: DataTypes.INTEGER,
+      defaultValue: 0,
+    },
     logs: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    errors: {
       type: DataTypes.TEXT,
       allowNull: true,
     },
@@ -107,6 +125,7 @@ FileSyncRun.init(
     underscored: true,
     indexes: [
       { fields: ['destination_id'] },
+      { fields: ['job_id'] },
       { fields: ['schedule_id'] },
       { fields: ['status'] },
       { fields: ['started_at'] },

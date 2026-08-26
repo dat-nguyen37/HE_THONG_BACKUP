@@ -9,6 +9,8 @@ interface FileSyncJobAttributes {
   destId: string;
   destPath: string;
   fileTypes: string[];
+  deleteAfterSync: boolean;
+  conflictStrategy: 'skip' | 'overwrite' | 'rename';
   isActive: boolean;
   lastRunAt: Date | null;
   lastStatus: string | null;
@@ -20,7 +22,7 @@ interface FileSyncJobAttributes {
 
 type FileSyncJobCreationAttributes = Optional<
   FileSyncJobAttributes,
-  'id' | 'isActive' | 'lastRunAt' | 'lastStatus' | 'lastLogs' | 'createdAt' | 'updatedAt'
+  'id' | 'deleteAfterSync' | 'conflictStrategy' | 'isActive' | 'lastRunAt' | 'lastStatus' | 'lastLogs' | 'createdAt' | 'updatedAt'
 >;
 
 class FileSyncJob extends Model<FileSyncJobAttributes, FileSyncJobCreationAttributes>
@@ -32,6 +34,8 @@ class FileSyncJob extends Model<FileSyncJobAttributes, FileSyncJobCreationAttrib
   declare destId: string;
   declare destPath: string;
   declare fileTypes: string[];
+  declare deleteAfterSync: boolean;
+  declare conflictStrategy: 'skip' | 'overwrite' | 'rename';
   declare isActive: boolean;
   declare lastRunAt: Date | null;
   declare lastStatus: string | null;
@@ -82,6 +86,14 @@ FileSyncJob.init(
       type: DataTypes.ARRAY(DataTypes.STRING),
       allowNull: false,
       defaultValue: ['*'],
+    },
+    deleteAfterSync: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false,
+    },
+    conflictStrategy: {
+      type: DataTypes.ENUM('skip', 'overwrite', 'rename'),
+      defaultValue: 'skip',
     },
     isActive: {
       type: DataTypes.BOOLEAN,

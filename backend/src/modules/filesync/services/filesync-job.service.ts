@@ -1,5 +1,5 @@
-import filesyncJobRepository from '../repositories/filesync-job.repository';
-import { NotFoundError } from '../../auth/types/auth.types';
+import filesyncJobRepository from "../repositories/filesync-job.repository";
+import { NotFoundError } from "../../auth/types/auth.types";
 
 function toResponse(job: any) {
   return {
@@ -10,12 +10,14 @@ function toResponse(job: any) {
     dest_id: job.destId,
     dest_path: job.destPath,
     file_types: job.fileTypes,
+    delete_after_sync: job.deleteAfterSync || false,
+    conflict_strategy: job.conflictStrategy || "skip",
     is_active: job.isActive,
     last_run_at: job.lastRunAt?.toISOString() || null,
     last_status: job.lastStatus,
     last_logs: job.lastLogs || [],
     created_by: job.createdBy,
-    created_at: job.createdAt?.toISOString() || '',
+    created_at: job.createdAt?.toISOString() || "",
   };
 }
 
@@ -25,9 +27,9 @@ const filesyncJobService = {
     return jobs.map(toResponse);
   },
 
-  async getById(id: string, userId: string) {
-    const job = await filesyncJobRepository.findById(id, userId);
-    if (!job) throw new NotFoundError('Job not found');
+  async getById(id: string, userId?: string) {
+    const job = await filesyncJobRepository.findById(id);
+    if (!job) throw new NotFoundError("Job not found");
     return toResponse(job);
   },
 
@@ -35,10 +37,12 @@ const filesyncJobService = {
     const job = await filesyncJobRepository.create({
       name: data.name,
       sourceId: data.source_id,
-      sourcePath: data.source_path || '/',
+      sourcePath: data.source_path || "/",
       destId: data.dest_id,
-      destPath: data.dest_path || '/',
-      fileTypes: data.file_types || ['*'],
+      destPath: data.dest_path || "/",
+      fileTypes: data.file_types || ["*"],
+      deleteAfterSync: data.delete_after_sync || false,
+      conflictStrategy: data.conflict_strategy || "skip",
       createdBy: userId,
     });
     return toResponse(job);
@@ -47,24 +51,29 @@ const filesyncJobService = {
   async update(id: string, data: any, userId: string) {
     const updateData: any = {};
     if (data.name) updateData.name = data.name;
-    if (data.source_path !== undefined) updateData.sourcePath = data.source_path;
+    if (data.source_path !== undefined)
+      updateData.sourcePath = data.source_path;
     if (data.dest_path !== undefined) updateData.destPath = data.dest_path;
     if (data.file_types) updateData.fileTypes = data.file_types;
+    if (data.delete_after_sync !== undefined)
+      updateData.deleteAfterSync = data.delete_after_sync;
+    if (data.conflict_strategy)
+      updateData.conflictStrategy = data.conflict_strategy;
     if (data.is_active !== undefined) updateData.isActive = data.is_active;
 
     const job = await filesyncJobRepository.update(id, userId, updateData);
-    if (!job) throw new NotFoundError('Job not found');
+    if (!job) throw new NotFoundError("Job not found");
     return toResponse(job);
   },
 
   async delete(id: string, userId: string) {
     const deleted = await filesyncJobRepository.delete(id, userId);
-    if (!deleted) throw new NotFoundError('Job not found');
+    if (!deleted) throw new NotFoundError("Job not found");
   },
 
   async toggle(id: string, userId: string) {
-    const job = await filesyncJobRepository.findById(id, userId);
-    if (!job) throw new NotFoundError('Job not found');
+    const job = await filesyncJobRepository.findById(id);
+    if (!job) throw new NotFoundError("Job not found");
     const updated = await filesyncJobRepository.update(id, userId, {
       isActive: !job.isActive,
     });
@@ -72,7 +81,7 @@ const filesyncJobService = {
   },
 
   async updateSyncStatus(id: string, status: string, logs?: string[]) {
-    const job = await filesyncJobRepository.findByIdOnly(id);
+    const job = await filesyncJobRepository.findById(id);
     if (job) {
       await job.update({
         lastRunAt: new Date(),

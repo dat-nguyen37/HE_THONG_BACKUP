@@ -18,6 +18,12 @@ export default function RestorePage() {
   const backupsQuery = useCompletedBackups();
   const connectionsQuery = useConnections();
 
+  function handleRefresh() {
+    restoresQuery.refetch();
+    backupsQuery.refetch();
+    connectionsQuery.refetch();
+  }
+
   const restores = restoresQuery.data?.items ?? [];
   const totalPages = restoresQuery.data?.totalPages ?? 1;
   const total = restoresQuery.data?.total ?? 0;
@@ -27,7 +33,7 @@ export default function RestorePage() {
   const showSkeleton = restoresQuery.isPending;
 
   return (
-    <DashboardLayout title="Khôi phục">
+    <DashboardLayout title="Khôi phục" onRefresh={handleRefresh} isRefreshing={restoresQuery.isFetching}>
       <div className="flex items-center justify-between mb-6">
         <p className="text-on-surface-variant text-sm">
           {total} lượt khôi phục

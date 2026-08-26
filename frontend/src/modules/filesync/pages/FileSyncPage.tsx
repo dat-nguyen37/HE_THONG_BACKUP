@@ -7,8 +7,8 @@ import JobsTab from "../components/JobsTab";
 type TabType = "sources" | "jobs" | "runs";
 
 const TABS: Array<{ id: TabType; label: string; icon: string }> = [
-  { id: "sources", label: "Máy chủ", icon: "dns" },
-  { id: "jobs", label: "Đồng bộ", icon: "sync" },
+  { id: "sources", label: "Nguồn & Máy đích", icon: "dns" },
+  { id: "jobs", label: "Công việc", icon: "sync" },
   { id: "runs", label: "Lịch sử", icon: "history" },
 ];
 

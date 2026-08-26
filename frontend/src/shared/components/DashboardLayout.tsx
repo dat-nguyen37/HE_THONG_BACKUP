@@ -50,6 +50,8 @@ const HELP_SECTIONS = [
 interface DashboardLayoutProps {
   children: ReactNode;
   title?: string;
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
 }
 
 const NAV_ITEMS: Array<{
@@ -71,6 +73,8 @@ const NAV_ITEMS: Array<{
 export default function DashboardLayout({
   children,
   title,
+  onRefresh,
+  isRefreshing = false,
 }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
@@ -227,6 +231,20 @@ export default function DashboardLayout({
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-4">
+            {/* Reload button - hiện khi page truyền onRefresh */}
+            {onRefresh && (
+              <button
+                id="page-refresh-btn"
+                onClick={onRefresh}
+                disabled={isRefreshing}
+                title="Tải lại dữ liệu"
+                className={`material-symbols-outlined text-on-surface-variant hover:text-primary transition-all p-2 rounded-lg hover:bg-surface-container-high disabled:opacity-50 disabled:cursor-not-allowed ${
+                  isRefreshing ? "animate-spin" : ""
+                }`}
+              >
+                refresh
+              </button>
+            )}
             <AlertDropdown
               unreadCount={unreadAlertCount}
               onCountChange={setUnreadAlertCount}

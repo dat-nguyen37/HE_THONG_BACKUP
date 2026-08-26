@@ -9,9 +9,17 @@ import sequelize from "./database/config";
 // Module imports
 import { createAuthRoutes, createTwoFactorRoutes } from "./modules/auth";
 import { createConnectionRoutes } from "./modules/connection";
-import { createBackupRoutes, createScheduleRoutes, schedulerService } from "./modules/backup";
+import {
+  createBackupRoutes,
+  createScheduleRoutes,
+  schedulerService,
+} from "./modules/backup";
 import { createRestoreRoutes } from "./modules/restore";
-import { createFileRoutes, createRetentionRoutes, retentionScheduler } from "./modules/file";
+import {
+  createFileRoutes,
+  createRetentionRoutes,
+  retentionScheduler,
+} from "./modules/file";
 import { createDashboardRoutes } from "./modules/dashboard";
 import { createEmailRoutes } from "./modules/email";
 import { createAlertRoutes } from "./modules/alert";
@@ -182,7 +190,9 @@ const seedAdminUser = async (): Promise<void> => {
         role: "admin",
         status: "active",
       });
-      console.log("✅ Admin user created (username: admin, password: Admin@123)");
+      console.log(
+        "✅ Admin user created (username: admin, password: Admin@123)",
+      );
       console.log("⚠️  CHANGE THIS PASSWORD IN PRODUCTION!");
     }
   } catch (error) {

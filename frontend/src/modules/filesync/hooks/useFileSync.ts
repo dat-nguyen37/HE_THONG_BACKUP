@@ -8,7 +8,6 @@ import {
   Job,
   JobFile,
   PaginatedResponse,
-  SyncResult,
   JobConfig,
   CreateJobConfigDTO,
   UpdateJobConfigDTO,
@@ -75,15 +74,15 @@ export function useSchedules() {
 export function useJobs(page = 1, limit = 20) {
   return useQuery<PaginatedResponse<Job>>({
     queryKey: ["filesync", "jobs", page, limit],
-    queryFn: () => filesyncApi.getJobs(page, limit),
+    queryFn: () => filesyncApi.getRuns(page, limit),
   });
 }
 
-export function useJob(id: string) {
-  return useQuery<Job & { files: JobFile[] }>({
+export function useJob(id: string, enabled = true) {
+  return useQuery<Job & { files?: JobFile[] }>({
     queryKey: ["filesync", "jobs", id],
-    queryFn: () => filesyncApi.getJob(id),
-    enabled: !!id,
+    queryFn: () => filesyncApi.getRun(id),
+    enabled: !!id && enabled,
   });
 }
 

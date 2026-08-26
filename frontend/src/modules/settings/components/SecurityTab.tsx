@@ -84,33 +84,36 @@ export default function SecurityTab() {
       )}
 
       {showSetup ? (
-        <TwoFactorSetup onSuccess={handleSetupSuccess} />
+        <TwoFactorSetup
+          onSuccess={handleSetupSuccess}
+          onCancel={() => setShowSetup(false)}
+        />
       ) : (
         <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6">
           <div className="flex items-center gap-4 mb-6">
             <div
               className={`w-16 h-16 rounded-full flex items-center justify-center ${
-                twoFaStatus?.enabled
+                twoFaStatus?.isEnabled
                   ? "bg-green-500/10"
                   : "bg-surface-container-highest"
               }`}
             >
               <span
                 className={`material-symbols-outlined text-3xl ${
-                  twoFaStatus?.enabled ? "text-green-500" : "text-on-surface-variant"
+                  twoFaStatus?.isEnabled ? "text-green-500" : "text-on-surface-variant"
                 }`}
               >
-                {twoFaStatus?.enabled ? "lock" : "lock_open"}
+                {twoFaStatus?.isEnabled ? "lock" : "lock_open"}
               </span>
             </div>
             <div>
               <h3 className="text-on-surface font-semibold">
-                {twoFaStatus?.enabled
+                {twoFaStatus?.isEnabled
                   ? "2FA đang được kích hoạt"
                   : "2FA chưa được kích hoạt"}
               </h3>
               <p className="text-on-surface-variant text-sm">
-                {twoFaStatus?.enabled
+                {twoFaStatus?.isEnabled
                   ? "Tài khoản của bạn được bảo vệ bởi xác thực hai lớp"
                   : "Bật 2FA để tăng cường bảo mật tài khoản"}
               </p>
@@ -118,7 +121,7 @@ export default function SecurityTab() {
           </div>
 
           <div className="flex gap-3">
-            {!twoFaStatus?.enabled ? (
+            {!twoFaStatus?.isEnabled ? (
               <button
                 onClick={() => setShowSetup(true)}
                 className="px-6 py-2.5 bg-primary text-on-primary rounded-lg font-medium hover:opacity-90 transition-opacity"
@@ -147,7 +150,7 @@ export default function SecurityTab() {
           </div>
 
           {/* 2FA Enabled Info */}
-          {twoFaStatus?.enabled && (
+          {twoFaStatus?.isEnabled && (
             <div className="mt-6 pt-6 border-t border-outline-variant space-y-3">
               <div className="flex justify-between">
                 <span className="text-on-surface-variant text-sm">

@@ -18,8 +18,9 @@ const fileService = {
     const retentionConfigs = await import('../repositories/retention.repository').then(m => m.default.findAllByUser(userId));
     const retentionMap = new Map(retentionConfigs.map((r: any) => [r.connectionId, r.retentionDays]));
 
+    const stats = await fileRepository.getFileStats(userId);
+
     const directories = await Promise.all(connections.map(async (conn: any) => {
-      const stats = await fileRepository.getFileStats(userId);
       const connStats = stats.find((s: any) => s.connectionId === conn.id) || { fileCount: 0, totalSize: 0 };
 
       return {

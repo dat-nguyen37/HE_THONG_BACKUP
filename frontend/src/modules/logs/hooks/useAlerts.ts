@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { alertsApi, Alert, PaginatedAlerts } from "../../../services/alertsApi";
+import { alertsApi, PaginatedAlerts } from "../../../services/alertsApi";
 
 export interface AlertParams {
   page?: number;

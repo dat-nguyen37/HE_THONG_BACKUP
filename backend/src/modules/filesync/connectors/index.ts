@@ -76,7 +76,7 @@ export function createSourceConnector(source: FileSyncSource): Connector {
     bucket: source.bucket || undefined,
     region: source.region || undefined,
     endpoint: source.endpoint || undefined,
-    basePath: source.basePath || undefined,
+    // basePath: source.basePath || undefined,
   };
 
   // Decrypt credentials
