@@ -52,7 +52,7 @@ export default function RestorePage() {
       </div>
 
       {restoresQuery.error && (
-        <div className="mb-4 p-3 rounded bg-[#ef4444]/10 border border-[#ef4444]/20 text-[#ef4444] text-sm">
+        <div className="mb-4 p-3 rounded bg-error/10 border border-error/20 text-error text-sm">
           {restoresQuery.error.message}
         </div>
       )}

@@ -114,22 +114,22 @@ export default function RecipientsTab() {
               {/* Notification preferences */}
               <div className="flex gap-2 mt-3 flex-wrap">
                 {recipient.notifyOnBackupSuccess && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-500/10 text-green-500">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-success/10 text-success">
                     Backup ✓
                   </span>
                 )}
                 {recipient.notifyOnBackupFailure && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-500/10 text-red-500">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-error/10 text-error">
                     Backup ✗
                   </span>
                 )}
                 {recipient.notifyOnRestoreSuccess && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-500/10 text-green-500">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-success/10 text-success">
                     Restore ✓
                   </span>
                 )}
                 {recipient.notifyOnRestoreFailure && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-500/10 text-red-500">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-error/10 text-error">
                     Restore ✗
                   </span>
                 )}

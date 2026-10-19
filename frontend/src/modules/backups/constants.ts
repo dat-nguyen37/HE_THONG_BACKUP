@@ -24,8 +24,8 @@ export const BACKUP_STATUS_MAP: Record<
   },
   completed: {
     label: "Thành công",
-    color: "text-green-500",
-    dotColor: "bg-green-500",
+    color: "text-success",
+    dotColor: "bg-success",
   },
   failed: { label: "Thất bại", color: "text-error", dotColor: "bg-error" },
   cancelled: {
@@ -65,9 +65,9 @@ export const BACKUP_STATUS_DETAIL: Record<
   },
   completed: {
     label: "Completed",
-    color: "text-green-500",
-    bgColor: "bg-green-500/10",
-    dotColor: "bg-green-500",
+    color: "text-success",
+    bgColor: "bg-success/10",
+    dotColor: "bg-success",
   },
   failed: {
     label: "Failed",
@@ -87,7 +87,7 @@ export const SCHEDULE_STATUS_COLORS: Record<
   string,
   { text: string; bg: string }
 > = {
-  completed: { text: "text-green-500", bg: "bg-green-500/10" },
+  completed: { text: "text-success", bg: "bg-success/10" },
   failed: { text: "text-error", bg: "bg-error/10" },
   skipped: { text: "text-on-surface-variant", bg: "bg-on-surface-variant/10" },
 };

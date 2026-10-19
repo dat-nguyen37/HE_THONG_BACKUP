@@ -148,13 +148,13 @@ export default function SourcesTab() {
   function getTypeColor(type: CloudSourceType) {
     switch (type) {
       case "sftp":
-        return "bg-blue-500";
+        return "bg-primary";
       case "ftp":
-        return "bg-green-500";
+        return "bg-success";
       case "s3":
-        return "bg-orange-500";
+        return "bg-warning";
       default:
-        return "bg-gray-500";
+        return "bg-outline";
     }
   }
 
@@ -221,7 +221,7 @@ export default function SourcesTab() {
                   </div>
                 </div>
                 <div
-                  className={`w-2 h-2 rounded-full ${source.is_active ? "bg-green-500" : "bg-gray-400"}`}
+                  className={`w-2 h-2 rounded-full ${source.is_active ? "bg-success" : "bg-outline"}`}
                 />
               </div>
 
@@ -244,10 +244,10 @@ export default function SourcesTab() {
                   <span
                     className={`w-2 h-2 rounded-full ${
                       source.last_test_status === "success"
-                        ? "bg-green-500"
+                        ? "bg-success"
                         : source.last_test_status === "failed"
-                          ? "bg-red-500"
-                          : "bg-gray-400"
+                          ? "bg-error"
+                          : "bg-outline"
                     }`}
                   />
                   <span className="text-xs text-on-surface-variant">
@@ -269,7 +269,7 @@ export default function SourcesTab() {
                 <button
                   onClick={() => handleTestSource(source)}
                   disabled={testingId === source.id}
-                  className="flex-1 px-3 py-2 text-sm bg-green-500/10 text-green-500 rounded-lg hover:bg-green-500/20 disabled:opacity-50 flex items-center justify-center gap-1"
+                  className="flex-1 px-3 py-2 text-sm bg-success/10 text-success rounded-lg hover:bg-success/20 disabled:opacity-50 flex items-center justify-center gap-1"
                 >
                   {testingId === source.id ? (
                     <>
@@ -310,7 +310,7 @@ export default function SourcesTab() {
                     if (confirm("Xóa nguồn này?"))
                       deleteMutation.mutate(source.id);
                   }}
-                  className="px-3 py-2 text-sm bg-red-500/10 text-red-500 rounded-lg hover:bg-red-500/20"
+                  className="px-3 py-2 text-sm bg-error/10 text-error rounded-lg hover:bg-error/20"
                 >
                   <span className="material-symbols-outlined text-[18px]">
                     delete
@@ -327,20 +327,20 @@ export default function SourcesTab() {
         <div
           className={`p-4 rounded-xl border ${
             testResult.success
-              ? "bg-green-500/10 border-green-500/20"
-              : "bg-red-500/10 border-red-500/20"
+              ? "bg-success/10 border-success/20"
+              : "bg-error/10 border-error/20"
           }`}
         >
           <div className="flex items-center gap-2">
             <span
               className={`material-symbols-outlined ${
-                testResult.success ? "text-green-500" : "text-red-500"
+                testResult.success ? "text-success" : "text-error"
               }`}
             >
               {testResult.success ? "check_circle" : "error"}
             </span>
             <span
-              className={testResult.success ? "text-green-500" : "text-red-500"}
+              className={testResult.success ? "text-success" : "text-error"}
             >
               {testResult.message}
             </span>
@@ -461,7 +461,7 @@ export default function SourcesTab() {
                   </button>
                   {testResult && (
                     <span
-                      className={`text-sm ${testResult.success ? "text-green-500" : "text-red-500"}`}
+                      className={`text-sm ${testResult.success ? "text-success" : "text-error"}`}
                     >
                       {testResult.message}
                     </span>

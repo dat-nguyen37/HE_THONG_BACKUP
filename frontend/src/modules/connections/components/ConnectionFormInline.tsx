@@ -344,7 +344,7 @@ export default function ConnectionFormInline({ editingConnection, onClose }: Pro
         ) : testResult ? (
           <>
             <span
-              className={`material-symbols-outlined ${testResult.success ? "text-green-500" : "text-[#ef4444]"}`}
+              className={`material-symbols-outlined ${testResult.success ? "text-success" : "text-error"}`}
             >
               {testResult.success ? "check_circle" : "error"}
             </span>

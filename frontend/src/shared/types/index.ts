@@ -15,18 +15,21 @@ export interface DbTypeConfig {
   port: number
 }
 
+// Nguồn duy nhất cho nhãn/màu/port theo loại CSDL. Màu chỉ dùng cho ô vuông nhỏ cạnh tên (DbTypeTag),
+// icon trung tính "database" cho mọi loại (DESIGN.md §5).
 export const DB_TYPE_CONFIG: Record<DatabaseType, DbTypeConfig> = {
-  postgresql: { icon: 'pets', color: '#336791', label: 'PostgreSQL', port: 5432 },
-  mysql: { icon: 'water_drop', color: '#4479A1', label: 'MySQL', port: 3306 },
-  mongodb: { icon: 'eco', color: '#47A248', label: 'MongoDB', port: 27017 },
-  mssql: { icon: 'storage', color: '#CC2927', label: 'MSSQL', port: 1433 },
+  postgresql: { icon: 'database', color: '#4f86c6', label: 'PostgreSQL', port: 5432 },
+  mysql: { icon: 'database', color: '#e48e00', label: 'MySQL', port: 3306 },
+  mongodb: { icon: 'database', color: '#4fa94d', label: 'MongoDB', port: 27017 },
+  mssql: { icon: 'database', color: '#d9534f', label: 'MSSQL', port: 1433 },
 }
 
-export const DB_TYPE_COLORS: Record<string, string> = {
-  postgresql: '#336791',
-  mysql: '#4479A1',
-  mongodb: '#47A248',
-  mssql: '#CC2927',
+export const DB_TYPE_COLORS: Record<string, string> = Object.fromEntries(
+  Object.entries(DB_TYPE_CONFIG).map(([k, v]) => [k, v.color]),
+)
+
+export function getDbTypeConfig(type: string | null | undefined): DbTypeConfig {
+  return DB_TYPE_CONFIG[type as DatabaseType] ?? { icon: 'database', color: '#6b7480', label: type || 'Không rõ', port: 0 }
 }
 
 // ─── Connection Types ────────────────────────────────────────────────────────

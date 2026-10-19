@@ -73,7 +73,7 @@ export default function FileInfoCard({ file }: Props) {
           <span className="text-on-surface-variant text-[10px] uppercase tracking-wider">
             Integrity
           </span>
-          <p className="text-green-500 text-sm font-medium mt-1 flex items-center justify-center gap-1">
+          <p className="text-success text-sm font-medium mt-1 flex items-center justify-center gap-1">
             <span className="material-symbols-outlined text-[14px]">
               verified
             </span>{" "}

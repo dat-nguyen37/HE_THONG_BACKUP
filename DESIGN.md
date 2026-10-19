@@ -30,39 +30,41 @@
 - Nền trạng thái dùng biến thể `-container` hoặc màu chính với độ mờ `/10`–`/15`; chữ dùng màu chính.
 - Không truyền đạt trạng thái chỉ bằng màu — luôn kèm icon hoặc chữ.
 
-### 2.2 Bảng token (Dark)
+### 2.2 Bảng token — phương án B "Graphite + xanh dương" (chốt 2026-10-19)
 
-Giữ tên token M3 đang dùng (đã có ~1000 chỗ dùng), bổ sung nhóm ngữ nghĩa còn thiếu.
+Giữ tên token M3 (đã có ~1000 chỗ dùng), giá trị khai báo bằng biến CSS `--c-*` trong `src/index.css`; `tailwind.config.js` chỉ trỏ tới biến (`rgb(var(--c-x) / <alpha-value>)`) nên dùng được `/10`, `/20`. Thêm theme sáng sau này = thêm một khối biến, không sửa component.
 
 | Nhóm | Token Tailwind | Giá trị | Dùng cho |
 |---|---|---|---|
-| Nền | `background` / `surface` | `#10131a` | Nền trang (thay `#0a0a0a` trong `index.css`) |
-| | `surface-container-lowest` | `#0b0e15` | Input, vùng code/log |
-| | `surface-container-low` | `#191b23` | Sidebar, card, bảng |
-| | `surface-container` | `#1d2027` | Modal, dropdown, hàng hover |
-| | `surface-container-high` | `#272a31` | Hàng được chọn, tab active, tooltip |
-| | `surface-container-highest` | `#32353c` | Nút phụ, chip, thanh tiến trình nền |
-| Chữ | `on-surface` | `#e1e2ec` | Chữ chính |
-| | `on-surface-variant` | `#c2c6d6` | Chữ phụ, nhãn, header bảng |
-| | `outline` | `#8c909f` | Placeholder, chữ vô hiệu, icon phụ |
-| Viền | `outline-variant` | `#424754` | Viền card, input, đường kẻ bảng |
-| Nhấn | `primary` | `#adc6ff` | Link, icon active, focus ring, trạng thái *đang chạy* |
-| | `on-primary` | `#002e6a` | Chữ trên nền `primary` |
-| | `primary-container` | `#4d8eff` | Chỉ dùng cho thanh tiến trình / biểu đồ |
-| | `secondary` | `#b4c5ff` | Thông tin (info) |
-| | `tertiary` | `#ffb786` | Điểm nhấn hiếm (badge "Mới", MSSQL) |
-| **Thêm mới** | `success` / `success-container` | `#7dd99a` / `#0f3a22` | Hoàn thành, kết nối OK, healthy |
-| **Thêm mới** | `warning` / `warning-container` | `#f2c46d` / `#3f2e00` | Cảnh báo, sắp hết dung lượng, lâu chưa backup |
-| Lỗi | `error` / `error-container` / `on-error-container` | `#ffb4ab` / `#93000a` / `#ffdad6` | Thất bại, lỗi validate, nút nguy hiểm |
+| Nền | `background` / `surface` | `#0d0f12` | Nền trang |
+| | `surface-container-lowest` | `#090b0e` | Input, vùng code/log |
+| | `surface-container-low` | `#14171c` | Sidebar, card, bảng |
+| | `surface-container` | `#1b1f25` | Modal, dropdown, header bảng, hàng hover |
+| | `surface-container-high` | `#222730` | Hàng được chọn, mục menu active, toast |
+| | `surface-container-highest` | `#2a2f38` | Chip, nền thanh tiến trình, badge trung tính |
+| Chữ | `on-surface` | `#e6e8eb` | Chữ chính |
+| | `on-surface-variant` | `#9aa3ae` | Chữ phụ, nhãn, header bảng |
+| | `outline` | `#6b7480` | Placeholder, chữ vô hiệu, icon phụ |
+| Viền | `outline-variant` | `#2a3039` | Viền card, input, đường kẻ bảng |
+| Nhấn | `primary` | `#6ea0ff` | Link, icon active, focus ring, trạng thái *đang chạy* (chữ) |
+| | `primary-container` / `on-primary-container` | `#2f6fef` / `#ffffff` | **Nền nút chính**, thanh tiến trình |
+| | `secondary` = `info` | `#5fb7ea` | Thông tin |
+| | `tertiary` | `#f0a868` | Điểm nhấn hiếm |
+| Trạng thái | `success` / `success-container` | `#3ecf8e` / `#0f2e1f` | Hoàn thành, kết nối OK |
+| | `warning` / `warning-container` | `#e8a93a` / `#33260a` | Cảnh báo, lâu chưa backup |
+| | `error` / `error-container` / `on-error-container` | `#f2555a` / `#3a1517` / `#ff9a9d` | Thất bại; nút nguy hiểm = `error-container` + `on-error-container` |
 
-### 2.3 Cách khai báo (khi refactor)
+> Nút chính dùng `bg-primary-container text-on-primary-container` (component `Button variant="primary"`), **không** dùng `bg-primary` — `primary` là màu chữ/icon.
+
+Màu loại CSDL: chỉ ở `DB_TYPE_CONFIG` (`shared/types`) và chỉ hiển thị qua `<DbTypeTag>` (ô vuông 8px + tên).
+
+### 2.3 Cách khai báo
 
 ```css
-/* index.css */
+/* src/index.css */
 :root {
-  --c-background: 16 19 26;        /* #10131a, dạng RGB để dùng /alpha */
-  --c-surface-low: 25 27 35;
-  --c-success: 125 217 154;
+  --c-background: 13 15 18;   /* #0d0f12 — dạng "R G B" để dùng /alpha */
+  --c-success: 62 207 142;
   /* ... */
 }
 ```
@@ -75,7 +77,7 @@ colors: { background: "rgb(var(--c-background) / <alpha-value>)", success: "rgb(
 
 | Đang dùng | Thay bằng |
 |---|---|
-| `#0a0a0a`, `#181818`, `#111111` (index.css) | `background`, `surface-container-low`, `surface-container-lowest` |
+| `#0a0a0a`, `#181818`, `#111111` (index.css) | `background`, `surface-container-low`, `surface-container-lowest` (đã làm) |
 | `green-500`, `#22c55e` | `success` |
 | `red-500`, `#ef4444` | `error` (chữ/viền), `error-container` (nền nút nguy hiểm) |
 | `yellow-500`, `#f59e0b` | `warning` |
@@ -181,7 +183,20 @@ Icon loại CSDL (`shared/utils/format.ts`) nên đổi khỏi icon ngẫu nhiê
 
 ## 7. Component dùng chung
 
-Tất cả nằm trong `frontend/src/shared/components/`. Module **không** tự viết lại. Hiện `Modal`, `TabBar`, `PaginationControls`, `ErrorBanner`, `LoadingSpinner` có sẵn nhưng chưa được dùng — chuẩn hoá theo đặc tả dưới rồi thay dần.
+Tất cả nằm trong `frontend/src/shared/`. Module **không** tự viết lại.
+
+| Cần | Dùng |
+|---|---|
+| Nút | `Button` (`variant`, `size`, `icon`, `loading`), `IconButton` (bắt buộc `label`) — `components/Button.tsx` |
+| Form | `Field` + `Input` / `PasswordInput` / `Select` / `Textarea` / `Checkbox` — `components/Field.tsx` |
+| Khung | `Card`, `CardHeader`, `InfoItem` — `components/Card.tsx`; `PageHeader` |
+| Trạng thái | `StatusBadge`, `Badge`, `StatusDot` — map ở `constants/status.ts` (`STATUS_META`, `isInProgress`) |
+| Danh sách | `DataTable` (bảng desktop + thẻ mobile + skeleton/rỗng/lỗi), `Pagination` |
+| Điều hướng | `Tabs` (`underline` / `segment`) + `useTabParam` đồng bộ `?tab=` |
+| Hộp thoại | `Modal`; xác nhận: `const confirm = useConfirm()` (`providers/ConfirmProvider`, có `typeToConfirm`) |
+| Thông báo | `const toast = useToast()` → `toast.success(...)`; `errorMessage(err)` (`providers/ToastProvider`) |
+| Trạng thái vùng | `EmptyState`, `ErrorState`, `Skeleton`, `SkeletonRows`, `Spinner`, `LoadingBlock`, `ProgressBar` — `components/States.tsx` |
+| Khác | `Icon`, `DbTypeTag`, `cn()` (`utils/cn.ts`) |
 
 ### 7.1 Button
 | Variant | Class gốc | Khi nào |

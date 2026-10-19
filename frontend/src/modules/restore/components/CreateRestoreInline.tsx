@@ -121,12 +121,12 @@ export default function CreateRestoreInline({
             onChange={(e) => setConfirmDbName(e.target.value)}
             className={`bg-surface-container-lowest border rounded-lg p-3 text-on-surface focus:border-primary outline-none ${
               confirmDbName && confirmDbName !== targetDbName
-                ? "border-[#ef4444]"
+                ? "border-error"
                 : "border-outline-variant"
             }`}
           />
           {confirmDbName && confirmDbName !== targetDbName && (
-            <p className="text-[#ef4444] text-xs">Tên database không khớp</p>
+            <p className="text-error text-xs">Tên database không khớp</p>
           )}
         </div>
       </div>
@@ -141,7 +141,7 @@ export default function CreateRestoreInline({
         <button
           onClick={handleCreate}
           disabled={createMutation.isPending || !isFormValid}
-          className="flex-[2] py-2.5 bg-[#ef4444] text-white rounded-lg font-headline-sm active:scale-95 transition-all disabled:opacity-50"
+          className="flex-[2] py-2.5 bg-error text-white rounded-lg font-headline-sm active:scale-95 transition-all disabled:opacity-50"
         >
           {createMutation.isPending
             ? "Đang bắt đầu..."

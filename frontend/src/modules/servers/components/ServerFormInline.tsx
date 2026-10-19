@@ -195,7 +195,7 @@ export default function ServerFormInline({ onClose }: Props) {
         <div
           className={`mt-4 p-3 rounded-lg text-sm ${
             testResult.success
-              ? "bg-green-500/10 border border-green-500/20 text-green-500"
+              ? "bg-success/10 border border-success/20 text-success"
               : "bg-error/10 border border-error/20 text-error"
           }`}
         >

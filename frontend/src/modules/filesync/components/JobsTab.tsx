@@ -64,41 +64,41 @@ export default function JobsTab() {
         return {
           icon: 'check_circle',
           label: 'Thành công',
-          color: 'text-green-500',
-          bg: 'bg-green-500/10 border-green-500/20 text-green-500',
-          dot: 'bg-green-500',
+          color: 'text-success',
+          bg: 'bg-success/10 border-success/20 text-success',
+          dot: 'bg-success',
         }
       case 'failed':
         return {
           icon: 'error',
           label: 'Thất bại',
-          color: 'text-red-500',
-          bg: 'bg-red-500/10 border-red-500/20 text-red-500',
-          dot: 'bg-red-500',
+          color: 'text-error',
+          bg: 'bg-error/10 border-error/20 text-error',
+          dot: 'bg-error',
         }
       case 'partial':
         return {
           icon: 'warning',
           label: 'Một phần',
-          color: 'text-yellow-500',
-          bg: 'bg-yellow-500/10 border-yellow-500/20 text-yellow-500',
-          dot: 'bg-yellow-500',
+          color: 'text-warning',
+          bg: 'bg-warning/10 border-warning/20 text-warning',
+          dot: 'bg-warning',
         }
       case 'running':
         return {
           icon: 'sync',
           label: 'Đang chạy',
-          color: 'text-blue-500',
-          bg: 'bg-blue-500/10 border-blue-500/20 text-blue-500',
-          dot: 'bg-blue-500 animate-pulse',
+          color: 'text-primary',
+          bg: 'bg-primary/10 border-primary/20 text-primary',
+          dot: 'bg-primary animate-pulse',
         }
       default:
         return {
           icon: 'schedule',
           label: status,
-          color: 'text-gray-400',
-          bg: 'bg-gray-500/10 border-gray-500/20 text-gray-400',
-          dot: 'bg-gray-400',
+          color: 'text-outline',
+          bg: 'bg-outline/10 border-outline/20 text-outline',
+          dot: 'bg-outline',
         }
     }
   }
@@ -127,9 +127,9 @@ export default function JobsTab() {
       </div>
 
       {error && (
-        <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-lg text-red-500 text-sm flex items-center justify-between">
+        <div className="p-4 bg-error/10 border border-error/20 rounded-lg text-error text-sm flex items-center justify-between">
           <span>{error}</span>
-          <button onClick={() => setError(null)} className="text-red-500 hover:text-red-400">
+          <button onClick={() => setError(null)} className="text-error hover:text-error">
             <span className="material-symbols-outlined text-[18px]">close</span>
           </button>
         </div>
@@ -192,9 +192,9 @@ export default function JobsTab() {
                         </div>
                       </td>
                       <td className="px-4 py-3.5 whitespace-nowrap text-sm">
-                        <span className="font-semibold text-green-500">{job.success_files}</span>
+                        <span className="font-semibold text-success">{job.success_files}</span>
                         {job.failed_files > 0 && (
-                          <span className="text-red-500 font-semibold ml-1">
+                          <span className="text-error font-semibold ml-1">
                             ({job.failed_files} lỗi)
                           </span>
                         )}
@@ -326,14 +326,14 @@ export default function JobsTab() {
 
               {/* 3 Metric Cards */}
               <div className="grid grid-cols-3 gap-3">
-                <div className="bg-green-500/10 border border-green-500/20 rounded-xl p-3.5 text-center">
-                  <div className="text-green-500 text-2xl font-bold">
+                <div className="bg-success/10 border border-success/20 rounded-xl p-3.5 text-center">
+                  <div className="text-success text-2xl font-bold">
                     {selectedJob.success_files}
                   </div>
                   <div className="text-on-surface-variant text-xs mt-0.5">Thành công</div>
                 </div>
-                <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-3.5 text-center">
-                  <div className="text-red-500 text-2xl font-bold">
+                <div className="bg-error/10 border border-error/20 rounded-xl p-3.5 text-center">
+                  <div className="text-error text-2xl font-bold">
                     {selectedJob.failed_files}
                   </div>
                   <div className="text-on-surface-variant text-xs mt-0.5">Thất bại</div>
@@ -349,13 +349,13 @@ export default function JobsTab() {
               {/* Errors section if any */}
               {selectedJob.errors && selectedJob.errors.length > 0 && (
                 <div>
-                  <h4 className="text-red-500 font-medium text-sm mb-2 flex items-center gap-1.5">
+                  <h4 className="text-error font-medium text-sm mb-2 flex items-center gap-1.5">
                     <span className="material-symbols-outlined text-[18px]">error</span>
                     Lỗi phát sinh:
                   </h4>
-                  <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-3 max-h-36 overflow-y-auto space-y-1">
+                  <div className="bg-error/10 border border-error/20 rounded-xl p-3 max-h-36 overflow-y-auto space-y-1">
                     {selectedJob.errors.map((err, i) => (
-                      <p key={i} className="text-red-400 text-xs font-mono">
+                      <p key={i} className="text-error text-xs font-mono">
                         • {err}
                       </p>
                     ))}
@@ -378,7 +378,7 @@ export default function JobsTab() {
                         <div className="flex items-center gap-2 min-w-0 pr-2">
                           <span
                             className={`material-symbols-outlined text-[16px] flex-shrink-0 ${
-                              file.status === 'completed' ? 'text-green-500' : 'text-red-500'
+                              file.status === 'completed' ? 'text-success' : 'text-error'
                             }`}
                           >
                             {file.status === 'completed' ? 'check_circle' : 'error'}
@@ -391,7 +391,7 @@ export default function JobsTab() {
                           <span className="font-mono">{formatBytes(file.file_size)}</span>
                           {file.error_message && (
                             <span
-                              className="text-red-400 text-[11px] max-w-[180px] truncate"
+                              className="text-error text-[11px] max-w-[180px] truncate"
                               title={file.error_message}
                             >
                               {file.error_message}

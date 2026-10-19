@@ -38,7 +38,7 @@ export default function BackupCodes({ backupCodes, onSave }: BackupCodesProps) {
   return (
     <>
       <div className="flex items-center gap-3 mb-4">
-        <span className="material-symbols-outlined text-[#f59e0b] text-[28px]">warning</span>
+        <span className="material-symbols-outlined text-warning text-[28px]">warning</span>
         <h2 className="font-headline-sm text-headline-sm text-on-surface">Save Your Backup Codes</h2>
       </div>
 
@@ -77,8 +77,8 @@ export default function BackupCodes({ backupCodes, onSave }: BackupCodesProps) {
       </div>
 
       {/* Warning */}
-      <div className="bg-[#f59e0b]/10 border border-[#f59e0b]/20 rounded-lg p-3 mb-4">
-        <p className="text-[#f59e0b] text-sm">
+      <div className="bg-warning/10 border border-warning/20 rounded-lg p-3 mb-4">
+        <p className="text-warning text-sm">
           ⚠️ Each code can only be used once! Save them now - you won't be able to see them again.
         </p>
       </div>

@@ -4,14 +4,14 @@ export const SERVER_STATUS_MAP: Record<
 > = {
   connected: {
     label: "Đã kết nối",
-    color: "text-green-500",
-    dotColor: "bg-green-500",
+    color: "text-success",
+    dotColor: "bg-success",
   },
   error: { label: "Lỗi", color: "text-error", dotColor: "bg-error" },
   disconnected: {
     label: "Mất kết nối",
     color: "text-on-surface-variant",
-    dotColor: "bg-gray-400",
+    dotColor: "bg-outline",
   },
 };
 
@@ -21,28 +21,28 @@ export const CONTAINER_STATE_MAP: Record<
 > = {
   running: {
     label: "Running",
-    color: "text-green-500",
-    dotColor: "bg-green-500",
+    color: "text-success",
+    dotColor: "bg-success",
   },
   exited: {
     label: "Stopped",
-    color: "text-red-500",
-    dotColor: "bg-red-500",
+    color: "text-error",
+    dotColor: "bg-error",
   },
   paused: {
     label: "Paused",
-    color: "text-yellow-500",
-    dotColor: "bg-yellow-500",
+    color: "text-warning",
+    dotColor: "bg-warning",
   },
   created: {
     label: "Created",
-    color: "text-gray-500",
-    dotColor: "bg-gray-400",
+    color: "text-outline",
+    dotColor: "bg-outline",
   },
   restarting: {
     label: "Restarting",
-    color: "text-blue-500",
-    dotColor: "bg-blue-500",
+    color: "text-primary",
+    dotColor: "bg-primary",
   },
 };
 

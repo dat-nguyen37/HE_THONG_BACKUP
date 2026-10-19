@@ -9,18 +9,18 @@ export default function TestResultBanner({ result }: Props) {
     <div
       className={`p-4 rounded-xl border ${
         result.success
-          ? "bg-green-500/5 border-green-500/20"
-          : "bg-[#ef4444]/5 border-[#ef4444]/20"
+          ? "bg-success/5 border-success/20"
+          : "bg-error/5 border-error/20"
       }`}
     >
       <div className="flex items-center gap-2">
         <span
-          className={`material-symbols-outlined ${result.success ? "text-green-500" : "text-[#ef4444]"}`}
+          className={`material-symbols-outlined ${result.success ? "text-success" : "text-error"}`}
         >
           {result.success ? "check_circle" : "error"}
         </span>
         <span
-          className={result.success ? "text-green-500" : "text-[#ef4444]"}
+          className={result.success ? "text-success" : "text-error"}
         >
           {result.message}
         </span>

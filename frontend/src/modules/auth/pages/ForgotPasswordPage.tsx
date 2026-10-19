@@ -59,14 +59,14 @@ export default function ForgotPasswordPage() {
           </div>
 
           {error && (
-            <div className="flex items-center gap-2 p-3 rounded bg-[#ef4444]/10 border border-[#ef4444]/20">
+            <div className="flex items-center gap-2 p-3 rounded bg-error/10 border border-error/20">
               <span
-                className="material-symbols-outlined text-[#ef4444] text-[20px]"
+                className="material-symbols-outlined text-error text-[20px]"
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 error
               </span>
-              <span className="font-label-md text-label-md text-[#ef4444]">{error}</span>
+              <span className="font-label-md text-label-md text-error">{error}</span>
             </div>
           )}
 

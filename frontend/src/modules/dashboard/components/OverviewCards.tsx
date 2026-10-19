@@ -25,12 +25,12 @@ export default function OverviewCards({ overview, health, isFetching }: Props) {
         </p>
         <div className="flex items-center gap-3 mt-1">
           <span className="flex items-center gap-1 text-xs">
-            <span className="w-2 h-2 rounded-full bg-green-500" />
-            <span className="text-green-500">{health?.dbConnected || 0}</span>
+            <span className="w-2 h-2 rounded-full bg-success" />
+            <span className="text-success">{health?.dbConnected || 0}</span>
           </span>
           <span className="flex items-center gap-1 text-xs">
-            <span className="w-2 h-2 rounded-full bg-red-500" />
-            <span className="text-red-500">{health?.dbDisconnected || 0}</span>
+            <span className="w-2 h-2 rounded-full bg-error" />
+            <span className="text-error">{health?.dbDisconnected || 0}</span>
           </span>
         </div>
       </div>
@@ -46,12 +46,12 @@ export default function OverviewCards({ overview, health, isFetching }: Props) {
         </p>
         <div className="flex items-center gap-3 mt-1">
           <span className="flex items-center gap-1 text-xs">
-            <span className="w-2 h-2 rounded-full bg-green-500" />
-            <span className="text-green-500">{health?.sshConnected || 0}</span>
+            <span className="w-2 h-2 rounded-full bg-success" />
+            <span className="text-success">{health?.sshConnected || 0}</span>
           </span>
           <span className="flex items-center gap-1 text-xs">
-            <span className="w-2 h-2 rounded-full bg-red-500" />
-            <span className="text-red-500">{health?.sshDisconnected || 0}</span>
+            <span className="w-2 h-2 rounded-full bg-error" />
+            <span className="text-error">{health?.sshDisconnected || 0}</span>
           </span>
         </div>
       </div>

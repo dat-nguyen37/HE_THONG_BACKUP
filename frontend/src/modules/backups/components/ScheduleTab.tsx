@@ -252,7 +252,7 @@ export default function ScheduleTab({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span
-                        className={`material-symbols-outlined text-[16px] ${scheduleType === "db" ? "text-blue-500" : "text-green-500"}`}
+                        className={`material-symbols-outlined text-[16px] ${scheduleType === "db" ? "text-primary" : "text-success"}`}
                       >
                         {scheduleType === "db" ? "cloud_upload" : "sync"}
                       </span>

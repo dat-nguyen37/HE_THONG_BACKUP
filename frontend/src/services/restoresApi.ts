@@ -59,7 +59,7 @@ const STATUS_MAP: Record<string, { label: string; color: string; bgColor: string
   downloading: { label: 'Downloading', color: 'text-primary', bgColor: 'bg-primary/10' },
   creating_safety_snapshot: { label: 'Snapshot', color: 'text-primary', bgColor: 'bg-primary/10' },
   restoring: { label: 'Restoring', color: 'text-primary', bgColor: 'bg-primary/10' },
-  completed: { label: 'Completed', color: 'text-green-500', bgColor: 'bg-green-500/10' },
+  completed: { label: 'Completed', color: 'text-success', bgColor: 'bg-success/10' },
   failed: { label: 'Failed', color: 'text-error', bgColor: 'bg-error/10' },
   cancelled: { label: 'Cancelled', color: 'text-on-surface-variant', bgColor: 'bg-on-surface-variant/10' },
 }
@@ -70,7 +70,7 @@ export function getStatusInfo(status: RestoreStatus) {
 
 const LOG_COLORS: Record<string, string> = {
   info: 'text-on-surface',
-  warning: 'text-yellow-500',
+  warning: 'text-warning',
   error: 'text-error',
   debug: 'text-on-surface-variant',
 }

@@ -119,7 +119,7 @@ export default function ConnectionDetailPage() {
             <button
               onClick={handleDelete}
               disabled={deleteMutation.isPending}
-              className="px-4 py-2 bg-[#ef4444]/10 text-[#ef4444] border border-[#ef4444]/20 rounded-lg font-label-md flex items-center gap-2 hover:bg-[#ef4444]/20 active:scale-95 transition-all"
+              className="px-4 py-2 bg-error/10 text-error border border-error/20 rounded-lg font-label-md flex items-center gap-2 hover:bg-error/20 active:scale-95 transition-all"
             >
               <span className="material-symbols-outlined text-[18px]">
                 delete
@@ -137,8 +137,8 @@ export default function ConnectionDetailPage() {
 
         {/* Error Message */}
         {connection.errorMessage && (
-          <div className="mt-4 p-4 rounded-xl bg-[#ef4444]/5 border border-[#ef4444]/20">
-            <p className="text-[#ef4444] text-sm">{connection.errorMessage}</p>
+          <div className="mt-4 p-4 rounded-xl bg-error/5 border border-error/20">
+            <p className="text-error text-sm">{connection.errorMessage}</p>
           </div>
         )}
       </div>

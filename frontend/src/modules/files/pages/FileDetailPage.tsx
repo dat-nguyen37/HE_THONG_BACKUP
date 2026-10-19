@@ -88,7 +88,7 @@ export default function FileDetailPage() {
                 <h1 className="font-headline-lg text-headline-lg text-on-surface">
                   {file.filename}
                 </h1>
-                <span className="text-[10px] px-2 py-0.5 rounded bg-green-500/10 text-green-500 font-bold uppercase">
+                <span className="text-[10px] px-2 py-0.5 rounded bg-success/10 text-success font-bold uppercase">
                   STABLE
                 </span>
               </div>
@@ -113,7 +113,7 @@ export default function FileDetailPage() {
             <button
               onClick={handleDelete}
               disabled={deleteMutation.isPending}
-              className="px-3 py-2.5 bg-[#ef4444]/10 text-[#ef4444] border border-[#ef4444]/20 rounded-lg active:scale-95 transition-all"
+              className="px-3 py-2.5 bg-error/10 text-error border border-error/20 rounded-lg active:scale-95 transition-all"
             >
               <span className="material-symbols-outlined text-[18px]">
                 delete

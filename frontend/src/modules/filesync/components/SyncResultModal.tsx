@@ -25,20 +25,20 @@ export default function SyncResultModal({ result, onClose }: Props) {
           <div
             className={`p-4 rounded-lg mb-4 ${
               result.status === "completed"
-                ? "bg-green-500/10 border border-green-500/20"
+                ? "bg-success/10 border border-success/20"
                 : result.status === "failed"
-                  ? "bg-red-500/10 border border-red-500/20"
-                  : "bg-yellow-500/10 border border-yellow-500/20"
+                  ? "bg-error/10 border border-error/20"
+                  : "bg-warning/10 border border-warning/20"
             }`}
           >
             <div className="flex items-center gap-2">
               <span
                 className={`material-symbols-outlined ${
                   result.status === "completed"
-                    ? "text-green-500"
+                    ? "text-success"
                     : result.status === "failed"
-                      ? "text-red-500"
-                      : "text-yellow-500"
+                      ? "text-error"
+                      : "text-warning"
                 }`}
               >
                 {result.status === "completed"
@@ -62,13 +62,13 @@ export default function SyncResultModal({ result, onClose }: Props) {
             </div>
             <div className="text-center">
               <p className="text-on-surface-variant text-xs">Success</p>
-              <p className="text-green-500 font-semibold">
+              <p className="text-success font-semibold">
                 {result.successFiles}
               </p>
             </div>
             <div className="text-center">
               <p className="text-on-surface-variant text-xs">Failed</p>
-              <p className="text-red-500 font-semibold">
+              <p className="text-error font-semibold">
                 {result.failedFiles}
               </p>
             </div>
@@ -79,7 +79,7 @@ export default function SyncResultModal({ result, onClose }: Props) {
               <p className="text-on-surface-variant text-xs mb-2">Errors:</p>
               <div className="bg-surface-container-high rounded-lg p-3 max-h-32 overflow-y-auto">
                 {result.errors.map((err, i) => (
-                  <p key={i} className="text-red-500 text-xs">
+                  <p key={i} className="text-error text-xs">
                     {err}
                   </p>
                 ))}

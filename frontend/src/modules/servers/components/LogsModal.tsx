@@ -165,7 +165,7 @@ export default function LogsModal({ serverId, container, onClose }: Props) {
                 <option value="all">All</option>
               </select>
               {tail === -1 && (
-                <span className="text-[10px] text-yellow-500">
+                <span className="text-[10px] text-warning">
                   ⚠️ May be slow
                 </span>
               )}

@@ -4,8 +4,8 @@ export const ACTIVITY_ICONS: Record<
 > = {
   "backup-completed": {
     icon: "check_circle",
-    color: "text-green-500",
-    bg: "bg-green-500/10",
+    color: "text-success",
+    bg: "bg-success/10",
   },
   "backup-failed": { icon: "error", color: "text-error", bg: "bg-error/10" },
   "backup-dumping": {

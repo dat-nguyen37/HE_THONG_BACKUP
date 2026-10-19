@@ -30,10 +30,10 @@ export default function ContainerCard({
               <span
                 className={`text-[10px] px-1.5 py-0.5 rounded-full ${
                   container.state === "running"
-                    ? "bg-green-500/10 text-green-500"
+                    ? "bg-success/10 text-success"
                     : container.state === "exited"
-                      ? "bg-red-500/10 text-red-500"
-                      : "bg-gray-500/10 text-gray-500"
+                      ? "bg-error/10 text-error"
+                      : "bg-outline/10 text-outline"
                 }`}
               >
                 {stateInfo.label}
@@ -61,7 +61,7 @@ export default function ContainerCard({
                   className={`p-1.5 rounded transition-all ${
                     actionLoading !== null
                       ? "opacity-20 cursor-not-allowed pointer-events-none"
-                      : "text-yellow-500 hover:bg-yellow-500/10"
+                      : "text-warning hover:bg-warning/10"
                   }`}
                   title="Stop"
                 >
@@ -75,7 +75,7 @@ export default function ContainerCard({
                   className={`p-1.5 rounded transition-all ${
                     actionLoading !== null
                       ? "opacity-20 cursor-not-allowed pointer-events-none"
-                      : "text-blue-500 hover:bg-blue-500/10"
+                      : "text-primary hover:bg-primary/10"
                   }`}
                   title="Restart"
                 >
@@ -91,7 +91,7 @@ export default function ContainerCard({
                 className={`p-1.5 rounded transition-all ${
                   actionLoading !== null
                     ? "opacity-20 cursor-not-allowed pointer-events-none"
-                    : "text-green-500 hover:bg-green-500/10"
+                    : "text-success hover:bg-success/10"
                 }`}
                 title="Start"
               >

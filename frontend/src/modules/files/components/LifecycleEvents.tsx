@@ -15,7 +15,7 @@ export default function LifecycleEvents({ file }: Props) {
       <div className="space-y-4">
         {file.completedAt && (
           <div className="flex items-start gap-3">
-            <div className="w-3 h-3 rounded-full bg-green-500 mt-1.5" />
+            <div className="w-3 h-3 rounded-full bg-success mt-1.5" />
             <div className="flex-1">
               <p className="text-on-surface text-sm font-medium">
                 Backup Completed

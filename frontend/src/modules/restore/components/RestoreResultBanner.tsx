@@ -12,19 +12,19 @@ export default function RestoreResultBanner({ restore }: Props) {
     <div
       className={`p-5 rounded-xl border mb-6 ${
         isSuccess
-          ? "bg-green-500/5 border-green-500/20"
-          : "bg-[#ef4444]/5 border-[#ef4444]/20"
+          ? "bg-success/5 border-success/20"
+          : "bg-error/5 border-error/20"
       }`}
     >
       <div className="flex items-center gap-3">
         <span
-          className={`material-symbols-outlined text-3xl ${isSuccess ? "text-green-500" : "text-[#ef4444]"}`}
+          className={`material-symbols-outlined text-3xl ${isSuccess ? "text-success" : "text-error"}`}
         >
           {isSuccess ? "check_circle" : "error"}
         </span>
         <div>
           <p
-            className={`font-headline-sm text-headline-sm ${isSuccess ? "text-green-500" : "text-[#ef4444]"}`}
+            className={`font-headline-sm text-headline-sm ${isSuccess ? "text-success" : "text-error"}`}
           >
             {isSuccess
               ? "Restore Completed"

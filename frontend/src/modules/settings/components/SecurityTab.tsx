@@ -75,7 +75,7 @@ export default function SecurityTab() {
         <div
           className={`mb-4 p-3 rounded-lg text-sm ${
             message.type === "success"
-              ? "bg-green-500/10 border border-green-500/20 text-green-500"
+              ? "bg-success/10 border border-success/20 text-success"
               : "bg-error/10 border border-error/20 text-error"
           }`}
         >
@@ -94,13 +94,13 @@ export default function SecurityTab() {
             <div
               className={`w-16 h-16 rounded-full flex items-center justify-center ${
                 twoFaStatus?.isEnabled
-                  ? "bg-green-500/10"
+                  ? "bg-success/10"
                   : "bg-surface-container-highest"
               }`}
             >
               <span
                 className={`material-symbols-outlined text-3xl ${
-                  twoFaStatus?.isEnabled ? "text-green-500" : "text-on-surface-variant"
+                  twoFaStatus?.isEnabled ? "text-success" : "text-on-surface-variant"
                 }`}
               >
                 {twoFaStatus?.isEnabled ? "lock" : "lock_open"}

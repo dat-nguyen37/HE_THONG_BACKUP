@@ -5,11 +5,11 @@ import AuthLayout from '../../../shared/components/AuthLayout'
 
 function getPasswordStrength(password: string): { label: string; color: string; width: string } {
   if (password.length === 0) return { label: '', color: 'bg-surface-container-highest', width: 'w-0' }
-  if (password.length < 6) return { label: 'Weak', color: 'bg-[#ef4444]', width: 'w-1/4' }
-  if (password.length < 10) return { label: 'Fair', color: 'bg-[#f59e0b]', width: 'w-1/2' }
+  if (password.length < 6) return { label: 'Weak', color: 'bg-error', width: 'w-1/4' }
+  if (password.length < 10) return { label: 'Fair', color: 'bg-warning', width: 'w-1/2' }
   if (password.length < 14 || !/[!@#$%^&*(),.?":{}|<>]/.test(password))
-    return { label: 'Good', color: 'bg-[#3b82f6]', width: 'w-3/4' }
-  return { label: 'Strong', color: 'bg-[#22c55e]', width: 'w-full' }
+    return { label: 'Good', color: 'bg-primary', width: 'w-3/4' }
+  return { label: 'Strong', color: 'bg-success', width: 'w-full' }
 }
 
 export default function ResetPasswordPage() {
@@ -61,15 +61,15 @@ export default function ResetPasswordPage() {
       <AuthLayout>
         <div className="glass-panel p-8 rounded-xl shadow-2xl">
           <div className="flex flex-col items-center text-center">
-            <div className="w-20 h-20 bg-[#22c55e15] rounded-full flex items-center justify-center mb-8 success-glow border border-[#22c55e30]">
+            <div className="w-20 h-20 bg-success/10 rounded-full flex items-center justify-center mb-8 success-glow border border-success/20">
               <span
-                className="material-symbols-outlined text-[#22c55e] !text-5xl"
+                className="material-symbols-outlined text-success !text-5xl"
                 style={{ fontVariationSettings: "'FILL' 1, 'wght' 600" }}
               >
                 check_circle
               </span>
             </div>
-            <h1 className="font-headline-lg text-headline-lg text-[#22c55e] mb-4">Password Reset!</h1>
+            <h1 className="font-headline-lg text-headline-lg text-success mb-4">Password Reset!</h1>
             <p className="text-on-surface-variant font-body-md mb-8">
               Your password has been successfully reset. You can now sign in with your new password.
             </p>
@@ -129,10 +129,10 @@ export default function ResetPasswordPage() {
               <div className="flex justify-between items-center px-1">
                 <span className="font-label-sm text-label-sm text-on-surface-variant">Password strength</span>
                 <span className={`font-label-sm text-label-sm ${
-                  strength.label === 'Strong' ? 'text-[#22c55e]' :
-                  strength.label === 'Good' ? 'text-[#3b82f6]' :
-                  strength.label === 'Fair' ? 'text-[#f59e0b]' :
-                  'text-[#ef4444]'
+                  strength.label === 'Strong' ? 'text-success' :
+                  strength.label === 'Good' ? 'text-primary' :
+                  strength.label === 'Fair' ? 'text-warning' :
+                  'text-error'
                 }`}>
                   {strength.label}
                 </span>
@@ -157,7 +157,7 @@ export default function ResetPasswordPage() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 className={`w-full h-10 bg-surface-container border rounded px-4 pr-10 text-on-surface font-body-md transition-all ${
                   confirmPassword.length > 0 && !passwordsMatch
-                    ? 'border-[#ef4444]'
+                    ? 'border-error'
                     : 'border-outline-variant focus:border-primary'
                 }`}
                 disabled={isSubmitting}
@@ -173,19 +173,19 @@ export default function ResetPasswordPage() {
               </button>
             </div>
             {confirmPassword.length > 0 && !passwordsMatch && (
-              <p className="text-[#ef4444] font-label-sm text-label-sm px-1">Passwords do not match</p>
+              <p className="text-error font-label-sm text-label-sm px-1">Passwords do not match</p>
             )}
           </div>
 
           {error && (
-            <div className="flex items-center gap-2 p-3 rounded bg-[#ef4444]/10 border border-[#ef4444]/20">
+            <div className="flex items-center gap-2 p-3 rounded bg-error/10 border border-error/20">
               <span
-                className="material-symbols-outlined text-[#ef4444] text-[20px]"
+                className="material-symbols-outlined text-error text-[20px]"
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 error
               </span>
-              <span className="font-label-md text-label-md text-[#ef4444]">{error}</span>
+              <span className="font-label-md text-label-md text-error">{error}</span>
             </div>
           )}
 

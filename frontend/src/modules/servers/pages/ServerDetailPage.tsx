@@ -225,10 +225,10 @@ export default function ServerDetailPage() {
                         <span
                           className={`w-2 h-2 rounded-full ${
                             state === "running"
-                              ? "bg-green-500"
+                              ? "bg-success"
                               : state === "exited"
-                                ? "bg-red-500"
-                                : "bg-yellow-500"
+                                ? "bg-error"
+                                : "bg-warning"
                           }`}
                         />
                       )}

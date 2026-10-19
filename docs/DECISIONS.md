@@ -796,3 +796,19 @@
 - **File liên quan:** `backend/src/modules/auth/services/token.service.ts`, `backend/src/modules/auth/services/auth.service.ts`
 
 ---
+
+
+## Giao diện: bảng màu B "Graphite + xanh dương" và token bằng biến CSS (2026-10-19)
+
+**Bối cảnh:** Giao diện dùng token M3 "Obsidian" nhưng có ~425 chỗ màu cứng (`#ef4444`, `green-500`…), nền `body` khác token, nút chính xanh nhạt chữ tối khó phân biệt với link; bộ component dùng chung có sẵn nhưng không ai dùng. Người dùng so sánh 3 phương án (giữ màu cũ / graphite + xanh dương / giao diện sáng) và chọn B.
+
+**Quyết định:**
+- Màu khai báo bằng biến CSS `--c-*` (dạng `R G B`) trong `src/index.css`; Tailwind trỏ tới biến. Giữ tên token M3, thêm `success`, `warning`, `info` (+ `-container`).
+- Nút chính dùng `primary-container` (#2f6fef, chữ trắng); `primary` (#6ea0ff) là màu chữ/icon/link.
+- Thang bo góc mới: sm 4 · DEFAULT/md 6 · lg 8 · xl 12 · full 9999.
+- Bộ component dùng chung mới trong `shared/` (Button, Field, Modal, ConfirmProvider/useConfirm, ToastProvider/useToast, StatusBadge, DataTable, Tabs, Pagination, States…); không thêm thư viện UI.
+- Xoá ~2.200 dòng code không được route tới (trang FileSync cũ, form/modal trùng).
+
+**Lý do:** Một nguồn màu → đổi theme hoặc tinh chỉnh không phải sửa component; nút chính nổi rõ; component chung giảm 18 modal tự viết và 19 `confirm()`/`alert()`.
+
+**File liên quan:** `frontend/src/index.css`, `frontend/tailwind.config.js`, `frontend/src/shared/**`, `DESIGN.md`.

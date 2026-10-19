@@ -76,7 +76,7 @@ export default function LogsPage() {
             >
               {f.charAt(0).toUpperCase() + f.slice(1)}
               {f === "unread" && unreadCount > 0 && (
-                <span className="ml-1.5 px-1.5 py-0.5 bg-red-500 text-white text-[10px] rounded-full">
+                <span className="ml-1.5 px-1.5 py-0.5 bg-error text-white text-[10px] rounded-full">
                   {unreadCount}
                 </span>
               )}

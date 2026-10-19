@@ -97,10 +97,10 @@ export default function LoginPage() {
 
         {/* Session Expired Notification */}
         {sessionExpired && (
-          <div className="mb-6 p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/30 flex items-start gap-3">
-            <span className="material-symbols-outlined text-yellow-500 mt-0.5">warning</span>
+          <div className="mb-6 p-4 rounded-lg bg-warning/10 border border-warning/30 flex items-start gap-3">
+            <span className="material-symbols-outlined text-warning mt-0.5">warning</span>
             <div className="flex-1">
-              <p className="text-yellow-500 font-medium text-sm">Phiên đăng nhập đã hết hạn</p>
+              <p className="text-warning font-medium text-sm">Phiên đăng nhập đã hết hạn</p>
               <p className="text-on-surface-variant text-xs mt-1">Vui lòng đăng nhập lại để tiếp tục.</p>
             </div>
             <button
@@ -129,7 +129,7 @@ export default function LoginPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 className={`w-full h-10 pl-10 pr-4 bg-surface-container border rounded text-on-surface font-body-md transition-all ${
-                  hasError ? 'input-error border-[#ef4444]' : 'border-outline-variant focus:border-primary'
+                  hasError ? 'input-error border-error' : 'border-outline-variant focus:border-primary'
                 }`}
                 disabled={isSubmitting}
               />
@@ -157,7 +157,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className={`w-full h-10 pl-10 pr-10 bg-surface-container border rounded text-on-surface font-body-md transition-all ${
-                  hasError ? 'input-error border-[#ef4444]' : 'border-outline-variant focus:border-primary'
+                  hasError ? 'input-error border-error' : 'border-outline-variant focus:border-primary'
                 }`}
                 disabled={isSubmitting}
               />
@@ -187,14 +187,14 @@ export default function LoginPage() {
 
           {/* Error Message */}
           {hasError && (
-            <div className="flex items-center gap-2 p-3 rounded bg-[#ef4444]/10 border border-[#ef4444]/20">
+            <div className="flex items-center gap-2 p-3 rounded bg-error/10 border border-error/20">
               <span
-                className="material-symbols-outlined text-[#ef4444] text-[20px]"
+                className="material-symbols-outlined text-error text-[20px]"
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 error
               </span>
-              <span className="font-label-md text-label-md text-[#ef4444]">{error}</span>
+              <span className="font-label-md text-label-md text-error">{error}</span>
             </div>
           )}
 

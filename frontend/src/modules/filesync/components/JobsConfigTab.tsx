@@ -13,18 +13,18 @@ import SyncResultModal from "./SyncResultModal";
 
 function getStatusIcon(status: string | null) {
   if (!status)
-    return { icon: "schedule", color: "text-gray-400", bg: "bg-gray-500/10" };
+    return { icon: "schedule", color: "text-outline", bg: "bg-outline/10" };
   switch (status) {
     case "completed":
-      return { icon: "check_circle", color: "text-green-500", bg: "bg-green-500/10" };
+      return { icon: "check_circle", color: "text-success", bg: "bg-success/10" };
     case "failed":
-      return { icon: "error", color: "text-red-500", bg: "bg-red-500/10" };
+      return { icon: "error", color: "text-error", bg: "bg-error/10" };
     case "partial":
-      return { icon: "warning", color: "text-yellow-500", bg: "bg-yellow-500/10" };
+      return { icon: "warning", color: "text-warning", bg: "bg-warning/10" };
     case "running":
-      return { icon: "sync", color: "text-blue-500", bg: "bg-blue-500/10" };
+      return { icon: "sync", color: "text-primary", bg: "bg-primary/10" };
     default:
-      return { icon: "schedule", color: "text-gray-400", bg: "bg-gray-500/10" };
+      return { icon: "schedule", color: "text-outline", bg: "bg-outline/10" };
   }
 }
 
@@ -300,7 +300,7 @@ export default function JobsConfigTab() {
                   <button
                     type="button"
                     onClick={() => setForm({ ...form, delete_after_sync: !form.delete_after_sync })}
-                    className={`w-10 h-5 rounded-full transition-colors ${form.delete_after_sync ? "bg-red-500" : "bg-surface-container-highest"}`}
+                    className={`w-10 h-5 rounded-full transition-colors ${form.delete_after_sync ? "bg-error" : "bg-surface-container-highest"}`}
                   >
                     <div className={`w-4 h-4 rounded-full bg-white transition-transform ${form.delete_after_sync ? "translate-x-5" : "translate-x-0.5"}`} />
                   </button>
@@ -341,11 +341,11 @@ export default function JobsConfigTab() {
                 </button>
               </div>
               <div className={`p-4 rounded-lg mb-4 ${
-                selectedJob.last_status === "completed" ? "bg-green-500/10" : selectedJob.last_status === "failed" ? "bg-red-500/10" : "bg-gray-500/10"
+                selectedJob.last_status === "completed" ? "bg-success/10" : selectedJob.last_status === "failed" ? "bg-error/10" : "bg-outline/10"
               }`}>
                 <div className="flex items-center gap-2">
                   <span className={`material-symbols-outlined ${
-                    selectedJob.last_status === "completed" ? "text-green-500" : selectedJob.last_status === "failed" ? "text-red-500" : "text-gray-400"
+                    selectedJob.last_status === "completed" ? "text-success" : selectedJob.last_status === "failed" ? "text-error" : "text-outline"
                   }`}>
                     {selectedJob.last_status === "completed" ? "check_circle" : selectedJob.last_status === "failed" ? "error" : "schedule"}
                   </span>
@@ -405,7 +405,7 @@ function JobCard({ job, sourceName, destName, onEdit, onDelete, onToggle, onSync
     <div className="bg-surface-container border border-outline-variant rounded-xl p-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-purple-500 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-tertiary flex items-center justify-center">
             <span className="material-symbols-outlined text-white text-[20px]">sync</span>
           </div>
           <div>
@@ -491,7 +491,7 @@ function JobCard({ job, sourceName, destName, onEdit, onDelete, onToggle, onSync
         </div>
       </div>
       {job.delete_after_sync && (
-        <div className="mt-2 text-xs text-red-500 flex items-center gap-1">
+        <div className="mt-2 text-xs text-error flex items-center gap-1">
           <span className="material-symbols-outlined text-[14px]">delete</span>
           Xóa file nguồn sau khi sync
         </div>

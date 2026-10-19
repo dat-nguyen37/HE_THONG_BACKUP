@@ -60,10 +60,10 @@ export default function BackupQuickTab({
                     Thông tin Database
                   </span>
                   <span
-                    className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-medium ${selectedConnection.status === "connected" ? "bg-green-500/10 text-green-500" : "bg-error/10 text-error"}`}
+                    className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-medium ${selectedConnection.status === "connected" ? "bg-success/10 text-success" : "bg-error/10 text-error"}`}
                   >
                     <span
-                      className={`h-2 w-2 rounded-full ${selectedConnection.status === "connected" ? "bg-green-500" : "bg-error"}`}
+                      className={`h-2 w-2 rounded-full ${selectedConnection.status === "connected" ? "bg-success" : "bg-error"}`}
                     />
                     {selectedConnection.status === "connected"
                       ? "Đã kết nối"

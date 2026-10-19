@@ -2,9 +2,59 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Token màu — phương án B "Graphite + xanh dương" (DESIGN.md §2). Dạng "R G B" để dùng được /alpha */
+:root {
+  color-scheme: dark;
+  --c-background: 13 15 18; /* #0d0f12 */
+  --c-on-background: 230 232 235; /* #e6e8eb */
+  --c-surface: 13 15 18; /* #0d0f12 */
+  --c-surface-dim: 13 15 18; /* #0d0f12 */
+  --c-surface-bright: 49 55 66; /* #313742 */
+  --c-surface-container-lowest: 9 11 14; /* #090b0e */
+  --c-surface-container-low: 20 23 28; /* #14171c */
+  --c-surface-container: 27 31 37; /* #1b1f25 */
+  --c-surface-container-high: 34 39 48; /* #222730 */
+  --c-surface-container-highest: 42 47 56; /* #2a2f38 */
+  --c-surface-variant: 42 47 56; /* #2a2f38 */
+  --c-on-surface: 230 232 235; /* #e6e8eb */
+  --c-on-surface-variant: 154 163 174; /* #9aa3ae */
+  --c-outline: 107 116 128; /* #6b7480 */
+  --c-outline-variant: 42 48 57; /* #2a3039 */
+  --c-inverse-surface: 230 232 235; /* #e6e8eb */
+  --c-inverse-on-surface: 27 31 37; /* #1b1f25 */
+  --c-primary: 110 160 255; /* #6ea0ff */
+  --c-on-primary: 11 21 48; /* #0b1530 */
+  --c-primary-container: 47 111 239; /* #2f6fef */
+  --c-on-primary-container: 255 255 255; /* #ffffff */
+  --c-inverse-primary: 47 111 239; /* #2f6fef */
+  --c-surface-tint: 110 160 255; /* #6ea0ff */
+  --c-secondary: 95 183 234; /* #5fb7ea */
+  --c-on-secondary: 6 32 46; /* #06202e */
+  --c-secondary-container: 18 50 71; /* #123247 */
+  --c-on-secondary-container: 191 227 247; /* #bfe3f7 */
+  --c-tertiary: 240 168 104; /* #f0a868 */
+  --c-on-tertiary: 46 22 0; /* #2e1600 */
+  --c-tertiary-container: 58 36 16; /* #3a2410 */
+  --c-on-tertiary-container: 255 217 184; /* #ffd9b8 */
+  --c-success: 62 207 142; /* #3ecf8e */
+  --c-on-success: 4 33 15; /* #04210f */
+  --c-success-container: 15 46 31; /* #0f2e1f */
+  --c-on-success-container: 156 237 196; /* #9cedc4 */
+  --c-warning: 232 169 58; /* #e8a93a */
+  --c-on-warning: 43 28 0; /* #2b1c00 */
+  --c-warning-container: 51 38 10; /* #33260a */
+  --c-on-warning-container: 247 217 160; /* #f7d9a0 */
+  --c-info: 95 183 234; /* #5fb7ea */
+  --c-info-container: 18 50 71; /* #123247 */
+  --c-error: 242 85 90; /* #f2555a */
+  --c-on-error: 255 255 255; /* #ffffff */
+  --c-error-container: 58 21 23; /* #3a1517 */
+  --c-on-error-container: 255 154 157; /* #ff9a9d */
+}
+
 body {
-  background-color: #0a0a0a;
-  color: #e1e2ec;
+  background-color: rgb(var(--c-background));
+  color: rgb(var(--c-on-surface));
   font-family: 'Inter', sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -42,62 +92,38 @@ body {
   vertical-align: middle;
 }
 
-.surface-card {
-  background-color: #181818;
-  border: 1px solid #32353c;
-}
-
+/* ── Chỉ dùng cho trang Auth (ngoại lệ trang trí duy nhất — DESIGN.md §1) ── */
 .glass-panel {
-  background: rgba(24, 24, 24, 0.8);
+  background: rgb(var(--c-surface-container-low) / 0.85);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(66, 71, 84, 0.5);
+  border: 1px solid rgb(var(--c-outline-variant));
 }
 
-.input-field {
-  background-color: #111111;
-  border: 1px solid #32353c;
-  transition: all 0.2s ease;
-}
-
-.input-field:focus {
-  border-color: #4d8eff;
-  box-shadow: 0 0 0 3px rgba(77, 142, 255, 0.15);
-  outline: none;
-}
-
-.input-error {
-  border-color: #ef4444 !important;
-}
-
-.input-error:focus {
-  border-color: #ef4444 !important;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2) !important;
+.mesh-gradient {
+  background-color: rgb(var(--c-background));
+  background-image:
+    radial-gradient(at 0% 0%, rgb(var(--c-primary-container) / 0.10) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, rgb(var(--c-primary-container) / 0.06) 0px, transparent 50%);
 }
 
 .btn-primary {
-  background-color: #4d8eff;
-  color: #00285d;
-  transition: transform 0.1s active, background-color 0.2s;
+  background-color: rgb(var(--c-primary-container));
+  color: rgb(var(--c-on-primary-container));
+  transition: transform 0.1s, background-color 0.15s;
+}
+.btn-primary:hover { background-color: rgb(var(--c-primary-container) / 0.9); }
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+.input-error { border-color: rgb(var(--c-error)) !important; }
+.input-error:focus {
+  border-color: rgb(var(--c-error)) !important;
+  box-shadow: 0 0 0 3px rgb(var(--c-error) / 0.2) !important;
 }
 
-.btn-primary:hover {
-  background-color: #70a5ff;
-}
+.success-glow { box-shadow: 0 0 40px -10px rgb(var(--c-success) / 0.3); }
 
-.btn-primary:active {
-  transform: scale(0.98);
-}
-
-.btn-primary:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.success-glow {
-  box-shadow: 0 0 40px -10px rgba(34, 197, 94, 0.3);
-}
-
+/* ── Spinner / keyframes ── */
 .spinner {
   animation: rotate 2s linear infinite;
   width: 20px;
@@ -130,22 +156,6 @@ body {
   animation: shake 0.4s ease-in-out;
 }
 
-.mesh-gradient {
-  background-color: #10131a;
-  background-image:
-    radial-gradient(at 0% 0%, rgba(173, 198, 255, 0.05) 0px, transparent 50%),
-    radial-gradient(at 100% 100%, rgba(173, 198, 255, 0.03) 0px, transparent 50%);
-}
-
-/* Connection Cards */
-.db-card {
-  transition: transform 0.1s ease-in-out, background-color 0.2s ease-in-out;
-}
-
-.db-card:active {
-  transform: scale(0.98);
-}
-
 .status-pulse {
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
@@ -155,16 +165,15 @@ body {
   50% { opacity: .5; }
 }
 
-/* Table styles for desktop */
-table {
-  border-collapse: collapse;
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-th {
-  text-align: left;
-  font-weight: 500;
-}
-
-td, th {
-  white-space: nowrap;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

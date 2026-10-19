@@ -18,10 +18,10 @@ export default function DiskUsageCard({ disks }: Props) {
           const percent = parseInt(disk.usePercent) || 0;
           const barColor =
             percent > 90
-              ? "bg-red-500"
+              ? "bg-error"
               : percent > 70
-                ? "bg-yellow-500"
-                : "bg-green-500";
+                ? "bg-warning"
+                : "bg-success";
 
           return (
             <div key={idx}>

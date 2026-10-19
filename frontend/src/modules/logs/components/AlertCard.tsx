@@ -23,13 +23,13 @@ function getSeverityIcon(severity: string) {
 function getSeverityColor(severity: string) {
   switch (severity) {
     case "error":
-      return "text-red-400 bg-red-400/10";
+      return "text-error bg-error/10";
     case "warning":
-      return "text-yellow-400 bg-yellow-400/10";
+      return "text-warning bg-warning/10";
     case "info":
-      return "text-blue-400 bg-blue-400/10";
+      return "text-primary bg-primary/10";
     default:
-      return "text-gray-400 bg-gray-400/10";
+      return "text-outline bg-outline/10";
   }
 }
 
@@ -69,7 +69,7 @@ export default function AlertCard({ alert, onMarkAsRead, onDismiss }: Props) {
               {alert.title}
             </h3>
             {!alert.isRead && (
-              <span className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0" />
+              <span className="w-2 h-2 bg-primary rounded-full flex-shrink-0" />
             )}
             <span
               className={`text-[10px] px-2 py-0.5 rounded-full ${getSeverityColor(alert.severity)}`}

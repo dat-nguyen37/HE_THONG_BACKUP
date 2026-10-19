@@ -10,9 +10,9 @@ export default function ResetPasswordSuccessPage() {
 
         <div className="relative z-10 flex flex-col items-center text-center">
           {/* Success Icon */}
-          <div className="w-20 h-20 bg-[#22c55e15] rounded-full flex items-center justify-center mb-8 success-glow border border-[#22c55e30]">
+          <div className="w-20 h-20 bg-success/10 rounded-full flex items-center justify-center mb-8 success-glow border border-success/20">
             <span
-              className="material-symbols-outlined text-[#22c55e] !text-5xl"
+              className="material-symbols-outlined text-success !text-5xl"
               style={{ fontVariationSettings: "'FILL' 1, 'wght' 600" }}
             >
               check_circle
@@ -20,7 +20,7 @@ export default function ResetPasswordSuccessPage() {
           </div>
 
           {/* Success Message */}
-          <h1 className="font-headline-lg text-headline-lg text-[#22c55e] mb-4">Reset link sent!</h1>
+          <h1 className="font-headline-lg text-headline-lg text-success mb-4">Reset link sent!</h1>
           <p className="text-on-surface-variant font-body-md mb-8 max-w-[280px]">
             Check your email for instructions on how to securely reset your password.
           </p>

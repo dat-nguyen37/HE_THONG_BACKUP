@@ -110,7 +110,7 @@ export default function BackupRunningView({ backup, progress, onCancel }: Props)
               >
                 <div className="flex items-center gap-3">
                   {isCompleted ? (
-                    <span className="material-symbols-outlined text-green-500">
+                    <span className="material-symbols-outlined text-success">
                       check_circle
                     </span>
                   ) : isActive ? (
@@ -140,7 +140,7 @@ export default function BackupRunningView({ backup, progress, onCancel }: Props)
                   </span>
                 </div>
                 <span
-                  className={`text-xs px-2 py-1 rounded ${isCompleted ? "bg-green-500/10 text-green-500" : isActive ? "bg-primary/10 text-primary" : "bg-surface-container-highest text-on-surface-variant"}`}
+                  className={`text-xs px-2 py-1 rounded ${isCompleted ? "bg-success/10 text-success" : isActive ? "bg-primary/10 text-primary" : "bg-surface-container-highest text-on-surface-variant"}`}
                 >
                   {isCompleted
                     ? "Completed"
@@ -161,7 +161,7 @@ export default function BackupRunningView({ backup, progress, onCancel }: Props)
         </span>
         <button
           onClick={onCancel}
-          className="bg-[#ef4444] text-white px-4 py-2 rounded-lg font-label-md flex items-center gap-2 active:scale-95 transition-all"
+          className="bg-error text-white px-4 py-2 rounded-lg font-label-md flex items-center gap-2 active:scale-95 transition-all"
         >
           <span className="material-symbols-outlined text-[18px]">cancel</span>{" "}
           Cancel Backup

@@ -81,7 +81,7 @@ export default function TwoFactorVerify({ tempToken, onSuccess, onBack }: TwoFac
       )}
 
       {error && (
-        <div className="p-3 rounded bg-[#ef4444]/10 border border-[#ef4444]/20 text-[#ef4444] text-sm">
+        <div className="p-3 rounded bg-error/10 border border-error/20 text-error text-sm">
           {error}
         </div>
       )}

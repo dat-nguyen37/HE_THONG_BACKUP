@@ -16,8 +16,8 @@ export const STATUS_MAP: Record<
 > = {
   connected: {
     label: "Đã kết nối",
-    color: "text-green-500",
-    dotColor: "bg-green-500",
+    color: "text-success",
+    dotColor: "bg-success",
   },
   error: { label: "Lỗi", color: "text-error", dotColor: "bg-error" },
   disconnected: {
@@ -38,9 +38,9 @@ export const STATUS_MAP_DETAIL: Record<
 > = {
   connected: {
     label: "CONNECTED",
-    bgColor: "bg-green-500/10",
-    textColor: "text-green-400",
-    dotColor: "bg-green-400",
+    bgColor: "bg-success/10",
+    textColor: "text-success",
+    dotColor: "bg-success",
   },
   error: {
     label: "ERROR",

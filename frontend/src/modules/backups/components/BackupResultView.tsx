@@ -14,16 +14,16 @@ export default function BackupResultView({ backup, onRetry }: Props) {
       {/* Result Header */}
       <div className="text-center mb-8">
         <div
-          className={`w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center ${isSuccess ? "bg-green-500/10" : "bg-[#ef4444]/10"}`}
+          className={`w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center ${isSuccess ? "bg-success/10" : "bg-error/10"}`}
         >
           <span
-            className={`material-symbols-outlined !text-4xl ${isSuccess ? "text-green-500" : "text-[#ef4444]"}`}
+            className={`material-symbols-outlined !text-4xl ${isSuccess ? "text-success" : "text-error"}`}
           >
             {isSuccess ? "check_circle" : "error"}
           </span>
         </div>
         <h1
-          className={`font-headline-lg text-headline-lg mb-2 ${isSuccess ? "text-on-surface" : "text-[#ef4444]"}`}
+          className={`font-headline-lg text-headline-lg mb-2 ${isSuccess ? "text-on-surface" : "text-error"}`}
         >
           {isSuccess ? "Backup Successful" : "Backup Failed"}
         </h1>

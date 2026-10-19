@@ -84,10 +84,10 @@ export default function AlertDropdown({ unreadCount, onCountChange }: AlertDropd
 
   function getSeverityColor(severity: string) {
     switch (severity) {
-      case 'error': return 'text-red-400'
-      case 'warning': return 'text-yellow-400'
-      case 'info': return 'text-blue-400'
-      default: return 'text-gray-400'
+      case 'error': return 'text-error'
+      case 'warning': return 'text-warning'
+      case 'info': return 'text-primary'
+      default: return 'text-outline'
     }
   }
 
@@ -114,7 +114,7 @@ export default function AlertDropdown({ unreadCount, onCountChange }: AlertDropd
       >
         notifications
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+          <span className="absolute -top-0.5 -right-0.5 w-5 h-5 bg-error text-white text-[10px] font-bold rounded-full flex items-center justify-center">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -161,7 +161,7 @@ export default function AlertDropdown({ unreadCount, onCountChange }: AlertDropd
                       <div className="flex items-center gap-2">
                         <p className="text-on-surface text-sm font-medium truncate">{alert.title}</p>
                         {!alert.isRead && (
-                          <span className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0" />
+                          <span className="w-2 h-2 bg-primary rounded-full flex-shrink-0" />
                         )}
                       </div>
                       <p className="text-on-surface-variant text-xs mt-0.5 line-clamp-2">{alert.message}</p>
