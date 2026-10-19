@@ -1,6 +1,6 @@
 // ─── Cloud Source Types ─────────────────────────────────────────────────────
 
-export type CloudSourceType = "sftp" | "ftp" | "s3";
+export type CloudSourceType = "sftp" | "ftp" | "s3" | "gdrive";
 
 export interface CreateCloudSourceDTO {
   name: string;
@@ -15,6 +15,11 @@ export interface CreateCloudSourceDTO {
   endpoint?: string; // S3-compatible
   access_key?: string; // S3
   secret_key?: string; // S3
+  gdrive_auth_type?: 'service_account' | 'oauth';
+  service_account_json?: string; // Google Drive service account
+  google_connect_token?: string; // Google Drive OAuth (từ /api/filesync/google)
+  gdrive_drive_id?: string;
+  gdrive_root_folder_id?: string;
 }
 
 export interface UpdateCloudSourceDTO {
@@ -29,6 +34,11 @@ export interface UpdateCloudSourceDTO {
   endpoint?: string;
   access_key?: string;
   secret_key?: string;
+  gdrive_auth_type?: 'service_account' | 'oauth';
+  service_account_json?: string;
+  google_connect_token?: string;
+  gdrive_drive_id?: string;
+  gdrive_root_folder_id?: string;
   is_active?: boolean;
 }
 
@@ -42,6 +52,10 @@ export interface CloudSourceResponse {
   bucket: string | null;
   region: string | null;
   endpoint: string | null;
+  gdrive_auth_type: 'service_account' | 'oauth' | null;
+  gdrive_account_email: string | null;
+  gdrive_drive_id: string | null;
+  gdrive_root_folder_id: string | null;
   status: string;
   last_tested_at: string | null;
   last_test_status: string | null;
@@ -65,6 +79,11 @@ export interface TestSourceConnectionDTO {
   access_key?: string;
   secret_key?: string;
   base_path?: string;
+  gdrive_auth_type?: 'service_account' | 'oauth';
+  service_account_json?: string;
+  google_connect_token?: string;
+  gdrive_drive_id?: string;
+  gdrive_root_folder_id?: string;
 }
 
 export interface TestConnectionResult {

@@ -142,7 +142,10 @@
 - [ ] Hiển thị dung lượng hiện tại của từng CSDL đã kết nối (kiểm tra lại mức hoàn thiện)
 - [ ] Kiểm thử Definition of Done: backup/restore file ≥ 1GB cho cả 3 loại DB; restore so khớp checksum/số bản ghi
 - [ ] Module Users: quản lý tài khoản — **chưa có gì** (cả backend lẫn frontend; thư mục rỗng đã xoá)
-- [ ] (Giai đoạn 2) Phân quyền chi tiết RBAC; nguồn FileSync mở rộng (Google Drive, Azure Blob)
+- [x] FileSync: kho **Google Drive** (nguồn + đích) — service account + Shared Drive, hoặc tài khoản Google qua OAuth; upload resumable chép tiếp khi đứt mạng (`plan/11-filesync-gdrive-plan.md`) — 2026-10-19
+- [ ] Google Drive: kiểm tra với tài khoản Google thật (mới test bằng server Drive giả + giả lập OAuth); tạo OAuth client và điền `GOOGLE_CLIENT_*` ở môi trường thật
+- [ ] FTP: thêm tuỳ chọn FTPS (connector đã có `secure`, form chưa có)
+- [ ] (Giai đoạn 2) Phân quyền chi tiết RBAC; nguồn FileSync mở rộng (OneDrive, Azure Blob)
 
 ## D. Thiết kế lại giao diện (theo DESIGN.md) — xong 2026-10-19
 

@@ -7,7 +7,8 @@ import { request } from './api'
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-export type CloudSourceType = 'sftp' | 'ftp' | 's3'
+export type CloudSourceType = 'sftp' | 'ftp' | 's3' | 'gdrive'
+export type GDriveAuthType = 'service_account' | 'oauth'
 export type DestinationType = 'sftp' | 'ftp'
 export type ConflictStrategy = 'overwrite' | 'skip' | 'rename'
 export type JobStatus = 'running' | 'completed' | 'failed' | 'partial'
@@ -23,6 +24,11 @@ export interface CloudSource {
   bucket: string | null
   region: string | null
   endpoint: string | null
+  gdrive_auth_type: GDriveAuthType | null
+  /** Email service account hoặc tài khoản Google đã kết nối */
+  gdrive_account_email: string | null
+  gdrive_drive_id: string | null
+  gdrive_root_folder_id: string | null
   status: string
   last_tested_at: string | null
   last_test_status: string | null
@@ -30,6 +36,23 @@ export interface CloudSource {
   last_synced_at: string | null
   created_by: string
   created_at: string
+}
+
+/** Trường nhập (secret không bao giờ được trả về từ API) */
+export interface CloudSourceInput extends Partial<Omit<CloudSource, 'gdrive_account_email'>> {
+  password?: string
+  private_key?: string
+  access_key?: string
+  secret_key?: string
+  service_account_json?: string
+  google_connect_token?: string
+}
+
+export interface GoogleConnectStatus {
+  status: 'pending' | 'done' | 'error'
+  email?: string
+  connectToken?: string
+  message?: string
 }
 
 export interface Destination {
@@ -197,13 +220,13 @@ export const filesyncApi = {
   },
 
   /** POST /api/filesync/sources */
-  createSource: async (data: Partial<CloudSource> & { password?: string; private_key?: string; access_key?: string; secret_key?: string }) => {
+  createSource: async (data: CloudSourceInput) => {
     const res = await request<{ success: boolean; data: CloudSource }>('/filesync/sources', { method: 'POST', body: data })
     return res.data
   },
 
   /** PUT /api/filesync/sources/:id */
-  updateSource: async (id: string, data: Partial<CloudSource> & { password?: string; private_key?: string; access_key?: string; secret_key?: string }) => {
+  updateSource: async (id: string, data: CloudSourceInput) => {
     const res = await request<{ success: boolean; data: CloudSource }>(`/filesync/sources/${id}`, { method: 'PUT', body: data })
     return res.data
   },
@@ -211,6 +234,26 @@ export const filesyncApi = {
   /** DELETE /api/filesync/sources/:id */
   deleteSource: async (id: string) => {
     const res = await request<{ success: boolean; data: { message: string } }>(`/filesync/sources/${id}`, { method: 'DELETE' })
+    return res.data
+  },
+
+  // ─── Google Drive (OAuth) ─────────────────────────────────────────────────
+
+  /** GET /api/filesync/google/config — máy chủ đã cấu hình OAuth chưa */
+  getGoogleConfig: async () => {
+    const res = await request<{ success: boolean; data: { oauthConfigured: boolean; redirectUri: string | null } }>('/filesync/google/config', { method: 'GET' })
+    return res.data
+  },
+
+  /** POST /api/filesync/google/auth-url — URL đăng nhập Google + nonce để hỏi trạng thái */
+  getGoogleAuthUrl: async () => {
+    const res = await request<{ success: boolean; data: { url: string; nonce: string } }>('/filesync/google/auth-url', { method: 'POST' })
+    return res.data
+  },
+
+  /** GET /api/filesync/google/status/:nonce */
+  getGoogleStatus: async (nonce: string) => {
+    const res = await request<{ success: boolean; data: GoogleConnectStatus }>(`/filesync/google/status/${encodeURIComponent(nonce)}`, { method: 'GET' })
     return res.data
   },
 

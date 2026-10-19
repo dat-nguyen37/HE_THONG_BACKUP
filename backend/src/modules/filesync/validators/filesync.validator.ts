@@ -2,6 +2,29 @@ import Joi from "joi";
 
 // ─── Cloud Source Validators ────────────────────────────────────────────────
 
+/** Kiểm tra trường Google Drive khi tạo / test kho mới (trả thông báo lỗi hoặc null) */
+function gdriveError(value: any, _isTest: boolean): string | null {
+  if (value.gdrive_auth_type === "service_account") {
+    if (!value.service_account_json) return "Cần JSON key của service account";
+    try {
+      const key = JSON.parse(value.service_account_json);
+      if (key.type !== "service_account" || !key.client_email || !key.private_key) {
+        return "JSON không phải key service account (thiếu type/client_email/private_key)";
+      }
+    } catch {
+      return "JSON service account không hợp lệ";
+    }
+    if (!value.gdrive_drive_id && !value.gdrive_root_folder_id) {
+      return "Service account cần Shared Drive ID (hoặc ít nhất thư mục gốc được chia sẻ) — service account không có dung lượng riêng";
+    }
+    return null;
+  }
+  if (value.gdrive_auth_type === "oauth") {
+    return value.google_connect_token ? null : "Bấm \"Kết nối Google\" để đăng nhập tài khoản Google";
+  }
+  return "Chọn cách đăng nhập Google Drive";
+}
+
 export const createCloudSourceSchema = Joi.object({
   name: Joi.string()
     .min(1)
@@ -9,7 +32,7 @@ export const createCloudSourceSchema = Joi.object({
     .required()
     .messages({ "any.required": "Source name is required" }),
   type: Joi.string()
-    .valid("sftp", "ftp", "s3")
+    .valid("sftp", "ftp", "s3", "gdrive")
     .required()
     .messages({ "any.required": "Source type is required" }),
   // SFTP/FTP fields - optional, will be validated conditionally
@@ -25,25 +48,30 @@ export const createCloudSourceSchema = Joi.object({
   access_key: Joi.string().max(255).optional().allow(null, ""),
   secret_key: Joi.string().max(255).optional().allow(null, ""),
   base_path: Joi.string().max(1000).optional().allow(null, ""),
+  // Google Drive
+  gdrive_auth_type: Joi.string().valid("service_account", "oauth").optional().allow(null, ""),
+  service_account_json: Joi.string().max(20000).optional().allow(null, ""),
+  google_connect_token: Joi.string().max(200).optional().allow(null, ""),
+  gdrive_drive_id: Joi.string().max(500).optional().allow(null, ""),
+  gdrive_root_folder_id: Joi.string().max(500).optional().allow(null, ""),
 }).custom((value, helpers) => {
   // Custom validation based on type
   const { type } = value;
 
+  if (type === "gdrive") {
+    const err = gdriveError(value, false);
+    if (err) return helpers.message({ custom: err });
+  }
+
   if (type === "sftp" || type === "ftp") {
     if (!value.host) {
-      return helpers.error("any.custom", {
-        message: "Host is required for SFTP/FTP",
-      });
+      return helpers.message({ custom: "Host is required for SFTP/FTP" });
     }
     if (!value.username) {
-      return helpers.error("any.custom", {
-        message: "Username is required for SFTP/FTP",
-      });
+      return helpers.message({ custom: "Username is required for SFTP/FTP" });
     }
     if (!value.password) {
-      return helpers.error("any.custom", {
-        message: "Password is required for SFTP/FTP",
-      });
+      return helpers.message({ custom: "Password is required for SFTP/FTP" });
     }
     // Set default port
     if (!value.port) {
@@ -53,24 +81,16 @@ export const createCloudSourceSchema = Joi.object({
 
   if (type === "s3") {
     if (!value.bucket) {
-      return helpers.error("any.custom", {
-        message: "Bucket is required for S3",
-      });
+      return helpers.message({ custom: "Bucket is required for S3" });
     }
     if (!value.region) {
-      return helpers.error("any.custom", {
-        message: "Region is required for S3",
-      });
+      return helpers.message({ custom: "Region is required for S3" });
     }
     if (!value.access_key) {
-      return helpers.error("any.custom", {
-        message: "Access key is required for S3",
-      });
+      return helpers.message({ custom: "Access key is required for S3" });
     }
     if (!value.secret_key) {
-      return helpers.error("any.custom", {
-        message: "Secret key is required for S3",
-      });
+      return helpers.message({ custom: "Secret key is required for S3" });
     }
   }
 
@@ -90,13 +110,19 @@ export const updateCloudSourceSchema = Joi.object({
   access_key: Joi.string().max(255).optional().allow(null, ""),
   secret_key: Joi.string().max(255).optional().allow(null, ""),
   base_path: Joi.string().max(1000).optional().allow(null, ""),
+  // Google Drive
+  gdrive_auth_type: Joi.string().valid("service_account", "oauth").optional().allow(null, ""),
+  service_account_json: Joi.string().max(20000).optional().allow(null, ""),
+  google_connect_token: Joi.string().max(200).optional().allow(null, ""),
+  gdrive_drive_id: Joi.string().max(500).optional().allow(null, ""),
+  gdrive_root_folder_id: Joi.string().max(500).optional().allow(null, ""),
   is_active: Joi.boolean(),
 }).min(1);
 
 export const testSourceConnectionSchema = Joi.object({
   source_id: Joi.string().uuid().optional(),
   type: Joi.string()
-    .valid("sftp", "ftp", "s3")
+    .valid("sftp", "ftp", "s3", "gdrive")
     .required()
     .messages({ "any.required": "Source type is required" }),
   host: Joi.string().max(255).optional().allow(null, ""),
@@ -110,6 +136,12 @@ export const testSourceConnectionSchema = Joi.object({
   access_key: Joi.string().max(255).optional().allow(null, ""),
   secret_key: Joi.string().max(255).optional().allow(null, ""),
   base_path: Joi.string().max(1000).optional().allow(null, ""),
+  // Google Drive
+  gdrive_auth_type: Joi.string().valid("service_account", "oauth").optional().allow(null, ""),
+  service_account_json: Joi.string().max(20000).optional().allow(null, ""),
+  google_connect_token: Joi.string().max(200).optional().allow(null, ""),
+  gdrive_drive_id: Joi.string().max(500).optional().allow(null, ""),
+  gdrive_root_folder_id: Joi.string().max(500).optional().allow(null, ""),
 }).custom((value, helpers) => {
   // Nếu có source_id, bỏ qua validation (lấy từ DB)
   if (value.source_id) {
@@ -118,44 +150,35 @@ export const testSourceConnectionSchema = Joi.object({
 
   const { type } = value;
 
+  if (type === "gdrive") {
+    const err = gdriveError(value, true);
+    if (err) return helpers.message({ custom: err });
+  }
+
   if (type === "sftp" || type === "ftp") {
     if (!value.host) {
-      return helpers.error("any.custom", {
-        message: "Host is required for SFTP/FTP",
-      });
+      return helpers.message({ custom: "Host is required for SFTP/FTP" });
     }
     if (!value.username) {
-      return helpers.error("any.custom", {
-        message: "Username is required for SFTP/FTP",
-      });
+      return helpers.message({ custom: "Username is required for SFTP/FTP" });
     }
     if (!value.password) {
-      return helpers.error("any.custom", {
-        message: "Password is required for SFTP/FTP",
-      });
+      return helpers.message({ custom: "Password is required for SFTP/FTP" });
     }
   }
 
   if (type === "s3") {
     if (!value.bucket) {
-      return helpers.error("any.custom", {
-        message: "Bucket is required for S3",
-      });
+      return helpers.message({ custom: "Bucket is required for S3" });
     }
     if (!value.region) {
-      return helpers.error("any.custom", {
-        message: "Region is required for S3",
-      });
+      return helpers.message({ custom: "Region is required for S3" });
     }
     if (!value.access_key) {
-      return helpers.error("any.custom", {
-        message: "Access key is required for S3",
-      });
+      return helpers.message({ custom: "Access key is required for S3" });
     }
     if (!value.secret_key) {
-      return helpers.error("any.custom", {
-        message: "Secret key is required for S3",
-      });
+      return helpers.message({ custom: "Secret key is required for S3" });
     }
   }
 

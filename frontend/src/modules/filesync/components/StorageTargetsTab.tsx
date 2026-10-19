@@ -12,7 +12,7 @@ import { useCanWrite } from "../../../shared/hooks/useCanWrite";
 import { formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
 import { TARGET_TYPES, targetTypeLabel } from "../constants";
 
-/** Tab "Kho lưu trữ đích": máy SFTP/FTP/bucket S3 dùng làm nguồn & đích khi đồng bộ */
+/** Tab "Kho lưu trữ đích": máy SFTP/FTP, bucket S3, Google Drive dùng làm nguồn & đích khi đồng bộ */
 export default function StorageTargetsTab() {
   const sourcesQuery = useSources();
   const deleteMutation = useDeleteSource();
@@ -68,7 +68,7 @@ export default function StorageTargetsTab() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-body-md text-on-surface-variant">Máy SFTP/FTP hoặc bucket S3 — dùng làm nguồn và đích cho công việc đồng bộ.</p>
+        <p className="text-body-md text-on-surface-variant">Máy SFTP/FTP, bucket S3 hoặc Google Drive — dùng làm nguồn và đích cho công việc đồng bộ.</p>
         {canWrite && (
           <Button variant="primary" icon="add" onClick={openAdd}>
             Thêm kho
@@ -101,7 +101,12 @@ export default function StorageTargetsTab() {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {sources.map((src) => {
             const typeMeta = TARGET_TYPES.find((t) => t.value === src.type);
-            const address = src.type === "s3" ? `s3://${src.bucket ?? ""}${src.region ? ` · ${src.region}` : ""}` : `${src.host}:${src.port}`;
+            const address =
+              src.type === "gdrive"
+                ? `${src.gdrive_drive_id ? `Shared Drive ${src.gdrive_drive_id}` : "My Drive"}${src.gdrive_root_folder_id ? ` · thư mục ${src.gdrive_root_folder_id}` : ""}`
+                : src.type === "s3"
+                  ? `s3://${src.bucket ?? ""}${src.region ? ` · ${src.region}` : ""}`
+                  : `${src.host}:${src.port}`;
             const tone = src.last_test_status === "success" ? "success" : src.last_test_status === "failed" ? "error" : "neutral";
             const toneLabel = src.last_test_status === "success" ? "Kết nối được" : src.last_test_status === "failed" ? "Lỗi kết nối" : "Chưa kiểm tra";
             return (
@@ -137,11 +142,21 @@ export default function StorageTargetsTab() {
                   <dd className="text-on-surface-variant font-mono truncate" title={address}>
                     {address}
                   </dd>
-                  {src.type !== "s3" && (
+                  {src.type === "gdrive" ? (
                     <>
                       <dt className="text-outline">Tài khoản</dt>
-                      <dd className="text-on-surface-variant font-mono truncate">{src.username || "—"}</dd>
+                      <dd className="text-on-surface-variant truncate" title={src.gdrive_account_email ?? undefined}>
+                        {src.gdrive_account_email || "—"}
+                        <span className="text-outline"> · {src.gdrive_auth_type === "oauth" ? "Google" : "Service account"}</span>
+                      </dd>
                     </>
+                  ) : (
+                    src.type !== "s3" && (
+                      <>
+                        <dt className="text-outline">Tài khoản</dt>
+                        <dd className="text-on-surface-variant font-mono truncate">{src.username || "—"}</dd>
+                      </>
+                    )
                   )}
                 </dl>
 

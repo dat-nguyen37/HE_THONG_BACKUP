@@ -161,7 +161,8 @@ Ném `AppError` (và subclass) từ service — `backend/src/modules/auth/types/
 - **Retention:** cấu hình theo từng connection + loại file; scheduler tự xoá bản cũ trên MinIO.
 - **SSH:** `ssh2`, chạy lệnh docker qua SSH (không dùng Docker socket), cache kết nối 5 phút idle, log realtime bằng SSE.
 - **File lớn:** không bao giờ nạp cả file vào RAM (`readFileSync`, gom Buffer). Upload MinIO/S3 qua `utils/s3-file.ts` (`uploadFileToS3` / `uploadStreamToS3` — multipart), tải về bằng `downloadS3ToFile`. FileSync chép bằng `streamCopyFile` (SFTP/FTP ghi `.part` + `.part.json` rồi đổi tên; tự thử lại và chép tiếp từ byte đang dở; connector mới phải hỗ trợ `openReadStream(path, startAt)`, `uploadFile(path, data, knownSize, appendAt)`, `getSize`, `rename`).
-- **FileSync:** `Source` (máy chủ, dùng chung cho nguồn & đích) + `Job` (source+path → dest+path + file_types + lịch) → `Run`/`RunFile` (lịch sử). Connector: `modules/filesync/connectors/{sftp,ftp,s3}.connector.ts`.
+- **FileSync:** `Source` (máy chủ, dùng chung cho nguồn & đích) + `Job` (source+path → dest+path + file_types + lịch) → `Run`/`RunFile` (lịch sử). Connector: `modules/filesync/connectors/{sftp,ftp,s3,gdrive}.connector.ts`. Kho kiểu object (`isObjectStore`: s3, gdrive) ghi thẳng tên thật, không `.part`, connector tự tạo thư mục cha.
+- **Google Drive:** REST Drive v3 bằng `fetch` (không dùng `googleapis`). Đăng nhập service account (JSON key, cần Shared Drive) hoặc OAuth (`/api/filesync/google/*`, popup + form hỏi trạng thái theo nonce; `state` là JWT `purpose: "google_oauth"`). Upload resumable theo khối 8 MiB, xoá = chuyển thùng rác. Plan: `plan/11-filesync-gdrive-plan.md`.
 
 ### 5.10 Logging
 Chưa có thư viện logger: dùng `console.log/error` với prefix emoji hiện có (🔧 ✅ ❌ ⏰). Không log credential.
@@ -184,7 +185,7 @@ Chưa có thư viện logger: dùng `console.log/error` với prefix emoji hiệ
 
 ## 7. Biến môi trường (backend/.env)
 
-`PORT, NODE_ENV, CORS_ORIGIN, APP_URL` · `DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD` · `JWT_SECRET, JWT_REFRESH_SECRET, ENCRYPTION_KEY` · `MINIO_ENDPOINT, MINIO_PUBLIC_ENDPOINT, MINIO_ACCESS_KEY, MINIO_SECRET_KEY, MINIO_BUCKET, MINIO_REGION` · `BACKUP_DIR, RETENTION_CHECK_INTERVAL, STORAGE_CAPACITY_GB`.
+`PORT, NODE_ENV, CORS_ORIGIN, APP_URL` · `DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD` · `JWT_SECRET, JWT_REFRESH_SECRET, ENCRYPTION_KEY` · `MINIO_ENDPOINT, MINIO_PUBLIC_ENDPOINT, MINIO_ACCESS_KEY, MINIO_SECRET_KEY, MINIO_BUCKET, MINIO_REGION` · `BACKUP_DIR, RETENTION_CHECK_INTERVAL, STORAGE_CAPACITY_GB` · `GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI` (tuỳ chọn, cho "Kết nối Google").
 SMTP **lưu trong DB** (bảng `EmailConfig`), không lấy từ env. Frontend: `VITE_API_BASE`.
 
 ---

@@ -1,6 +1,7 @@
 import filesyncSourceRepository from '../repositories/filesync-source.repository';
 import encryptionService from '../../connection/services/encryption.service';
-import { createConnector } from '../connectors';
+import { createConnector, gdriveConfigFromSource } from '../connectors';
+import googleAuthService from './filesync-google-auth.service';
 import {
   CreateCloudSourceDTO,
   UpdateCloudSourceDTO,
@@ -8,7 +9,54 @@ import {
   TestSourceConnectionDTO,
   TestConnectionResult,
 } from '../types';
-import { NotFoundError } from '../../auth/types/auth.types';
+import { NotFoundError, ValidationError } from '../../auth/types/auth.types';
+
+/** Nhận ID hoặc link Drive (…/folders/<id>, …/drives/<id>, ?id=<id>) → ID; rỗng → null */
+export function extractDriveId(input: string | null | undefined): string | null {
+  const s = (input || '').trim();
+  if (!s) return null;
+  const m = s.match(/\/(?:folders|drives)\/([A-Za-z0-9_-]+)/) || s.match(/[?&]id=([A-Za-z0-9_-]+)/);
+  return m ? m[1] : s;
+}
+
+/**
+ * Trường model cho thông tin đăng nhập Google Drive từ dữ liệu form.
+ * consume=true: dùng hẳn connectToken (khi lưu); false: chỉ đọc (khi test).
+ */
+function gdriveCredentialFields(data: any, userId: string, consume: boolean): Record<string, any> {
+  const out: Record<string, any> = {};
+  if (data.service_account_json) {
+    let key: any;
+    try {
+      key = JSON.parse(data.service_account_json);
+    } catch {
+      throw new ValidationError('JSON service account không hợp lệ');
+    }
+    const { encrypted, iv, tag } = encryptionService.encrypt(JSON.stringify(key));
+    Object.assign(out, {
+      gdriveAuthType: 'service_account',
+      gdriveCredentialsEncrypted: encrypted,
+      gdriveCredentialsIv: iv,
+      gdriveCredentialsTag: tag,
+      gdriveAccountEmail: key.client_email || null,
+    });
+  } else if (data.google_connect_token) {
+    const { refreshToken, email } = googleAuthService.takeRefreshToken(data.google_connect_token, userId, consume);
+    const { encrypted, iv, tag } = encryptionService.encrypt(refreshToken);
+    Object.assign(out, {
+      gdriveAuthType: 'oauth',
+      gdriveCredentialsEncrypted: encrypted,
+      gdriveCredentialsIv: iv,
+      gdriveCredentialsTag: tag,
+      gdriveAccountEmail: email || null,
+    });
+  }
+  if (data.gdrive_drive_id !== undefined) out.gdriveDriveId = extractDriveId(data.gdrive_drive_id);
+  if (data.gdrive_root_folder_id !== undefined) out.gdriveRootFolderId = extractDriveId(data.gdrive_root_folder_id);
+  return out;
+}
+
+const GDRIVE_INPUT_KEYS = ['gdrive_auth_type', 'service_account_json', 'google_connect_token', 'gdrive_drive_id', 'gdrive_root_folder_id'];
 
 function toResponse(source: any): CloudSourceResponse {
   return {
@@ -21,6 +69,10 @@ function toResponse(source: any): CloudSourceResponse {
     bucket: source.bucket,
     region: source.region,
     endpoint: source.endpoint,
+    gdrive_auth_type: source.gdriveAuthType || null,
+    gdrive_account_email: source.gdriveAccountEmail || null,
+    gdrive_drive_id: source.gdriveDriveId || null,
+    gdrive_root_folder_id: source.gdriveRootFolderId || null,
     status: source.status || 'unknown',
     last_tested_at: source.lastTestedAt?.toISOString() || null,
     last_test_status: source.lastTestStatus || null,
@@ -81,6 +133,11 @@ const filesyncSourceService = {
       createData.secretKeyTag = tag;
     }
 
+    if (data.type === 'gdrive') {
+      Object.assign(createData, gdriveCredentialFields(data, userId, true));
+    }
+    for (const k of GDRIVE_INPUT_KEYS) delete createData[k];
+
     const source = await filesyncSourceRepository.create(createData);
     return toResponse(source);
   },
@@ -123,6 +180,13 @@ const filesyncSourceService = {
       updateData.secretKeyTag = tag;
       delete updateData.secret_key;
     }
+
+    if (GDRIVE_INPUT_KEYS.some((k) => (data as any)[k] !== undefined)) {
+      const existing = await filesyncSourceRepository.findById(id, userId);
+      if (!existing) throw new NotFoundError('Cloud source not found');
+      if (existing.type === 'gdrive') Object.assign(updateData, gdriveCredentialFields(data, userId, true));
+    }
+    for (const k of GDRIVE_INPUT_KEYS) delete updateData[k];
 
     const source = await filesyncSourceRepository.update(id, userId, updateData);
     if (!source) throw new NotFoundError('Cloud source not found');
@@ -191,6 +255,23 @@ const filesyncSourceService = {
         );
       }
 
+      // Google Drive: credentials đã lưu, form có thể thay JSON / kết nối lại / đổi thư mục
+      if (source.type === 'gdrive') {
+        Object.assign(config, gdriveConfigFromSource(source));
+        const f = gdriveCredentialFields(data, userId, false);
+        if (f.gdriveCredentialsEncrypted) {
+          config.gdriveAuthType = f.gdriveAuthType;
+          config.gdriveCredentials = encryptionService.decrypt(f.gdriveCredentialsEncrypted, f.gdriveCredentialsIv, f.gdriveCredentialsTag);
+          usesFormOverrides = true;
+        }
+        for (const k of ['gdriveDriveId', 'gdriveRootFolderId'] as const) {
+          if (f[k] !== undefined && f[k] !== config[k]) {
+            config[k] = f[k];
+            usesFormOverrides = true;
+          }
+        }
+      }
+
       // Form "Sửa nguồn": secret để trống = giữ nguyên giá trị đã lưu;
       // trường nào người dùng đã nhập thì dùng giá trị mới để test trước khi lưu
       const overrides: Record<string, unknown> = {
@@ -226,9 +307,23 @@ const filesyncSourceService = {
         accessKey: data.access_key,
         secretKey: data.secret_key,
       };
+      if (data.type === 'gdrive') {
+        const f = gdriveCredentialFields(data, userId || '', false);
+        config.gdriveAuthType = f.gdriveAuthType;
+        config.gdriveCredentials = f.gdriveCredentialsEncrypted
+          ? encryptionService.decrypt(f.gdriveCredentialsEncrypted, f.gdriveCredentialsIv, f.gdriveCredentialsTag)
+          : undefined;
+        config.gdriveDriveId = f.gdriveDriveId ?? null;
+        config.gdriveRootFolderId = f.gdriveRootFolderId ?? null;
+      }
     }
 
-    const connector = createConnector(config);
+    let connector: ReturnType<typeof createConnector>;
+    try {
+      connector = createConnector(config);
+    } catch (error: any) {
+      return { success: false, latency_ms: Date.now() - startTime, message: error.message };
+    }
 
     try {
       await connector.connect();
@@ -251,7 +346,10 @@ const filesyncSourceService = {
       return {
         success: true,
         latency_ms: Date.now() - startTime,
-        message: `Kết nối ${data.type} thành công`,
+        message:
+          config.type === 'gdrive'
+            ? `Kết nối Google Drive thành công${config.gdriveDriveId ? ' (Shared Drive)' : ''}`
+            : `Kết nối ${data.type} thành công`,
         details: {
           type: data.type,
           host: data.host,

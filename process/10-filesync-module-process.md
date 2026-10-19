@@ -358,3 +358,21 @@ Nguồn (Sources)     - Quản lý máy chủ
 Công việc (Jobs)    - Quản lý công việc đồng bộ (source + dest + path + types)
 Lịch sử (Runs)      - Lịch sử chạy (execution history)
 ```
+
+
+## Kho lưu trữ Google Drive - Added 2026-10-19
+
+**Trạng thái:** done (chưa kiểm tra với Google thật)
+
+**Changes**
+- [2026-10-19T00:00:00+07:00] - Model - done - `filesync_sources.type` thêm `gdrive`; cột `gdrive_auth_type`, `gdrive_credentials_encrypted/_iv/_tag`, `gdrive_account_email`, `gdrive_drive_id`, `gdrive_root_folder_id` (sync alter tự thêm, không xoá cột cũ)
+- [2026-10-19T00:00:00+07:00] - Connector - done - `gdrive.connector.ts`: token service account (JWT RS256) / OAuth refresh; tra đường dẫn → ID có cache; list phân trang (bỏ Google Docs); đọc có Range; upload resumable khối 8 MiB, đứt mạng → hỏi trạng thái và gửi tiếp; ghi trùng tên = cập nhật nội dung; xoá = thùng rác; 429/5xx thử lại; lỗi 4xx `retryable=false`
+- [2026-10-19T00:00:00+07:00] - Engine - done - `isObjectStore()` (s3, gdrive): không `.part`, không tự tạo thư mục; `isRetryableCopyError` tôn trọng `err.retryable === false`
+- [2026-10-19T00:00:00+07:00] - OAuth - done - `filesync-google-auth.service.ts` + `/api/filesync/google/{config,auth-url,status/:nonce,callback}`; state JWT `purpose: "google_oauth"` 10 phút; refresh token mã hoá, giữ tạm trong RAM 15 phút theo `connectToken` dùng một lần, chỉ đúng user
+- [2026-10-19T00:00:00+07:00] - Validator - done - thêm trường Google Drive; sửa thông báo lỗi custom (trước đây rỗng "failed custom validation because "), route trả thông báo lỗi đầu tiên
+- [2026-10-19T00:00:00+07:00] - Frontend - done - giao thức "Google Drive" trong form kho (`GDriveFields.tsx`): service account (dán/chọn file JSON, hiện email cần thêm vào Shared Drive) hoặc "Kết nối Google" (popup + hỏi trạng thái); Shared Drive ID / thư mục gốc nhận cả link; hướng dẫn các bước
+- [2026-10-19T00:00:00+07:00] - Kiểm tra - done - 30 test connector + engine với server Drive giả (resumable đứt giữa khối, ghi đè, Range, phân trang, escape tên, 429/401, lỗi cấu hình, OAuth refresh); 21 test luồng OAuth; test UI form trên :3000
+
+**Files Created/Modified**
+- backend: `database/models/FileSyncSource.ts`, `modules/filesync/connectors/{gdrive.connector,index}.ts`, `modules/filesync/services/{filesync-google-auth,filesync-source,filesync-engine}.service.ts`, `modules/filesync/controllers/filesync-google.controller.ts`, `modules/filesync/routes/{filesync-google,filesync-source}.routes.ts`, `modules/filesync/validators/filesync.validator.ts`, `modules/filesync/types/index.ts`, `index.ts`, `.env.example`
+- frontend: `services/filesyncApi.ts`, `modules/filesync/{constants.ts,hooks/useFileSync.ts}`, `modules/filesync/components/{GDriveFields,StorageTargetFormModal,StorageTargetsTab}.tsx`

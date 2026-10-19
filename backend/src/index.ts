@@ -31,6 +31,7 @@ import {
   createFileSyncScheduleRoutes,
   createFileSyncRunRoutes,
   createFileSyncJobRoutes,
+  createFileSyncGoogleRoutes,
 } from "./modules/filesync";
 import { checkSecurityConfig } from "./config/security-check";
 import { recoverInterruptedJobs } from "./database/recover-interrupted-jobs";
@@ -90,6 +91,7 @@ app.use("/api/filesync/rules", createFileSyncRuleRoutes());
 app.use("/api/filesync/schedules", createFileSyncScheduleRoutes());
 app.use("/api/filesync/runs", createFileSyncRunRoutes());
 app.use("/api/filesync/jobs", createFileSyncJobRoutes());
+app.use("/api/filesync/google", createFileSyncGoogleRoutes());
 
 // 404 handler
 app.use((req, res) => {

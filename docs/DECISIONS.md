@@ -830,3 +830,21 @@ Nguyên nhân chữ quay vòng: spinner là icon font `progress_activity` — fo
 **Lý do:** Nền sáng hợp công cụ nội bộ dùng ban ngày và đúng ý người dùng; vẫn giữ tối cho ai cần. Layout route + lazy giảm bundle đầu và bỏ hẳn màn chờ toàn trang. Biểu đồ cần ít loại (cột chồng, vòng, đường nhỏ) — tự viết ~250 dòng nhẹ hơn nhiều so với thư viện ~100 kB.
 
 **File liên quan:** `frontend/index.html`, `frontend/src/index.css`, `frontend/tailwind.config.js`, `frontend/src/App.tsx`, `frontend/src/shared/components/{AppShell,DashboardLayout,Charts,StatStrip,States}.tsx`, `frontend/src/shared/hooks/{useTheme,useCountUp}.ts`, `frontend/src/modules/dashboard/**`, `backend/src/modules/dashboard/**`.
+
+---
+
+## FileSync: Google Drive bằng REST + fetch, OAuth qua popup và hỏi trạng thái (2026-10-19)
+
+**Bối cảnh:** Cần kho Google Drive (nguồn + đích) cho FileSync. Người dùng chọn hỗ trợ cả service account lẫn tài khoản Google thường.
+
+**Quyết định:**
+- Không dùng thư viện `googleapis` (rất nặng); gọi REST Drive v3 bằng `fetch` của Node 20, ký JWT service account bằng `crypto.sign('RSA-SHA256')`.
+- Đường dẫn kiểu `/a/b/file` được tra thành ID từng cấp (cache trong phiên); trùng tên → lấy mục tạo sớm nhất; ghi trùng tên → cập nhật nội dung file cũ (không tạo bản trùng).
+- Upload resumable theo khối 8 MiB; mất kết nối → hỏi Google đã nhận tới byte nào rồi gửi tiếp. Drive coi như kho object (`isObjectStore`) — không dùng `.part`.
+- Xoá (kể cả `delete_after_sync`) = chuyển vào thùng rác.
+- OAuth: popup tới Google, callback ở backend cất refresh token (mã hoá) vào RAM theo nonce; form **hỏi trạng thái** thay vì nhận `postMessage`, vì trang Google đặt Cross-Origin-Opener-Policy làm mất `window.opener`. `state` là JWT `purpose: "google_oauth"` nên không dùng được làm access token.
+- Service account bắt buộc Shared Drive (hoặc thư mục gốc) vì service account không có dung lượng riêng.
+
+**Lý do:** Ít phụ thuộc, kiểm soát được thử lại / chép tiếp như các connector khác; luồng OAuth chạy được cả khi frontend và backend khác origin (dev) lẫn cùng origin (nginx).
+
+**File liên quan:** `backend/src/modules/filesync/connectors/gdrive.connector.ts`, `backend/src/modules/filesync/services/filesync-google-auth.service.ts`, `backend/src/modules/filesync/routes/filesync-google.routes.ts`, `frontend/src/modules/filesync/components/GDriveFields.tsx`, `plan/11-filesync-gdrive-plan.md`.

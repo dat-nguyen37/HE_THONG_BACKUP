@@ -2,7 +2,7 @@ import filesyncSourceRepository from "../repositories/filesync-source.repository
 import filesyncRunRepository from "../repositories/filesync-run.repository";
 import { Transform } from "stream";
 import { pipeline } from "stream/promises";
-import { createSourceConnector } from "../connectors";
+import { createSourceConnector, isObjectStore } from "../connectors";
 import { AppError } from "../../auth/types/auth.types";
 
 export interface SyncResult {
@@ -116,7 +116,7 @@ async function ensureDestDir(
   created: Set<string>,
 ): Promise<void> {
   const d = normalizeDir(dir);
-  if (destType === "s3" || d === "/" || created.has(d)) return;
+  if (isObjectStore(destType) || d === "/" || created.has(d)) return;
 
   if (destType === "ftp") {
     await connector.mkdir(d); // ensureDir của basic-ftp tạo đệ quy
@@ -144,6 +144,7 @@ const COPY_RETRY_BASE_MS = 2000;
 
 function isRetryableCopyError(err: any): boolean {
   if (err instanceof NonRetryableCopyError) return false;
+  if (err?.retryable === false) return false; // connector đã phân loại (vd. Google Drive 403/404)
   const msg = String(err?.message || err || "");
   // File nguồn không tồn tại / không có quyền → thử lại cũng vô ích
   if (/no such file|not found|NoSuchKey|permission denied|access denied|\b550\b/i.test(msg)) return false;
@@ -202,7 +203,7 @@ export async function streamCopyFile(
   destPath: string,
   options: StreamCopyOptions = {},
 ): Promise<number> {
-  const useTempFile = destType !== "s3";
+  const useTempFile = !isObjectStore(destType);
   const targetPath = useTempFile ? `${destPath}.part` : destPath;
   const infoPath = `${destPath}.part.json`;
   const knownSize = options.expectedSize && options.expectedSize > 0 ? options.expectedSize : undefined;

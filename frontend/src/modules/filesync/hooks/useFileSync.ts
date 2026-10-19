@@ -11,12 +11,22 @@ import {
 } from "../../../services/filesyncApi";
 import { isInProgress } from "../../../shared/constants/status";
 
-// ─── Kho lưu trữ đích (SFTP / FTP / S3) ─────────────────────────────────────
+// ─── Kho lưu trữ đích (SFTP / FTP / S3 / Google Drive) ─────────────────────────────────────
 
 export function useSources() {
   return useQuery<CloudSource[]>({
     queryKey: ["filesync", "sources"],
     queryFn: filesyncApi.getSources,
+  });
+}
+
+/** Máy chủ đã cấu hình đăng nhập Google (OAuth) chưa */
+export function useGoogleConfig(enabled: boolean) {
+  return useQuery({
+    queryKey: ["filesync", "google-config"],
+    queryFn: filesyncApi.getGoogleConfig,
+    enabled,
+    staleTime: 5 * 60 * 1000,
   });
 }
 

@@ -1,12 +1,18 @@
 import SftpConnector, { SftpConfig } from './sftp.connector';
 import FtpConnector, { FtpConfig } from './ftp.connector';
 import S3Connector, { S3Config } from './s3.connector';
+import GDriveConnector, { GDriveAuthType } from './gdrive.connector';
 import encryptionService from '../../connection/services/encryption.service';
 import FileSyncSource from '../../../database/models/FileSyncSource';
 import FileSyncDestination from '../../../database/models/FileSyncDestination';
 
-export type ConnectorType = 'sftp' | 'ftp' | 's3';
-export type Connector = SftpConnector | FtpConnector | S3Connector;
+export type ConnectorType = 'sftp' | 'ftp' | 's3' | 'gdrive';
+export type Connector = SftpConnector | FtpConnector | S3Connector | GDriveConnector;
+
+/** Kho kiểu "object": ghi thẳng tên thật (không .part), không ghi nối tiếp, connector tự tạo thư mục cha */
+export function isObjectStore(type: string): boolean {
+  return type === 's3' || type === 'gdrive';
+}
 
 export interface ConnectorConfig {
   type: ConnectorType;
@@ -22,6 +28,11 @@ export interface ConnectorConfig {
   accessKey?: string;
   secretKey?: string;
   basePath?: string;
+  gdriveAuthType?: GDriveAuthType;
+  /** Service account JSON hoặc OAuth refresh token (đã giải mã) */
+  gdriveCredentials?: string;
+  gdriveDriveId?: string | null;
+  gdriveRootFolderId?: string | null;
 }
 
 /**
@@ -57,6 +68,15 @@ export function createConnector(config: ConnectorConfig): Connector {
         bucket: config.bucket!,
         endpoint: config.endpoint,
         basePath: config.basePath,
+      });
+
+    case 'gdrive':
+      if (!config.gdriveAuthType || !config.gdriveCredentials) throw new Error('Kho Google Drive chưa có thông tin đăng nhập');
+      return new GDriveConnector({
+        authType: config.gdriveAuthType,
+        credentials: config.gdriveCredentials,
+        driveId: config.gdriveDriveId,
+        rootFolderId: config.gdriveRootFolderId,
       });
 
     default:
@@ -112,7 +132,27 @@ export function createSourceConnector(source: FileSyncSource): Connector {
     );
   }
 
+  Object.assign(config, gdriveConfigFromSource(source));
+
   return createConnector(config);
+}
+
+/** Phần cấu hình Google Drive của một kho đã lưu (giải mã credentials) */
+export function gdriveConfigFromSource(source: FileSyncSource): Partial<ConnectorConfig> {
+  if (source.type !== 'gdrive') return {};
+  const out: Partial<ConnectorConfig> = {
+    gdriveAuthType: source.gdriveAuthType || undefined,
+    gdriveDriveId: source.gdriveDriveId,
+    gdriveRootFolderId: source.gdriveRootFolderId,
+  };
+  if (source.gdriveCredentialsEncrypted && source.gdriveCredentialsIv && source.gdriveCredentialsTag) {
+    out.gdriveCredentials = encryptionService.decrypt(
+      source.gdriveCredentialsEncrypted,
+      source.gdriveCredentialsIv,
+      source.gdriveCredentialsTag
+    );
+  }
+  return out;
 }
 
 /**
@@ -147,4 +187,4 @@ export function createDestinationConnector(destination: FileSyncDestination): Co
   return createConnector(config);
 }
 
-export { SftpConnector, FtpConnector, S3Connector };
+export { SftpConnector, FtpConnector, S3Connector, GDriveConnector };

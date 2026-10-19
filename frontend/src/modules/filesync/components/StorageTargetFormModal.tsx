@@ -10,6 +10,7 @@ import Icon from "../../../shared/components/Icon";
 import { errorMessage, useToast } from "../../../shared/providers/ToastProvider";
 import { cn } from "../../../shared/utils/cn";
 import { TARGET_TYPES, TARGET_TYPE_GUIDE, defaultTargetPort } from "../constants";
+import GDriveFields, { GDriveFormState, initialGDrive, isGDriveValid } from "./GDriveFields";
 
 interface Props {
   open: boolean;
@@ -17,7 +18,7 @@ interface Props {
   onClose: () => void;
 }
 
-interface FormState {
+interface FormState extends GDriveFormState {
   name: string;
   type: CloudSourceType;
   host: string;
@@ -46,6 +47,7 @@ function initial(src: CloudSource | null): FormState {
     endpoint: src?.endpoint ?? "",
     access_key: "",
     secret_key: "",
+    ...initialGDrive(src),
   };
 }
 
@@ -65,6 +67,7 @@ function TargetForm({ editing, onClose }: Omit<Props, "open">) {
 
   const isEdit = !!editing;
   const isS3 = form.type === "s3";
+  const isGDrive = form.type === "gdrive";
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -101,7 +104,9 @@ function TargetForm({ editing, onClose }: Omit<Props, "open">) {
 
   const isValid =
     !!form.name.trim() &&
-    (isS3
+    (isGDrive
+      ? isGDriveValid(form, editing)
+      : isS3
       ? !!form.bucket.trim() && (isEdit || (!!form.access_key && !!form.secret_key))
       : !!form.host.trim() && !!form.username.trim() && (isEdit || !!form.password || !!form.private_key));
 
@@ -114,7 +119,7 @@ function TargetForm({ editing, onClose }: Omit<Props, "open">) {
       onClose={onClose}
       dismissible={!isSubmitting}
       title={isEdit ? "Sửa kho lưu trữ đích" : "Thêm kho lưu trữ đích"}
-      description="Máy SFTP/FTP hoặc bucket S3 dùng làm nguồn hoặc đích khi đồng bộ file. Mật khẩu và khoá được mã hoá trước khi lưu."
+      description="Máy SFTP/FTP, bucket S3 hoặc Google Drive dùng làm nguồn hoặc đích khi đồng bộ file. Mật khẩu và khoá được mã hoá trước khi lưu."
       footer={
         <>
           <Button variant="ghost" icon="power" onClick={handleTest} loading={testMutation.isPending} disabled={!isValid || isSubmitting} className="mr-auto">
@@ -145,7 +150,16 @@ function TargetForm({ editing, onClose }: Omit<Props, "open">) {
 
         <TypeGuide type={form.type} />
 
-        {isS3 ? (
+        {isGDrive ? (
+          <GDriveFields
+            value={form}
+            editing={editing}
+            onChange={(patch) => {
+              setForm((f) => ({ ...f, ...patch }));
+              setTestResult(null);
+            }}
+          />
+        ) : isS3 ? (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Bucket" required>

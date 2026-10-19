@@ -33,6 +33,7 @@ export { createFileSyncRuleRoutes } from "./routes/filesync-rule.routes";
 export { createFileSyncScheduleRoutes } from "./routes/filesync-schedule.routes";
 export { createFileSyncRunRoutes } from "./routes/filesync-run.routes";
 export { createFileSyncJobRoutes } from "./routes/filesync-job.routes";
+export { createFileSyncGoogleRoutes } from "./routes/filesync-google.routes";
 
 // Validators
 export * from "./validators/filesync.validator";
@@ -45,5 +46,6 @@ export {
   SftpConnector,
   FtpConnector,
   S3Connector,
+  GDriveConnector,
 } from "./connectors";
 export type { ConnectorType, Connector, ConnectorConfig } from "./connectors";

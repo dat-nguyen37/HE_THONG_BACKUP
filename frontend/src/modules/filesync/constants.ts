@@ -4,6 +4,7 @@ export const TARGET_TYPES: { value: CloudSourceType; label: string; icon: string
   { value: "sftp", label: "SFTP", icon: "lan" },
   { value: "ftp", label: "FTP", icon: "lan" },
   { value: "s3", label: "S3 / MinIO", icon: "cloud" },
+  { value: "gdrive", label: "Google Drive", icon: "add_to_drive" },
 ];
 
 /** Hướng dẫn chọn giao thức: loại máy chủ nào dùng được + ví dụ điền form */
@@ -38,8 +39,33 @@ export const TARGET_TYPE_GUIDE: Record<CloudSourceType, { summary: string; serve
       "Object Storage trong nước tương thích S3 (Viettel, VNG, FPT, BizFly Cloud…)",
     ],
     example: "Bucket ecotel-backup · region us-east-1 · Endpoint https://s3.example.com · Access key / Secret key",
-    note: "Google Drive, OneDrive, Dropbox không dùng giao thức S3 — chưa hỗ trợ trực tiếp.",
+    note: "Google Drive có mục riêng; OneDrive, Dropbox chưa hỗ trợ.",
   },
+  gdrive: {
+    summary: "Lưu vào Google Drive qua API của Google, tự chép tiếp khi đứt mạng. Dùng được làm nguồn hoặc đích.",
+    servers: [
+      "Shared Drive của Google Workspace — đăng nhập bằng service account (khuyên dùng, không hết hạn)",
+      "My Drive của tài khoản Google / Gmail — đăng nhập bằng nút \"Kết nối Google\"",
+      "Một thư mục cụ thể — dán link thư mục vào ô Thư mục gốc",
+    ],
+    example: "Shared Drive ID 0ABcdEFgh… (hoặc link drive.google.com/drive/folders/…) · đường dẫn trong job: /backup/db",
+    note: "Xoá file trên Drive (tuỳ chọn xoá sau khi đồng bộ) là chuyển vào thùng rác, khôi phục được trong 30 ngày. File Google Docs/Sheets không chép được.",
+  },
+};
+
+/** Các bước chuẩn bị Google Drive (hiện trong form) */
+export const GDRIVE_SETUP_STEPS = {
+  service_account: [
+    "Google Cloud Console → tạo project → APIs & Services → bật Google Drive API.",
+    "IAM & Admin → Service Accounts → tạo service account → tab Keys → Add key → JSON → tải file về.",
+    "Google Drive → mở Shared Drive → Quản lý thành viên → thêm email service account (vai trò Quản lý nội dung).",
+    "Dán file JSON và Shared Drive ID (đoạn sau /drive/folders/ trên thanh địa chỉ) vào form.",
+  ],
+  oauth: [
+    "Quản trị InfraHub cấu hình GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI ở backend (OAuth client loại Web application, bật Google Drive API).",
+    "Bấm \"Kết nối Google\", đăng nhập và tích quyền xem/sửa Google Drive.",
+    "Không chọn thư mục gốc = gốc của My Drive.",
+  ],
 };
 
 export function defaultTargetPort(type: CloudSourceType): number {

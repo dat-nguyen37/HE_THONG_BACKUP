@@ -4,7 +4,7 @@ import sequelize from '../config';
 interface FileSyncSourceAttributes {
   id: string;
   name: string;
-  type: 'sftp' | 'ftp' | 's3';
+  type: 'sftp' | 'ftp' | 's3' | 'gdrive';
   host: string | null;
   port: number | null;
   username: string | null;
@@ -23,6 +23,13 @@ interface FileSyncSourceAttributes {
   secretKeyEncrypted: string | null;
   secretKeyIv: string | null;
   secretKeyTag: string | null;
+  gdriveAuthType: 'service_account' | 'oauth' | null;
+  gdriveCredentialsEncrypted: string | null;
+  gdriveCredentialsIv: string | null;
+  gdriveCredentialsTag: string | null;
+  gdriveAccountEmail: string | null;
+  gdriveDriveId: string | null;
+  gdriveRootFolderId: string | null;
   status: string;
   lastTestedAt: Date | null;
   lastTestStatus: string | null;
@@ -40,6 +47,8 @@ type FileSyncSourceCreationAttributes = Optional<
   'bucket' | 'region' | 'endpoint' |
   'accessKeyEncrypted' | 'accessKeyIv' | 'accessKeyTag' |
   'secretKeyEncrypted' | 'secretKeyIv' | 'secretKeyTag' |
+  'gdriveAuthType' | 'gdriveCredentialsEncrypted' | 'gdriveCredentialsIv' | 'gdriveCredentialsTag' |
+  'gdriveAccountEmail' | 'gdriveDriveId' | 'gdriveRootFolderId' |
   'status' | 'lastTestedAt' | 'lastTestStatus' | 'isActive' | 'lastSyncedAt' | 'createdAt' | 'updatedAt'
 >;
 
@@ -47,7 +56,7 @@ class FileSyncSource extends Model<FileSyncSourceAttributes, FileSyncSourceCreat
   implements FileSyncSourceAttributes {
   declare id: string;
   declare name: string;
-  declare type: 'sftp' | 'ftp' | 's3';
+  declare type: 'sftp' | 'ftp' | 's3' | 'gdrive';
   declare host: string | null;
   declare port: number | null;
   declare username: string | null;
@@ -66,6 +75,14 @@ class FileSyncSource extends Model<FileSyncSourceAttributes, FileSyncSourceCreat
   declare secretKeyEncrypted: string | null;
   declare secretKeyIv: string | null;
   declare secretKeyTag: string | null;
+  // Google Drive: service account JSON hoặc OAuth refresh token (mã hoá AES-256-GCM)
+  declare gdriveAuthType: 'service_account' | 'oauth' | null;
+  declare gdriveCredentialsEncrypted: string | null;
+  declare gdriveCredentialsIv: string | null;
+  declare gdriveCredentialsTag: string | null;
+  declare gdriveAccountEmail: string | null;
+  declare gdriveDriveId: string | null;
+  declare gdriveRootFolderId: string | null;
   declare status: string;
   declare lastTestedAt: Date | null;
   declare lastTestStatus: string | null;
@@ -88,7 +105,7 @@ FileSyncSource.init(
       allowNull: false,
     },
     type: {
-      type: DataTypes.ENUM('sftp', 'ftp', 's3'),
+      type: DataTypes.ENUM('sftp', 'ftp', 's3', 'gdrive'),
       allowNull: false,
     },
     host: {
@@ -160,6 +177,34 @@ FileSyncSource.init(
       allowNull: true,
     },
     secretKeyTag: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+    },
+    gdriveAuthType: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+    },
+    gdriveCredentialsEncrypted: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    gdriveCredentialsIv: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+    },
+    gdriveCredentialsTag: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+    },
+    gdriveAccountEmail: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+    },
+    gdriveDriveId: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+    },
+    gdriveRootFolderId: {
       type: DataTypes.STRING(255),
       allowNull: true,
     },
