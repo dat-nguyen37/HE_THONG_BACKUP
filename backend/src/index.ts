@@ -31,9 +31,9 @@ import {
   createFileSyncScheduleRoutes,
   createFileSyncRunRoutes,
   createFileSyncJobRoutes,
-  filesyncCronService,
 } from "./modules/filesync";
 import { checkSecurityConfig } from "./config/security-check";
+import { recoverInterruptedJobs } from "./database/recover-interrupted-jobs";
 
 // Load environment variables
 dotenv.config();
@@ -136,6 +136,13 @@ const startServer = async (): Promise<void> => {
     console.log("🔧 Initializing database...");
     await initializeDatabase();
 
+    // Job dở dang từ lần chạy trước (server tắt/crash) → failed + dọn file tạm
+    try {
+      await recoverInterruptedJobs();
+    } catch (error) {
+      console.error("❌ Không thể khôi phục trạng thái job bị gián đoạn:", error);
+    }
+
     app.listen(PORT, () => {
       console.log("");
       console.log("🚀 ============================================");
@@ -174,8 +181,7 @@ const startServer = async (): Promise<void> => {
       console.log("🏥 Starting health check scheduler (every 30 minutes)...");
       healthCheckScheduler.start();
 
-      console.log("🔄 Starting FileSync scheduler...");
-      filesyncCronService.start();
+      // Lịch FileSync chạy qua backup scheduler (BackupSchedule type="file")
 
       seedAdminUser();
     });
@@ -206,7 +212,6 @@ const shutdown = (signal: string) => {
   schedulerService.stop();
   retentionScheduler.stop();
   healthCheckScheduler.stop();
-  filesyncCronService.stop();
   process.exit(0);
 };
 

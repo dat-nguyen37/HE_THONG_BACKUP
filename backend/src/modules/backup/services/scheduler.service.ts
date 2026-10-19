@@ -4,7 +4,8 @@ import backupRepository from "../repositories/backup.repository";
 import encryptionService from "../../connection/services/encryption.service";
 import { getNextRunTime } from "./cron.service";
 import { AppError } from "../../auth/types/auth.types";
-import { spawn, execFileSync } from "child_process";
+import { spawn, execFile } from "child_process";
+import { promisify } from "util";
 import path from "path";
 import fs from "fs";
 import { uploadFileToS3 } from "../../../utils/s3-file";
@@ -16,6 +17,9 @@ import { safeFileComponent } from "../../../utils/command-safety";
 import notificationService from "../../email/services/notification.service";
 import filesyncJobService from "../../filesync/services/filesync-job.service";
 import { withUriPassword } from "../../../utils/mongo-uri";
+
+// tar chạy bất đồng bộ — execFileSync chặn event loop suốt lúc nén/giải nén dump lớn
+const execFileAsync = promisify(execFile);
 
 const BACKUP_DIR =
   process.env.BACKUP_DIR || path.join(process.cwd(), "backups");
@@ -204,9 +208,7 @@ const schedulerService = {
       if (connection.type === "mongodb") {
         const tarPath = `${tempFilePath}.tar.gz`;
         const dumpDirName = path.basename(tempFilePath);
-        execFileSync("tar", ["-czf", tarPath, "-C", BACKUP_DIR, dumpDirName], {
-          stdio: "ignore",
-        });
+        await execFileAsync("tar", ["-czf", tarPath, "-C", BACKUP_DIR, dumpDirName]);
         uploadFilePath = tarPath;
         console.log(`📦 Compressed MongoDB dump: ${tarPath}`);
       }
@@ -233,7 +235,7 @@ const schedulerService = {
       });
 
       // 4. Update schedule: nextRunAt, lastRunAt, lastRunStatus
-      const nextRunAt = getNextRunTime(schedule.cronExpression);
+      const nextRunAt = getNextRunTime(schedule.cronExpression, new Date(), schedule.timezone);
       await scheduleRepository.update(scheduleId, schedule.createdBy, {
         lastRunAt: new Date(),
         lastRunStatus: "completed",
@@ -335,6 +337,13 @@ const schedulerService = {
         return;
       }
 
+      // Job đã bị tắt → bỏ qua lần chạy này nhưng vẫn tính lịch kế tiếp
+      if (!job.is_active) {
+        console.log(`⏭️ File sync job "${job.name}" đang tắt, bỏ qua`);
+        await this.updateScheduleSuccess(scheduleId, "skipped");
+        return;
+      }
+
       console.log(`📁 Running file sync: "${job.name}"`);
       const result = await filesyncEngineService.runJobSync(
         job,
@@ -382,7 +391,7 @@ const schedulerService = {
       const schedule = await BackupSchedule.findByPk(scheduleId);
       if (!schedule) return;
 
-      const nextRunAt = getNextRunTime(schedule.cronExpression);
+      const nextRunAt = getNextRunTime(schedule.cronExpression, new Date(), schedule.timezone);
 
       await scheduleRepository.update(scheduleId, schedule.createdBy, {
         lastRunAt: new Date(),
@@ -421,7 +430,7 @@ const schedulerService = {
       if (!schedule) return;
 
       const consecutiveFailures = (schedule.consecutiveFailures || 0) + 1;
-      const nextRunAt = getNextRunTime(schedule.cronExpression);
+      const nextRunAt = getNextRunTime(schedule.cronExpression, new Date(), schedule.timezone);
 
       await scheduleRepository.update(scheduleId, userId, {
         lastRunAt: new Date(),

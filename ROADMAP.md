@@ -40,17 +40,17 @@
 - [x] **(Đã sửa: tắt 2FA cần mật khẩu, backup code dùng `crypto.randomInt`, mã 2FA sai tính vào khoá tài khoản + rate limit)** 2FA yếu: tắt 2FA không kiểm tra mật khẩu, backup code dùng `Math.random`, `/login/2fa` không giới hạn số lần thử
 - [x] **(Đã sửa: rate limit login/2FA/reset theo IP, `trust proxy` mạng nội bộ, thông báo lỗi chung)** Không có rate limit đăng nhập; thông báo lỗi phân biệt "sai user" / "sai mật khẩu" → dò username, khoá được tài khoản admin
 - [x] **(Đã sửa module SSH: TOFU lưu `host_key_fingerprint`, sai khoá → từ chối; `reset_host_key` khi cài lại server. CÒN: SFTP của FileSync, UI hiển thị/reset vân tay)** SSH không xác minh host key (MITM)
-- [~] *(file tạm backup/restore đã dọn trong finally)* File tạm không xoá khi lỗi; khởi động lại không reset job kẹt `dumping/uploading/running`; SIGTERM không dừng hết scheduler *(phần SIGTERM đã sửa)*
+- [x] **(Đã sửa: dọn trong finally + khi khởi động đánh dấu failed job kẹt và dọn file tạm sót)** File tạm không xoá khi lỗi; khởi động lại không reset job kẹt `dumping/uploading/running`; SIGTERM không dừng hết scheduler *(phần SIGTERM đã sửa)*
 - [x] MySQL restore có thể crash vì EPIPE (`restore.service.ts:577`) — đã thêm handler lỗi stdin
 - [x] Path traversal file tạm qua `databaseName` / `backup.filename` — đã dùng `safeFileComponent` / `path.basename`
 - [x] **(Đã sửa)** Cache SSH giữ client chết, tạo trùng khi gọi đồng thời; SSE log không đóng kênh SSH khi đóng trình duyệt (`ssh.controller.ts:229`) → cạn MaxSessions
 - [x] **(Đã sửa: kiểm tra exit code + timeout 60s)** Lệnh docker qua SSH luôn báo thành công dù lỗi, không timeout (`ssh.service.ts:56`)
-- [ ] Cron bỏ qua `timezone` (mặc định Asia/Ho_Chi_Minh) — server UTC sẽ chạy lệch 7 giờ (`cron.service.ts:92`)
+- [x] **(Đã sửa: cron-parser + timezone của lịch, DOM/DOW theo chuẩn OR)** Cron bỏ qua `timezone` (mặc định Asia/Ho_Chi_Minh) — server UTC sẽ chạy lệch 7 giờ (`cron.service.ts:92`)
 - [x] **(Đã sửa: `RETENTION_MIN_KEEP`, mặc định 3; gộp còn 1 chính sách theo RetentionConfig)** Retention không có "giữ tối thiểu N bản" → có thể xoá sạch backup; 2 chính sách retention mâu thuẫn (`file.service.ts:194`)
 - [x] S3 listing dừng ở 1000 object — đã sửa ở FileSync connector (`listMinIOFiles` trong `config/minio.ts` không được dùng)
-- [ ] MSSQL `sqlcmd` thiếu `-b` → lỗi SQL báo sai; Mongo `execSync tar` chặn event loop
-- [ ] FileSync chạy tay + chạy lịch cùng lúc không có khoá; lịch bỏ qua `is_active` của job
-- [ ] `filesync-cron.service.ts` (bảng `filesync_schedules` cũ) không chạy sync nhưng vẫn báo hoàn thành → xoá cùng đợt dọn FileSync
+- [x] **(Đã sửa: `sqlcmd -b`, tar chạy bất đồng bộ)** MSSQL `sqlcmd` thiếu `-b` → lỗi SQL báo sai; Mongo `execSync tar` chặn event loop
+- [x] **(Đã sửa: khoá theo job, 409 nếu đang chạy; lịch bỏ qua job tắt)** FileSync chạy tay + chạy lịch cùng lúc không có khoá; lịch bỏ qua `is_active` của job
+- [x] **(Đã xoá)** `filesync-cron.service.ts` (bảng `filesync_schedules` cũ) không chạy sync nhưng vẫn báo hoàn thành → xoá cùng đợt dọn FileSync
 - [ ] Frontend: trang chi tiết restore kẹt "đang chạy" và poll log mãi (`useRestores.ts:20`); progress backup poll mãi khi lỗi (`useBackups.ts:43`)
 - [x] **(Đã sửa: 1 promise refresh dùng chung, parse JSON an toàn, lỗi 5xx không đăng xuất)** Frontend: refresh token race; `response.json()` không kiểm tra → backend restart (502 HTML) đăng xuất mọi người (`api.ts:57-140`)
 - [ ] Frontend: form SMTP khởi tạo rỗng nếu chưa có cache → bấm Lưu ghi đè cấu hình bằng giá trị trống (`SmtpTab.tsx:15`)

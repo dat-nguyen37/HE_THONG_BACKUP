@@ -1,4 +1,5 @@
-import { spawn, execFileSync, ChildProcess } from "child_process";
+import { spawn, execFile, ChildProcess } from "child_process";
+import { promisify } from "util";
 import path from "path";
 import fs from "fs";
 import restoreRepository from "../repositories/restore.repository";
@@ -19,6 +20,9 @@ import {
 } from "../types/restore.types";
 import notificationService from "../../email/services/notification.service";
 import alertService from "../../alert/services/alert.service";
+
+// tar chạy bất đồng bộ — execFileSync chặn event loop suốt lúc nén/giải nén dump lớn
+const execFileAsync = promisify(execFile);
 
 const TEMP_DIR = path.join(process.cwd(), "temp_restores");
 if (!fs.existsSync(TEMP_DIR)) {
@@ -378,7 +382,7 @@ const restoreService = {
       fs.mkdirSync(extractDir, { recursive: true });
 
       await restoreRepository.addLog(restoreId, "info", "downloading", `Extracting tar.gz: ${path.basename(localFilePath)}`);
-      execFileSync("tar", ["-xzf", localFilePath, "-C", extractDir], { stdio: "ignore" });
+      await execFileAsync("tar", ["-xzf", localFilePath, "-C", extractDir]);
 
       // Find the extracted database directory
       const extractedDirs = fs
@@ -478,7 +482,7 @@ const restoreService = {
       }
       uploadPath = `${outputPath}.tar.gz`;
       filename = `${baseName}.tar.gz`;
-      execFileSync("tar", ["-czf", uploadPath, "-C", workDir, baseName], { stdio: "ignore" });
+      await execFileAsync("tar", ["-czf", uploadPath, "-C", workDir, baseName]);
     }
 
     // MSSQL: BACKUP DATABASE ghi file trên máy SQL Server; nếu không thấy ở local thì để nguyên ở đó

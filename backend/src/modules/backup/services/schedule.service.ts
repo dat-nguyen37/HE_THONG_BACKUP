@@ -96,7 +96,7 @@ const scheduleService = {
     }
 
     // Calculate next run time
-    const nextRunAt = getNextRunTime(data.cronExpression);
+    const nextRunAt = getNextRunTime(data.cronExpression, new Date(), data.timezone);
     if (!nextRunAt) {
       throw new AppError(
         "Could not calculate next run time",
@@ -136,8 +136,9 @@ const scheduleService = {
 
     // Validate cron if changed
     let nextRunAt = existing.nextRunAt;
-    if (data.cronExpression) {
-      const cronResult = parseCronExpression(data.cronExpression);
+    if (data.cronExpression || data.timezone) {
+      const cronExpression = data.cronExpression || existing.cronExpression;
+      const cronResult = parseCronExpression(cronExpression);
       if (!cronResult.valid) {
         throw new AppError(
           `Invalid cron expression: ${cronResult.error}`,
@@ -145,7 +146,7 @@ const scheduleService = {
           "INVALID_CRON",
         );
       }
-      nextRunAt = getNextRunTime(data.cronExpression);
+      nextRunAt = getNextRunTime(cronExpression, new Date(), data.timezone || existing.timezone);
     }
 
     const schedule = await scheduleRepository.update(id, userId, {
@@ -164,7 +165,7 @@ const scheduleService = {
 
     const newActive = !schedule.isActive;
     const nextRunAt = newActive
-      ? getNextRunTime(schedule.cronExpression)
+      ? getNextRunTime(schedule.cronExpression, new Date(), schedule.timezone)
       : null;
 
     const updated = await scheduleRepository.update(id, userId, {

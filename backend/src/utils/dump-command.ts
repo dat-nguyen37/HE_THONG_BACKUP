@@ -108,6 +108,7 @@ export function buildDumpCommand(options: DumpOptions): DumpCommand {
       return {
         command: "sqlcmd",
         args: [
+          "-b", // lỗi SQL → exit code ≠ 0 (mặc định sqlcmd vẫn trả 0)
           "-S", `${host},${port}`,
           "-U", username,
           "-d", databaseName,

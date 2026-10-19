@@ -19,7 +19,6 @@ export { default as filesyncDestinationService } from "./services/filesync-desti
 export { default as filesyncScheduleService } from "./services/filesync-schedule.service";
 export { default as filesyncJobService } from "./services/filesync-job.service";
 export { default as filesyncEngineService } from "./services/filesync-engine.service";
-export { default as filesyncCronService } from "./services/filesync-cron.service";
 
 // Controllers
 export { default as filesyncSourceController } from "./controllers/filesync-source.controller";

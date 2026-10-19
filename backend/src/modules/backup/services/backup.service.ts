@@ -1,4 +1,5 @@
-import { spawn, execFileSync, ChildProcess } from "child_process";
+import { spawn, execFile, ChildProcess } from "child_process";
+import { promisify } from "util";
 import path from "path";
 import fs from "fs";
 import { deleteMinIOFile } from "../../../config/minio";
@@ -22,6 +23,9 @@ import { safeFileComponent } from "../../../utils/command-safety";
 import notificationService from "../../email/services/notification.service";
 import alertService from "../../alert/services/alert.service";
 import { withUriPassword } from "../../../utils/mongo-uri";
+
+// tar chạy bất đồng bộ — execFileSync chặn event loop suốt lúc nén/giải nén dump lớn
+const execFileAsync = promisify(execFile);
 
 /**
  * Backup Service
@@ -173,7 +177,7 @@ const backupService = {
         // mongodump --out=<path> creates <path>/<databaseName>/ directory
         // tempFilePath for MongoDB is already a directory path (no extension)
         const dumpDirName = path.basename(tempFilePath);
-        execFileSync("tar", ["-czf", tarPath, "-C", BACKUP_DIR, dumpDirName], { stdio: "ignore" });
+        await execFileAsync("tar", ["-czf", tarPath, "-C", BACKUP_DIR, dumpDirName]);
         uploadFilePath = tarPath;
         console.log(`📦 Compressed MongoDB dump: ${tarPath}`);
       }

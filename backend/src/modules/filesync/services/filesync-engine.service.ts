@@ -3,6 +3,7 @@ import filesyncRunRepository from "../repositories/filesync-run.repository";
 import { Transform } from "stream";
 import { pipeline } from "stream/promises";
 import { createSourceConnector } from "../connectors";
+import { AppError } from "../../auth/types/auth.types";
 
 export interface SyncResult {
   runId?: string;
@@ -316,7 +317,31 @@ function formatFileSize(bytes: number): string {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
 }
 
+// Job đang chạy (chạy tay hoặc theo lịch) — không cho chạy chồng 1 job
+const runningJobs = new Set<string>();
+
+
+/**
+ * Chạy đồng bộ 1 job. Một job chỉ chạy 1 lần tại một thời điểm: 2 lần chạy chồng nhau
+ * có thể cùng ghi 1 file đích, hoặc delete_after_sync xoá file nguồn khi lần kia đang đọc.
+ */
 async function runJobSync(job: any, userId: string): Promise<SyncResult> {
+  if (runningJobs.has(job.id)) {
+    throw new AppError(
+      `Job "${job.name}" đang chạy, vui lòng đợi lần chạy hiện tại hoàn tất`,
+      409,
+      "JOB_ALREADY_RUNNING",
+    );
+  }
+  runningJobs.add(job.id);
+  try {
+    return await runJobSyncUnlocked(job, userId);
+  } finally {
+    runningJobs.delete(job.id);
+  }
+}
+
+async function runJobSyncUnlocked(job: any, userId: string): Promise<SyncResult> {
   const startTime = Date.now();
   const logs: string[] = [];
   const errors: string[] = [];

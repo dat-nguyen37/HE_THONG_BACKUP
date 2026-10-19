@@ -3,7 +3,9 @@
  * Parse và tính toán cron expression
  */
 
-// Simple cron parser (5-field: minute hour day-of-month month day-of-week)
+import { CronExpressionParser } from "cron-parser";
+
+// Simple cron parser (5-field: minute hour day-of-month month day-of-week) — dùng để validate
 const CRON_PARTS = 5;
 
 interface CronField {
@@ -89,35 +91,30 @@ export function parseCronExpression(expression: string): {
   }
 }
 
-export function getNextRunTime(cronExpression: string, from: Date = new Date()): Date | null {
+export const DEFAULT_SCHEDULE_TIMEZONE = "Asia/Ho_Chi_Minh";
+
+/**
+ * Lần chạy kế tiếp theo múi giờ của lịch (mặc định Asia/Ho_Chi_Minh).
+ * Trước đây tính theo giờ của server → server UTC chạy lệch 7 tiếng.
+ * Dùng cron-parser: ngày-trong-tháng và thứ-trong-tuần cùng đặt thì khớp 1 trong 2 (chuẩn cron).
+ */
+export function getNextRunTime(
+  cronExpression: string,
+  from: Date = new Date(),
+  timezone: string | null = DEFAULT_SCHEDULE_TIMEZONE,
+): Date | null {
   const parsed = parseCronExpression(cronExpression);
-  if (!parsed.valid || !parsed.fields) return null;
+  if (!parsed.valid) return null;
 
-  const next = new Date(from);
-  next.setSeconds(0);
-  next.setMilliseconds(0);
-
-  // Add 1 minute to avoid matching current time
-  next.setMinutes(next.getMinutes() + 1);
-
-  // Search for next match (max 366 days)
-  for (let i = 0; i < 525600; i++) {
-    const [min, hour, dom, month, dow] = parsed.fields;
-
-    if (
-      fieldMatches(min, next.getMinutes()) &&
-      fieldMatches(hour, next.getHours()) &&
-      fieldMatches(dom, next.getDate()) &&
-      fieldMatches(month, next.getMonth() + 1) &&
-      fieldMatches(dow, next.getDay())
-    ) {
-      return next;
-    }
-
-    next.setMinutes(next.getMinutes() + 1);
+  try {
+    const interval = CronExpressionParser.parse(cronExpression, {
+      currentDate: from,
+      tz: timezone || DEFAULT_SCHEDULE_TIMEZONE,
+    });
+    return interval.next().toDate();
+  } catch {
+    return null;
   }
-
-  return null;
 }
 
 export function matchesSchedule(cronExpression: string, date: Date): boolean {
