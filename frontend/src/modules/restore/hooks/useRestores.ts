@@ -18,11 +18,18 @@ export function useRestores(page = 1, limit = 10) {
   });
 }
 
+const RESTORE_RUNNING = ["pending", "downloading", "creating_safety_snapshot", "restoring"];
+
 export function useRestore(id: string) {
   return useQuery<Restore>({
     queryKey: ["restores", id],
     queryFn: () => restoresApi.getById(id),
     enabled: !!id,
+    // Tự cập nhật trạng thái khi đang chạy; dừng khi kết thúc (trước đây kẹt "đang chạy" mãi)
+    refetchInterval: (query) =>
+      query.state.status !== "error" && query.state.data && RESTORE_RUNNING.includes(query.state.data.status)
+        ? 3000
+        : false,
   });
 }
 
@@ -32,8 +39,9 @@ export function useRestoreProgress(id: string, enabled = false) {
     queryFn: () => restoresApi.getProgress(id),
     enabled,
     refetchInterval: (query) => {
+      if (query.state.status === "error") return false;
       const status = query.state.data?.status;
-      if (status && ["pending", "downloading", "creating_safety_snapshot", "restoring"].includes(status)) {
+      if (status && RESTORE_RUNNING.includes(status)) {
         return 2000;
       }
       return false;
@@ -49,7 +57,7 @@ export function useRestoreLogs(id: string) {
     enabled: !!id,
     refetchInterval: () => {
       const restore = queryClient.getQueryData<Restore>(["restores", id]);
-      if (restore && ["pending", "downloading", "creating_safety_snapshot", "restoring"].includes(restore.status)) {
+      if (restore && RESTORE_RUNNING.includes(restore.status)) {
         return 2000;
       }
       return false;

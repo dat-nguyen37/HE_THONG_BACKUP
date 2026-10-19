@@ -13,7 +13,7 @@ export default function EmptyState() {
         </p>
         <div className="flex gap-4">
           <Link
-            to="/connections/new"
+            to="/connections"
             className="bg-primary text-on-primary px-6 py-3 rounded-lg font-headline-sm flex items-center gap-2 active:scale-95 transition-all"
           >
             <span className="material-symbols-outlined text-[20px]">add</span>
@@ -34,7 +34,7 @@ export default function EmptyState() {
       {/* 3 Steps */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Link
-          to="/connections/new"
+          to="/connections"
           className="bg-surface-container-low border border-outline-variant rounded-xl p-6 hover:border-primary/30 transition-all group"
         >
           <div className="flex items-center justify-between mb-4">

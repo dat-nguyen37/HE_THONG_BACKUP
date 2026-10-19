@@ -51,11 +51,11 @@
 - [x] **(Đã sửa: `sqlcmd -b`, tar chạy bất đồng bộ)** MSSQL `sqlcmd` thiếu `-b` → lỗi SQL báo sai; Mongo `execSync tar` chặn event loop
 - [x] **(Đã sửa: khoá theo job, 409 nếu đang chạy; lịch bỏ qua job tắt)** FileSync chạy tay + chạy lịch cùng lúc không có khoá; lịch bỏ qua `is_active` của job
 - [x] **(Đã xoá)** `filesync-cron.service.ts` (bảng `filesync_schedules` cũ) không chạy sync nhưng vẫn báo hoàn thành → xoá cùng đợt dọn FileSync
-- [ ] Frontend: trang chi tiết restore kẹt "đang chạy" và poll log mãi (`useRestores.ts:20`); progress backup poll mãi khi lỗi (`useBackups.ts:43`)
+- [x] **(Đã sửa)** Frontend: trang chi tiết restore kẹt "đang chạy" và poll log mãi (`useRestores.ts:20`); progress backup poll mãi khi lỗi (`useBackups.ts:43`)
 - [x] **(Đã sửa: 1 promise refresh dùng chung, parse JSON an toàn, lỗi 5xx không đăng xuất)** Frontend: refresh token race; `response.json()` không kiểm tra → backend restart (502 HTML) đăng xuất mọi người (`api.ts:57-140`)
-- [ ] Frontend: form SMTP khởi tạo rỗng nếu chưa có cache → bấm Lưu ghi đè cấu hình bằng giá trị trống (`SmtpTab.tsx:15`)
+- [x] **(Đã sửa)** Frontend: form SMTP khởi tạo rỗng nếu chưa có cache → bấm Lưu ghi đè cấu hình bằng giá trị trống (`SmtpTab.tsx:15`)
 - [x] **(Đã sửa)** Frontend: đăng xuất không `queryClient.clear()` → user sau thấy dữ liệu user trước
-- [ ] Frontend: link `/connections/new` hỏng (`dashboard/components/EmptyState.tsx:16`); stop/restart container không có xác nhận
+- [x] **(Đã sửa — xác nhận tạm bằng `confirm()`, chuyển sang ConfirmDialog khi làm DESIGN)** Frontend: link `/connections/new` hỏng (`dashboard/components/EmptyState.tsx:16`); stop/restart container không có xác nhận
 - [ ] nginx: CORS `*` + credentials trùng với Express cors; không TLS/HSTS/CSP; `error_log debug`
 
 ### ⚪ Thấp

@@ -41,6 +41,8 @@ export function useBackupProgress(id: string, enabled = false, onProgressNull?: 
     },
     enabled,
     refetchInterval: (query) => {
+      // Request lỗi (mạng, 5xx) → dừng poll thay vì gọi mãi mỗi 2s
+      if (query.state.status === "error") return false;
       const data = query.state.data;
       // Nếu data là undefined → chưa fetch lần nào, tiếp tục poll
       if (data === undefined) return 2000;

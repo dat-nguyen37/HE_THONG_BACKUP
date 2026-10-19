@@ -98,6 +98,13 @@ export default function ServerDetailPage() {
     containerId: string
   ) {
     if (!id) return;
+    // Stop / restart làm gián đoạn dịch vụ đang chạy → hỏi lại trước
+    if (action !== "start") {
+      const label = action === "stop" ? "dừng" : "khởi động lại";
+      if (!window.confirm(`Bạn chắc chắn muốn ${label} container "${containerId}"? Dịch vụ trong container sẽ bị gián đoạn.`)) {
+        return;
+      }
+    }
     containerActionMutation.mutate({
       serverId: id,
       containerId,

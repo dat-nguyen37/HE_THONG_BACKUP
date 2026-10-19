@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   useEmailConfig,
   useUpdateEmailConfig,
@@ -21,6 +21,23 @@ export default function SmtpTab() {
     smtpFromEmail: emailConfig?.smtpFromEmail || "",
     smtpFromName: emailConfig?.smtpFromName || "InfraHub",
   }));
+
+  // Lần đầu vào trang cache rỗng → form khởi tạo trống; khi dữ liệu về thì điền vào form
+  // (chỉ 1 lần để không ghi đè thứ người dùng đang sửa). Trước đây bấm Lưu sẽ ghi đè cấu hình bằng giá trị trống.
+  const filledFromServer = useRef(false);
+  useEffect(() => {
+    if (!emailConfig || filledFromServer.current) return;
+    filledFromServer.current = true;
+    setForm((prev) => ({
+      ...prev,
+      smtpHost: emailConfig.smtpHost || "",
+      smtpPort: emailConfig.smtpPort || 587,
+      smtpSecure: emailConfig.smtpSecure || false,
+      smtpUser: emailConfig.smtpUser || "",
+      smtpFromEmail: emailConfig.smtpFromEmail || "",
+      smtpFromName: emailConfig.smtpFromName || "InfraHub",
+    }));
+  }, [emailConfig]);
 
   const [testEmail, setTestEmail] = useState("");
   const [message, setMessage] = useState<{
@@ -191,7 +208,7 @@ export default function SmtpTab() {
 
         <button
           onClick={handleSave}
-          disabled={updateMutation.isPending}
+          disabled={updateMutation.isPending || configQuery.isPending}
           className="px-6 py-2.5 bg-primary text-on-primary rounded-lg hover:opacity-90 disabled:opacity-50 transition-colors"
         >
           {updateMutation.isPending ? "Đang lưu..." : "Lưu cấu hình"}
