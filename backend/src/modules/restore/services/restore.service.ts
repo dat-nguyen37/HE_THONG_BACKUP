@@ -113,6 +113,8 @@ const restoreService = {
         type: targetConn.type,
         uri: withUriPassword(targetConn.uri, targetPassword),
       },
+    }).catch((err) => {
+      console.error(`❌ Restore ${restore.id} crashed:`, err);
     });
 
     return this.toResponse(restore);

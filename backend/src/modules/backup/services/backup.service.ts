@@ -91,6 +91,8 @@ const backupService = {
       password,
       databaseName: connection.databaseName,
       uri: withUriPassword(connection.uri, password),
+    }).catch((err) => {
+      console.error(`❌ Backup ${backup.id} crashed:`, err);
     });
 
     return this.toResponse(backup);
@@ -248,7 +250,7 @@ const backupService = {
 
       // Auto-execute retention policy after backup
       try {
-        const retentionService = require("./retention.service").default;
+        const retentionService = (await import("../../file/services/retention.service")).default;
         const backup = await backupRepository.findById(backupId, userId);
         if (backup) {
           const results = await retentionService.executeRetention(

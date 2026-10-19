@@ -191,18 +191,21 @@ const seedAdminUser = async (): Promise<void> => {
 
 startServer();
 
-process.on("SIGTERM", () => {
-  console.log("SIGTERM received, shutting down gracefully...");
-  schedulerService.stop();
-  retentionScheduler.stop();
-  process.exit(0);
+// Promise lỗi không ai bắt (vd. ghi DB thất bại trong job nền) → ghi log thay vì làm sập server
+process.on("unhandledRejection", (reason) => {
+  console.error("❌ Unhandled promise rejection:", reason);
 });
 
-process.on("SIGINT", () => {
-  console.log("SIGINT received, shutting down gracefully...");
+const shutdown = (signal: string) => {
+  console.log(`${signal} received, shutting down gracefully...`);
   schedulerService.stop();
   retentionScheduler.stop();
+  healthCheckScheduler.stop();
+  filesyncCronService.stop();
   process.exit(0);
-});
+};
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
 
 export default app;

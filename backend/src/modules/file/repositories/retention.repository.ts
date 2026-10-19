@@ -3,6 +3,12 @@ import RetentionConfig from '../../../database/models/RetentionConfig';
 import Backup from '../../../database/models/Backup';
 import Connection from '../../../database/models/Connection';
 
+// Số bản backup mới nhất luôn được giữ lại cho mỗi connection (mặc định 3)
+const RETENTION_MIN_KEEP = Math.max(
+  1,
+  parseInt(process.env.RETENTION_MIN_KEEP || '3', 10) || 3
+);
+
 /**
  * Retention Repository
  * Database operations cho RetentionConfig
@@ -72,6 +78,19 @@ const retentionRepository = {
           [Op.iLike]: `%.${ext}`,
         })),
       };
+    }
+
+    // Chốt an toàn: luôn giữ RETENTION_MIN_KEEP bản completed mới nhất của connection,
+    // kể cả khi chúng đã quá hạn (vd. backup thất bại liên tục nhiều ngày)
+    const { createdAt: _cutoff, ...newestWhere } = where;
+    const newest = await Backup.findAll({
+      where: newestWhere,
+      attributes: ['id'],
+      order: [['createdAt', 'DESC']],
+      limit: RETENTION_MIN_KEEP,
+    });
+    if (newest.length > 0) {
+      where.id = { [Op.notIn]: newest.map((b: any) => b.id) };
     }
 
     return Backup.findAll({ where });

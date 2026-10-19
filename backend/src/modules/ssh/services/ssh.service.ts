@@ -240,15 +240,15 @@ const sshService = {
         clearTimeout(timeout)
         server.status = 'connected'
         server.last_connected_at = new Date()
-        server.save()
+        server.save().catch((err: unknown) => console.error('Failed to save SSH server status:', err))
         connectionCache.set(serverId, { client, lastActive: Date.now() })
         resolve(client)
       })
 
-      client.on('error', async (err) => {
+      client.on('error', (err) => {
         clearTimeout(timeout)
         server.status = 'error'
-        await server.save()
+        server.save().catch((saveErr: unknown) => console.error('Failed to save SSH server status:', saveErr))
         reject(new AppError(`SSH connection failed: ${err.message}`, 500, 'SSH_CONNECTION_FAILED'))
       })
 

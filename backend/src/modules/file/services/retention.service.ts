@@ -1,4 +1,5 @@
 import retentionRepository from "../repositories/retention.repository";
+import { deleteMinIOFile } from "../../../config/minio";
 import { NotFoundError, ConflictError } from "../../auth/types/auth.types";
 import {
   CreateRetentionDTO,
@@ -112,7 +113,6 @@ const retentionService = {
       for (const backup of oldBackups) {
         try {
           if ((backup as any).filePath && (backup as any).filePath.startsWith("minio:")) {
-            const { deleteMinIOFile } = require("../../../config/minio");
             const key = (backup as any).filePath.replace("minio:", "");
             await deleteMinIOFile(key);
           }

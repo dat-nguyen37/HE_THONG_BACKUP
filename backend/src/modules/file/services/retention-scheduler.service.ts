@@ -1,8 +1,5 @@
 import RetentionConfig from "../../../database/models/RetentionConfig";
-import Connection from "../../../database/models/Connection";
-import Backup from "../../../database/models/Backup";
-import User from "../../../database/models/User";
-import { Op } from "sequelize";
+import retentionService from "./retention.service";
 
 /**
  * Retention Scheduler Service
@@ -102,89 +99,14 @@ const retentionScheduler = {
 
   /**
    * Execute retention for a specific user
+   * Dùng chung logic với retentionService (có chốt giữ tối thiểu N bản)
    */
   async executeRetentionForUser(
     userId: string,
   ): Promise<
     { configName: string; connectionName: string; deletedCount: number }[]
   > {
-    const configs = await RetentionConfig.findAll({
-      where: { createdBy: userId, isActive: true },
-      include: [
-        { model: Connection, as: "connection", attributes: ["name", "type"] },
-      ],
-    });
-
-    const results = [];
-
-    for (const config of configs) {
-      const retentionDays = (config as any).retentionDays;
-      const fileTypes = (config as any).fileTypes || ["*"];
-      const connectionId = (config as any).connectionId;
-      const connectionName = (config as any).connection?.name || "Unknown";
-
-      // Calculate cutoff date
-      const cutoffDate = new Date();
-      cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
-
-      // Build where clause - find old completed backups
-      const where: any = {
-        connectionId,
-        createdBy: userId,
-        status: "completed",
-        createdAt: { [Op.lt]: cutoffDate },
-      };
-
-      // Filter by file types if not wildcard
-      if (!fileTypes.includes("*")) {
-        where.filename = {
-          [Op.or]: fileTypes.map((ext: any) => ({
-            [Op.iLike]: `%.${ext}`,
-          })),
-        };
-      }
-
-      const oldBackups = await Backup.findAll({ where });
-      let deletedCount = 0;
-
-      for (const backup of oldBackups) {
-        try {
-          // Delete from MinIO if filePath exists
-          if (
-            (backup as any).filePath &&
-            (backup as any).filePath.startsWith("minio:")
-          ) {
-            const { deleteMinIOFile } = require("../config/minio");
-            const key = (backup as any).filePath.replace("minio:", "");
-            await deleteMinIOFile(key);
-          }
-          // Delete backup record from DB
-          await backup.destroy();
-          deletedCount++;
-        } catch (error) {
-          console.error(
-            `  ⚠️ Failed to delete backup ${(backup as any).id}:`,
-            error,
-          );
-        }
-      }
-
-      // Update last run info
-      await (config as any).update({
-        lastRunAt: new Date(),
-        lastDeletedCount: deletedCount,
-      });
-
-      if (deletedCount > 0) {
-        results.push({
-          configName: (config as any).name,
-          connectionName,
-          deletedCount,
-        });
-      }
-    }
-
-    return results;
+    return retentionService.executeRetention(userId);
   },
 };
 

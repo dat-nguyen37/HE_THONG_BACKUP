@@ -1,4 +1,5 @@
 import { Op } from 'sequelize';
+import retentionService from './retention.service';
 import { ListObjectsV2Command } from '@aws-sdk/client-s3';
 import fileRepository from '../repositories/file.repository';
 import { NotFoundError } from '../../auth/types/auth.types';
@@ -191,39 +192,16 @@ const fileService = {
     return deletedCount;
   },
 
+  /**
+   * Áp dụng retention ngay theo RetentionConfig đang bật (cùng logic với scheduler,
+   * có chốt giữ tối thiểu N bản mới nhất). Không dùng Connection.retentionDays nữa.
+   */
   async applyRetention(userId: string) {
-    const connections = await fileRepository.findUserConnections(userId);
-    const results = [];
-
-    for (const conn of connections) {
-      const retentionDays = (conn as any).retentionDays || 30;
-      const cutoffDate = new Date();
-      cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
-
-      const oldBackups = await fileRepository.findOldBackups(userId, conn.id, cutoffDate);
-
-      if (oldBackups.length > 0) {
-        let deletedCount = 0;
-        for (const backup of oldBackups) {
-          try {
-            if (backup.filePath && backup.filePath.startsWith('minio:')) {
-              const key = backup.filePath.replace('minio:', '');
-              await deleteMinIOFile(key);
-            }
-            await fileRepository.deleteFile(backup);
-            deletedCount++;
-          } catch (error) {
-            console.error(`Failed to delete backup ${backup.id}:`, error);
-          }
-        }
-
-        if (deletedCount > 0) {
-          results.push({ connectionName: (conn as any).name, deletedCount });
-        }
-      }
-    }
-
-    return results;
+    const results = await retentionService.executeRetention(userId);
+    return results.map((r) => ({
+      connectionName: r.connectionName,
+      deletedCount: r.deletedCount,
+    }));
   },
 
   async getStats(userId: string): Promise<StorageStats> {
