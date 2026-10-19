@@ -121,24 +121,33 @@ class SftpConnector {
   /**
    * Download file from remote
    */
-  async downloadFile(remotePath: string): Promise<Readable> {
+  async downloadFile(remotePath: string, startAt = 0): Promise<Readable> {
     if (!this.sftp) throw new Error("Not connected");
 
-    const readStream = this.sftp.createReadStream(remotePath);
+    const readStream = this.sftp.createReadStream(remotePath, startAt > 0 ? { start: startAt } : undefined);
     return readStream;
   }
 
   /**
    * Upload file to remote
    */
-  async uploadFile(remotePath: string, data: Buffer | Readable): Promise<void> {
+  async uploadFile(
+    remotePath: string,
+    data: Buffer | Readable,
+    _knownSize?: number,
+    appendAt = 0,
+  ): Promise<void> {
     if (!this.sftp) throw new Error("Not connected");
 
     // Convert Windows path to SFTP path (forward slashes)
     const sftpPath = remotePath.replace(/\\/g, "/");
     console.log("📤 [SFTP] Uploading to:", sftpPath);
 
-    const writeStream = this.sftp.createWriteStream(sftpPath);
+    // appendAt > 0: ghi tiếp vào file đang dở từ byte appendAt (nối tiếp khi đứt mạng)
+    const writeStream = this.sftp.createWriteStream(
+      sftpPath,
+      appendAt > 0 ? { flags: "r+", start: appendAt } : undefined,
+    );
     const source = Buffer.isBuffer(data) ? Readable.from([data]) : data;
     // pipeline: lỗi ở nguồn hoặc đích đều làm promise reject (pipe() không truyền lỗi)
     await pipeline(source, writeStream);
@@ -147,8 +156,8 @@ class SftpConnector {
   /**
    * Mở stream đọc file + promise báo khi đọc xong (dùng chung interface với FTP/S3)
    */
-  async openReadStream(remotePath: string): Promise<{ stream: Readable; done: Promise<void> }> {
-    const stream = await this.downloadFile(remotePath);
+  async openReadStream(remotePath: string, startAt = 0): Promise<{ stream: Readable; done: Promise<void> }> {
+    const stream = await this.downloadFile(remotePath, startAt);
     return { stream, done: finished(stream) };
   }
 

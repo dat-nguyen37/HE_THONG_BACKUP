@@ -135,12 +135,63 @@ async function ensureDestDir(
   created.add(d);
 }
 
+/** Lỗi không nên thử lại (dữ liệu sai, file nguồn không tồn tại...) */
+export class NonRetryableCopyError extends Error {}
+
+const COPY_MAX_ATTEMPTS = 4;
+const COPY_RETRY_BASE_MS = 2000;
+
+function isRetryableCopyError(err: any): boolean {
+  if (err instanceof NonRetryableCopyError) return false;
+  const msg = String(err?.message || err || "");
+  // File nguồn không tồn tại / không có quyền → thử lại cũng vô ích
+  if (/no such file|not found|NoSuchKey|permission denied|access denied|\b550\b/i.test(msg)) return false;
+  if (err?.code === 2 || err?.code === 3 || err?.name === "NoSuchKey") return false;
+  return true;
+}
+
+/** Thông tin đi kèm file .part để biết có được nối tiếp hay không */
+interface PartInfo {
+  sourcePath: string;
+  size: number;
+  modifiedAt: string | null;
+}
+
+async function readPartInfo(destConnector: any, infoPath: string): Promise<PartInfo | null> {
+  try {
+    if ((await destConnector.getSize(infoPath)) === null) return null;
+    const { stream, done } = await destConnector.openReadStream(infoPath);
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+    await done;
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    return null;
+  }
+}
+
+export interface StreamCopyOptions {
+  /** Kích thước file nguồn (từ listing) — bắt buộc để nối tiếp */
+  expectedSize?: number;
+  /** Thời gian sửa file nguồn — để phát hiện nguồn đã thay đổi so với .part cũ */
+  sourceModifiedAt?: Date | string | null;
+  /** Kết nối lại nguồn + đích trước khi thử lại */
+  reconnect?: () => Promise<void>;
+  /** Ghi log tiến trình thử lại / nối tiếp */
+  log?: (msg: string) => void;
+  maxAttempts?: number;
+  retryBaseMs?: number;
+}
+
 /**
  * Chép 1 file từ nguồn sang đích bằng stream (RAM không phụ thuộc kích thước file).
  * - SFTP/FTP: ghi vào "<tên>.part", kiểm tra kích thước rồi mới đổi tên → đích không bao giờ
- *   có file dở dang mang tên thật; lỗi giữa chừng → xoá .part, file cũ ở đích giữ nguyên.
- * - S3: multipart upload (object chỉ xuất hiện khi mọi phần upload thành công).
- * Trả về số byte đã chép.
+ *   có file dở dang mang tên thật.
+ * - Đứt mạng giữa chừng: kết nối lại và CHÉP TIẾP từ byte đang dở (tối đa maxAttempts lần).
+ *   Nếu vẫn lỗi, giữ lại .part + .part.json để lần chạy sau nối tiếp.
+ *   .part.json lưu kích thước + thời gian sửa của nguồn; nguồn đã đổi → chép lại từ đầu.
+ * - S3: multipart upload (SDK tự thử lại từng phần; object chỉ xuất hiện khi mọi phần thành công).
+ * Trả về số byte của file đích.
  */
 export async function streamCopyFile(
   sourceConnector: any,
@@ -148,50 +199,112 @@ export async function streamCopyFile(
   destType: string,
   sourcePath: string,
   destPath: string,
-  expectedSize?: number,
+  options: StreamCopyOptions = {},
 ): Promise<number> {
   const useTempFile = destType !== "s3";
   const targetPath = useTempFile ? `${destPath}.part` : destPath;
-  const knownSize = expectedSize && expectedSize > 0 ? expectedSize : undefined;
+  const infoPath = `${destPath}.part.json`;
+  const knownSize = options.expectedSize && options.expectedSize > 0 ? options.expectedSize : undefined;
+  const canResume = useTempFile && knownSize !== undefined;
+  const maxAttempts = options.maxAttempts ?? COPY_MAX_ATTEMPTS;
+  const retryBaseMs = options.retryBaseMs ?? COPY_RETRY_BASE_MS;
+  const log = options.log || (() => {});
+  const partInfo: PartInfo = {
+    sourcePath,
+    size: knownSize ?? -1,
+    modifiedAt: options.sourceModifiedAt ? new Date(options.sourceModifiedAt).toISOString() : null,
+  };
 
-  const { stream, done } = await sourceConnector.openReadStream(sourcePath);
+  const cleanupPart = async () => {
+    if (!useTempFile) return;
+    await destConnector.deleteFile(targetPath).catch(() => {});
+    await destConnector.deleteFile(infoPath).catch(() => {});
+  };
 
-  let bytes = 0;
-  const counter = new Transform({
-    transform(chunk, _enc, cb) {
-      bytes += chunk.length;
-      cb(null, chunk);
-    },
-  });
-
-  // Lỗi đọc nguồn → huỷ counter → phía upload cũng reject
-  const piped = pipeline(stream, counter);
-  const uploaded = destConnector.uploadFile(targetPath, counter, knownSize);
-
-  try {
-    await Promise.all([piped, uploaded, done]);
-
-    if (knownSize !== undefined && bytes !== knownSize) {
-      throw new Error(`Kích thước không khớp: nguồn ${knownSize} bytes, đã chép ${bytes} bytes`);
-    }
-
-    if (useTempFile) {
-      const written = await destConnector.getSize(targetPath);
-      if (written !== null && written !== bytes) {
-        throw new Error(`Kích thước ở đích không khớp: ${written}/${bytes} bytes`);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      // 1. Xác định vị trí bắt đầu: nối tiếp .part cũ nếu cùng phiên bản file nguồn
+      let offset = 0;
+      if (canResume) {
+        const partSize = await destConnector.getSize(targetPath);
+        if (partSize !== null && partSize > 0) {
+          const saved = await readPartInfo(destConnector, infoPath);
+          const sameSource =
+            saved !== null &&
+            saved.sourcePath === partInfo.sourcePath &&
+            saved.size === partInfo.size &&
+            saved.modifiedAt === partInfo.modifiedAt;
+          if (sameSource && partSize < knownSize!) {
+            offset = partSize;
+            log(`    ↪️ Nối tiếp từ byte ${offset}/${knownSize}`);
+          } else {
+            await cleanupPart(); // .part của phiên bản nguồn khác / hỏng → làm lại từ đầu
+          }
+        }
+        if (offset === 0) {
+          await destConnector.uploadFile(infoPath, Buffer.from(JSON.stringify(partInfo)));
+        }
       }
-      await destConnector.rename(targetPath, destPath);
+
+      // 2. Stream nguồn (từ offset) → đích (ghi tiếp tại offset)
+      const { stream, done } = await sourceConnector.openReadStream(sourcePath, offset);
+      let bytes = 0;
+      const counter = new Transform({
+        transform(chunk, _enc, cb) {
+          bytes += chunk.length;
+          cb(null, chunk);
+        },
+      });
+      // Lỗi đọc nguồn → huỷ counter → phía upload cũng reject
+      const piped = pipeline(stream, counter);
+      const uploaded = destConnector.uploadFile(targetPath, counter, knownSize, offset);
+
+      try {
+        await Promise.all([piped, uploaded, done]);
+      } catch (err) {
+        stream.destroy();
+        counter.destroy();
+        // Chờ thao tác dở kết thúc (FTP chỉ chạy 1 lệnh/kết nối)
+        await Promise.allSettled([piped, uploaded, done]);
+        throw err;
+      }
+
+      // 3. Kiểm tra đủ byte rồi mới đổi tên thành tên thật
+      const total = offset + bytes;
+      if (knownSize !== undefined && total !== knownSize) {
+        throw new NonRetryableCopyError(`Kích thước không khớp: nguồn ${knownSize} bytes, đã chép ${total} bytes`);
+      }
+      if (useTempFile) {
+        const written = await destConnector.getSize(targetPath);
+        if (written !== null && written !== total) {
+          throw new NonRetryableCopyError(`Kích thước ở đích không khớp: ${written}/${total} bytes`);
+        }
+        await destConnector.rename(targetPath, destPath);
+        await destConnector.deleteFile(infoPath).catch(() => {});
+      }
+      return total;
+    } catch (err: any) {
+      const retryable = isRetryableCopyError(err);
+      if (!retryable || attempt >= maxAttempts) {
+        if (!retryable || !canResume) {
+          await cleanupPart();
+        } else {
+          log(`    💾 Giữ lại ${targetPath} để lần chạy sau chép tiếp`);
+        }
+        throw err;
+      }
+
+      const waitMs = retryBaseMs * 2 ** (attempt - 1);
+      log(`    ⚠️ Lỗi lần ${attempt}/${maxAttempts}: ${err.message} — thử lại sau ${waitMs / 1000}s`);
+      await new Promise((r) => setTimeout(r, waitMs));
+      if (options.reconnect) {
+        try {
+          await options.reconnect();
+        } catch (reconnectErr: any) {
+          log(`    ⚠️ Kết nối lại thất bại: ${reconnectErr.message}`);
+        }
+      }
     }
-    return bytes;
-  } catch (err) {
-    stream.destroy();
-    counter.destroy();
-    // Chờ các thao tác đang dở kết thúc (FTP chỉ chạy 1 lệnh/kết nối) trước khi dọn
-    await Promise.allSettled([piped, uploaded, done]);
-    if (useTempFile) {
-      await destConnector.deleteFile(targetPath).catch(() => {});
-    }
-    throw err;
   }
 }
 
@@ -301,9 +414,12 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
     // Bước 5: Lọc theo kiểu file (chỉ lọc file, giữ nguyên thư mục)
     addLog("");
     addLog(`🔍 BƯỚC 5: Lọc theo kiểu file: ${fileTypes.join(", ")}`);
-    let filteredFiles = files;
+    // Bỏ file tạm của lần chép dở (khi thư mục nguồn cũng từng là đích)
+    let filteredFiles = files.filter(
+      (f: any) => f.isDirectory || !/\.part(\.json)?$/.test(f.name),
+    );
     if (!fileTypes.includes("*")) {
-      filteredFiles = files.filter((f: any) => {
+      filteredFiles = filteredFiles.filter((f: any) => {
         // Luôn giữ thư mục
         if (f.isDirectory) return true;
         return fileTypes.some((pattern: string) => matchesFileType(f.name, pattern));
@@ -370,6 +486,14 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
     const createdDirs = new Set<string>();
     const sourceRoot = job.source_path || "/";
 
+    // Đứt mạng giữa chừng → mở lại cả 2 kết nối rồi chép tiếp
+    const reconnectBoth = async () => {
+      for (const connector of [sourceConnector, destConnector]) {
+        await connector.disconnect().catch(() => {});
+        await connector.connect();
+      }
+    };
+
     for (let i = 0; i < filteredFiles.length; i++) {
       const file = filteredFiles[i];
       const fileIndex = i + 1;
@@ -433,7 +557,12 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
           dest.type,
           file.path || file.name,
           destPath,
-          file.size,
+          {
+            expectedSize: file.size,
+            sourceModifiedAt: file.modifiedAt,
+            reconnect: reconnectBoth,
+            log: addLog,
+          },
         );
         addLog(`    ✅ Đã chép ${formatFileSize(copiedBytes)} → ${destPath}`);
 

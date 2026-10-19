@@ -36,8 +36,12 @@ class FtpConnector {
    * Connect to FTP server
    */
   async connect(): Promise<void> {
+    // Cho phép kết nối lại sau disconnect()/mất kết nối
+    if (!this.client || this.client.closed) {
+      this.client = new ftp.Client(30_000);
+    }
     try {
-      await this.client!.access({
+      await this.client.access({
         host: this.config.host,
         port: this.config.port,
         user: this.config.username,
@@ -94,12 +98,12 @@ class FtpConnector {
    * done resolve khi FTP báo truyền xong — phải chờ trước lệnh FTP kế tiếp
    * vì basic-ftp chỉ chạy 1 lệnh tại một thời điểm trên mỗi kết nối.
    */
-  async openReadStream(remotePath: string): Promise<{ stream: Readable; done: Promise<void> }> {
+  async openReadStream(remotePath: string, startAt = 0): Promise<{ stream: Readable; done: Promise<void> }> {
     if (!this.client) throw new Error('Not connected');
 
     const stream = new PassThrough();
     const done = this.client
-      .downloadTo(stream, remotePath)
+      .downloadTo(stream, remotePath, startAt)
       .then(() => undefined)
       .catch((err) => {
         stream.destroy(err);
@@ -136,11 +140,21 @@ class FtpConnector {
   /**
    * Upload file to remote
    */
-  async uploadFile(remotePath: string, data: Buffer | Readable): Promise<void> {
+  async uploadFile(
+    remotePath: string,
+    data: Buffer | Readable,
+    _knownSize?: number,
+    appendAt = 0,
+  ): Promise<void> {
     if (!this.client) throw new Error('Not connected');
 
-    const stream = Buffer.isBuffer(data) ? Readable.from(data) : data;
-    await this.client.uploadFrom(stream, remotePath);
+    const stream = Buffer.isBuffer(data) ? Readable.from([data]) : data;
+    if (appendAt > 0) {
+      // Nối tiếp vào file đang dở (lệnh APPE)
+      await this.client.appendFrom(stream, remotePath);
+    } else {
+      await this.client.uploadFrom(stream, remotePath);
+    }
   }
 
   /**

@@ -152,7 +152,7 @@ class S3Connector {
   /**
    * Download file from S3
    */
-  async downloadFile(remotePath: string): Promise<Readable> {
+  async downloadFile(remotePath: string, startAt = 0): Promise<Readable> {
     if (!this.client) throw new Error('Not connected');
 
     const key = remotePath.startsWith('/') ? remotePath.slice(1) : remotePath;
@@ -160,6 +160,8 @@ class S3Connector {
     const command = new GetObjectCommand({
       Bucket: this.config.bucket,
       Key: key,
+      // Đọc tiếp từ byte startAt (nối tiếp khi đứt mạng)
+      ...(startAt > 0 ? { Range: `bytes=${startAt}-` } : {}),
     });
 
     const response = await this.client.send(command);
@@ -174,8 +176,8 @@ class S3Connector {
   /**
    * Mở stream đọc file + promise báo khi đọc xong (dùng chung interface với SFTP/FTP)
    */
-  async openReadStream(remotePath: string): Promise<{ stream: Readable; done: Promise<void> }> {
-    const stream = await this.downloadFile(remotePath);
+  async openReadStream(remotePath: string, startAt = 0): Promise<{ stream: Readable; done: Promise<void> }> {
+    const stream = await this.downloadFile(remotePath, startAt);
     return { stream, done: finished(stream) };
   }
 
@@ -196,8 +198,14 @@ class S3Connector {
   /**
    * Upload file to S3
    */
-  async uploadFile(remotePath: string, data: Buffer | Readable, knownSize?: number): Promise<void> {
+  async uploadFile(
+    remotePath: string,
+    data: Buffer | Readable,
+    knownSize?: number,
+    appendAt = 0,
+  ): Promise<void> {
     if (!this.client) throw new Error('Not connected');
+    if (appendAt > 0) throw new Error('S3 không hỗ trợ ghi nối tiếp');
 
     const key = remotePath.startsWith('/') ? remotePath.slice(1) : remotePath;
 
