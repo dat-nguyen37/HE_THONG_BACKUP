@@ -9,7 +9,7 @@ import { ErrorState } from "../../../shared/components/States";
 import Icon from "../../../shared/components/Icon";
 import { errorMessage, useToast } from "../../../shared/providers/ToastProvider";
 import { cn } from "../../../shared/utils/cn";
-import { TARGET_TYPES, defaultTargetPort } from "../constants";
+import { TARGET_TYPES, TARGET_TYPE_GUIDE, defaultTargetPort } from "../constants";
 
 interface Props {
   open: boolean;
@@ -143,6 +143,8 @@ function TargetForm({ editing, onClose }: Omit<Props, "open">) {
           />
         </Field>
 
+        <TypeGuide type={form.type} />
+
         {isS3 ? (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -226,5 +228,42 @@ function TargetForm({ editing, onClose }: Omit<Props, "open">) {
         {submitError && <ErrorState variant="inline" title="Không lưu được" message={submitError} />}
       </form>
     </Modal>
+  );
+}
+
+/** Dùng giao thức này cho loại máy nào + ví dụ điền */
+function TypeGuide({ type }: { type: CloudSourceType }) {
+  const g = TARGET_TYPE_GUIDE[type];
+  return (
+    <details className="group rounded-lg border border-outline-variant bg-surface-container px-3.5 py-3 text-body-sm -mt-1">
+      <summary className="flex items-start gap-2 cursor-pointer list-none text-on-surface-variant [&::-webkit-details-marker]:hidden">
+        <Icon name="info" size={18} className="text-primary mt-px shrink-0" />
+        <span className="flex-1">{g.summary}</span>
+        <Icon name="expand_more" size={18} className="text-outline shrink-0 transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="mt-3 pl-[26px] flex flex-col gap-2.5">
+        <div>
+          <p className="text-label-md text-on-surface mb-1">Dùng được với</p>
+          <ul className="flex flex-col gap-1 text-on-surface-variant">
+            {g.servers.map((s) => (
+              <li key={s} className="flex gap-1.5">
+                <span className="text-outline">•</span>
+                {s}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <p className="text-label-md text-on-surface mb-1">Ví dụ</p>
+          <p className="font-mono text-on-surface-variant break-words">{g.example}</p>
+        </div>
+        {g.note && (
+          <p className="flex items-start gap-1.5 text-warning">
+            <Icon name="lightbulb" size={16} className="mt-px shrink-0" />
+            {g.note}
+          </p>
+        )}
+      </div>
+    </details>
   );
 }
