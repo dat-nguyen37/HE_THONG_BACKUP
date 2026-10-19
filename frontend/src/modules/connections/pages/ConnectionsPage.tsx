@@ -1,117 +1,125 @@
 import { useState } from "react";
 import DashboardLayout from "../../../shared/components/DashboardLayout";
 import { Connection } from "../../../shared/types";
-import { useConnections, useConnectionHealth } from "../hooks/useConnections";
+import { useConnections } from "../hooks/useConnections";
 import ConnectionCard from "../components/ConnectionCard";
-import ConnectionFormInline from "../components/ConnectionFormInline";
-import SystemHealth from "../components/SystemHealth";
-import ConnectionsSkeleton from "../components/ConnectionsSkeleton";
-import EmptyState from "../components/EmptyState";
+import ConnectionFormModal from "../components/ConnectionFormModal";
+import PageHeader from "../../../shared/components/PageHeader";
+import Button from "../../../shared/components/Button";
+import { Input } from "../../../shared/components/Field";
+import { EmptyState, ErrorState, Skeleton } from "../../../shared/components/States";
+import { useCanWrite } from "../../../shared/hooks/useCanWrite";
 
 export default function ConnectionsPage() {
   const connectionsQuery = useConnections();
-  const healthQuery = useConnectionHealth();
+  const canWrite = useCanWrite();
+  const [search, setSearch] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<Connection | null>(null);
 
-  const isRefreshing = connectionsQuery.isFetching;
-
-  function handleRefresh() {
-    connectionsQuery.refetch();
-    healthQuery.refetch();
-  }
-
-  const [searchQuery, setSearchQuery] = useState("");
-  const [showForm, setShowForm] = useState(false);
-  const [editingConnection, setEditingConnection] = useState<Connection | null>(
-    null
-  );
-
-  const connections = connectionsQuery.data ?? [];
-  const showSkeleton = connectionsQuery.isPending;
-
-  function openAddForm() {
-    setEditingConnection(null);
-    setShowForm(true);
-  }
-
-  function openEditForm(conn: Connection) {
-    setEditingConnection(conn);
-    setShowForm(true);
-  }
-
-  function closeForm() {
-    setShowForm(false);
-    setEditingConnection(null);
-  }
-
-  const filtered = connections.filter(
+  const connections = connectionsQuery.data;
+  const q = search.trim().toLowerCase();
+  const filtered = (connections ?? []).filter(
     (c) =>
-      c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.type.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.databaseName.toLowerCase().includes(searchQuery.toLowerCase())
+      !q ||
+      c.name.toLowerCase().includes(q) ||
+      c.type.toLowerCase().includes(q) ||
+      c.databaseName.toLowerCase().includes(q) ||
+      c.host.toLowerCase().includes(q),
   );
+
+  const connectedCount = (connections ?? []).filter((c) => c.status === "connected").length;
+
+  function openAdd() {
+    setEditing(null);
+    setFormOpen(true);
+  }
+
+  function openEdit(conn: Connection) {
+    setEditing(conn);
+    setFormOpen(true);
+  }
+
+  let body;
+  if (connectionsQuery.isError && !connections) {
+    body = (
+      <ErrorState
+        message={connectionsQuery.error instanceof Error ? connectionsQuery.error.message : undefined}
+        onRetry={() => connectionsQuery.refetch()}
+        retrying={connectionsQuery.isFetching}
+      />
+    );
+  } else if (!connections) {
+    body = (
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-[154px] rounded-lg" />
+        ))}
+      </div>
+    );
+  } else if (connections.length === 0) {
+    body = (
+      <div className="bg-surface-container-low border border-outline-variant rounded-lg">
+        <EmptyState
+          icon="database"
+          title="Chưa có kết nối CSDL"
+          description="Thêm kết nối PostgreSQL, MySQL, MongoDB hoặc MSSQL để bắt đầu sao lưu."
+          action={
+            canWrite && (
+              <Button variant="primary" icon="add" onClick={openAdd}>
+                Thêm kết nối
+              </Button>
+            )
+          }
+        />
+      </div>
+    );
+  } else if (filtered.length === 0) {
+    body = <EmptyState compact icon="search_off" title={`Không có kết nối khớp "${search}"`} />;
+  } else {
+    body = (
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {filtered.map((conn) => (
+          <ConnectionCard key={conn.id} connection={conn} onEdit={openEdit} canEdit={canWrite} />
+        ))}
+      </div>
+    );
+  }
 
   return (
-    <DashboardLayout title="Kết nối Database" onRefresh={handleRefresh} isRefreshing={isRefreshing}>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="relative">
-          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">
-            search
-          </span>
-          <input
-            type="text"
-            placeholder="Tìm kiếm kết nối..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="bg-surface-container-lowest border border-outline-variant rounded-lg py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-primary transition-all placeholder:text-on-surface-variant/50 w-64"
-          />
-        </div>
-        {!showForm && (
-          <button
-            onClick={openAddForm}
-            className="bg-primary text-on-primary-container px-4 py-2.5 rounded-lg font-label-md text-label-md flex items-center gap-1.5 active:scale-95 transition-all"
-          >
-            <span className="material-symbols-outlined text-[18px]">add</span>
-            Thêm kết nối
-          </button>
-        )}
+    <DashboardLayout title="Kết nối CSDL" onRefresh={() => connectionsQuery.refetch()} isRefreshing={connectionsQuery.isFetching}>
+      <div className="flex flex-col gap-5">
+        <PageHeader
+          description={
+            connections && connections.length > 0
+              ? `${connections.length} kết nối · ${connectedCount} đang hoạt động`
+              : "Các CSDL được sao lưu lên MinIO."
+          }
+          actions={
+            <>
+              {connections && connections.length > 0 && (
+                <Input
+                  icon="search"
+                  type="search"
+                  placeholder="Tìm theo tên, host, CSDL…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="w-full sm:w-64"
+                  aria-label="Tìm kết nối"
+                />
+              )}
+              {canWrite && (
+                <Button variant="primary" icon="add" onClick={openAdd}>
+                  Thêm kết nối
+                </Button>
+              )}
+            </>
+          }
+        />
+        {body}
       </div>
 
-      {connectionsQuery.error && (
-        <div className="mb-4 p-3 rounded bg-error/10 border border-error/20 text-error text-sm">
-          {connectionsQuery.error.message}
-        </div>
-      )}
-
-      {/* Inline Form */}
-      {showForm && (
-        <ConnectionFormInline
-          editingConnection={editingConnection}
-          onClose={closeForm}
-        />
-      )}
-
-      {showSkeleton ? (
-        <ConnectionsSkeleton />
-      ) : connections.length === 0 && !showForm ? (
-        <EmptyState onAdd={openAddForm} />
-      ) : (
-        <>
-          {/* Connections Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-            {filtered.map((conn) => (
-              <ConnectionCard
-                key={conn.id}
-                connection={conn}
-                onEdit={openEditForm}
-              />
-            ))}
-          </div>
-
-          {/* System Health */}
-          <SystemHealth health={healthQuery.data} />
-        </>
-      )}
+      <ConnectionFormModal open={formOpen} editingConnection={editing} onClose={() => setFormOpen(false)} />
     </DashboardLayout>
   );
 }

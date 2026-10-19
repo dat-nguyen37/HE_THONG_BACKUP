@@ -19,12 +19,12 @@ const databaseTester = {
         case 'mssql':
           return await this.testMSSQL(data, start);
         default:
-          return { success: false, message: `Unsupported database type: ${data.type}` };
+          return { success: false, message: `Loại CSDL không được hỗ trợ: ${data.type}` };
       }
     } catch (error: any) {
       return {
         success: false,
-        message: error.message || 'Connection test failed',
+        message: error.message || 'Kiểm tra kết nối thất bại',
       };
     }
   },
@@ -48,7 +48,7 @@ const databaseTester = {
 
       return {
         success: true,
-        message: `PostgreSQL connected at ${result.rows[0].time}`,
+        message: 'Kết nối PostgreSQL thành công',
         latencyMs: Date.now() - start,
       };
     } catch (error: any) {
@@ -76,7 +76,7 @@ const databaseTester = {
 
       return {
         success: true,
-        message: `MySQL connected at ${(rows as any)[0].time}`,
+        message: 'Kết nối MySQL thành công',
         latencyMs: Date.now() - start,
       };
     } catch (error: any) {
@@ -112,7 +112,7 @@ const databaseTester = {
 
       return {
         success: true,
-        message: 'MongoDB connection successful',
+        message: 'Kết nối MongoDB thành công',
         latencyMs: Date.now() - start,
       };
     } catch (error: any) {
@@ -158,7 +158,7 @@ const databaseTester = {
             connection.close();
             resolve({
               success: true,
-              message: 'MSSQL connection successful',
+              message: 'Kết nối MSSQL thành công',
               latencyMs: Date.now() - start,
             });
           }

@@ -1,76 +1,68 @@
 import { useNavigate } from "react-router-dom";
 import { Connection } from "../../../shared/types";
-import { DB_TYPE_ICONS, STATUS_MAP } from "../constants";
+import StatusBadge from "../../../shared/components/StatusBadge";
+import DbTypeTag from "../../../shared/components/DbTypeTag";
+import { IconButton } from "../../../shared/components/Button";
+import { formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
 
 interface Props {
   connection: Connection;
   onEdit: (conn: Connection) => void;
+  /** Chỉ admin được sửa */
+  canEdit: boolean;
 }
 
-export default function ConnectionCard({ connection, onEdit }: Props) {
+export default function ConnectionCard({ connection, onEdit, canEdit }: Props) {
   const navigate = useNavigate();
-  const dbInfo = DB_TYPE_ICONS[connection.type] || DB_TYPE_ICONS.postgresql;
-  const statusInfo =
-    STATUS_MAP[connection.status] || STATUS_MAP.disconnected;
+  const target = connection.uri ? "MongoDB URI" : `${connection.host}:${connection.port}`;
 
   return (
-    <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5 hover:bg-surface-container-high hover:border-primary/30 transition-all group">
-      <div className="flex items-start justify-between mb-4">
-        <div
-          className="flex items-center gap-3 cursor-pointer flex-1"
-          onClick={() => navigate(`/connections/${connection.id}`)}
-        >
-          <div
-            className="w-11 h-11 flex items-center justify-center rounded-lg bg-surface-container-highest shrink-0"
-            style={{ borderLeft: `4px solid ${dbInfo.borderColor}` }}
-          >
-            <span
-              className="material-symbols-outlined"
-              style={{ color: dbInfo.color }}
-            >
-              {dbInfo.icon}
-            </span>
-          </div>
-          <div className="min-w-0">
-            <h3 className="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary transition-colors truncate">
-              {connection.name}
-            </h3>
-            <p className="text-on-surface-variant text-sm truncate">
-              {connection.databaseName}
-            </p>
-          </div>
+    <div
+      role="link"
+      tabIndex={0}
+      onClick={() => navigate(`/connections/${connection.id}`)}
+      onKeyDown={(e) => e.key === "Enter" && navigate(`/connections/${connection.id}`)}
+      className="group bg-surface-container-low border border-outline-variant rounded-lg p-4 flex flex-col gap-3 min-w-0 cursor-pointer hover:bg-surface-container transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="text-headline-sm text-on-surface truncate" title={connection.name}>
+            {connection.name}
+          </h3>
+          <DbTypeTag type={connection.type} />
         </div>
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onEdit(connection);
-          }}
-          className="material-symbols-outlined text-on-surface-variant hover:text-primary p-1 rounded transition-colors"
-        >
-          edit
-        </button>
+        {canEdit && (
+          <IconButton
+            icon="edit"
+            label={`Sửa ${connection.name}`}
+            size="sm"
+            className="opacity-60 group-hover:opacity-100 -mr-1 -mt-1"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit(connection);
+            }}
+          />
+        )}
       </div>
 
-      <div
-        className="flex items-center justify-between text-sm cursor-pointer min-w-0"
-        onClick={() => navigate(`/connections/${connection.id}`)}
-      >
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <span className="text-on-surface-variant text-xs capitalize px-2 py-0.5 rounded bg-surface-container-highest shrink-0">
-            {connection.type}
-          </span>
-          <span className="text-on-surface-variant truncate">
-            {connection.host}:{connection.port}
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0 ml-2">
-          <div
-            className={`w-2 h-2 rounded-full ${statusInfo.dotColor} ${connection.status === "connected" ? "status-pulse" : ""}`}
-          />
-          <span className={`text-xs ${statusInfo.color}`}>
-            {statusInfo.label}
-          </span>
-        </div>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-body-sm">
+        <dt className="text-outline">Máy chủ</dt>
+        <dd className="text-on-surface-variant font-mono truncate" title={target}>
+          {target}
+        </dd>
+        <dt className="text-outline">CSDL</dt>
+        <dd className="text-on-surface-variant font-mono truncate" title={connection.databaseName}>
+          {connection.databaseName}
+        </dd>
+      </dl>
+
+      <div className="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant">
+        <StatusBadge status={connection.status} />
+        <span className="text-body-sm text-outline truncate" title={formatTimestamp(connection.lastPingAt)}>
+          {connection.lastPingAt
+            ? `Kiểm tra ${formatRelativeTime(connection.lastPingAt)}${connection.lastPingMs ? ` · ${connection.lastPingMs} ms` : ""}`
+            : "Chưa kiểm tra"}
+        </span>
       </div>
     </div>
   );

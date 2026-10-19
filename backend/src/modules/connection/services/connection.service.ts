@@ -204,7 +204,8 @@ const connectionService = {
       status: result.success ? "connected" : "error",
       lastPingAt: new Date(),
       lastPingMs: result.latencyMs ?? undefined,
-      errorMessage: result.success ? undefined : result.message,
+      // Thành công → xoá lỗi cũ (undefined bị Sequelize bỏ qua nên lỗi cũ còn mãi)
+      errorMessage: result.success ? (null as any) : result.message,
     });
 
     return result;

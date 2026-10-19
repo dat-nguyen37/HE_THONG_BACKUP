@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { connectionsApi, Connection, ConnectionHealth, CreateConnectionDTO, UpdateConnectionDTO } from "../../../services/connectionsApi";
+import { connectionsApi, Connection, CreateConnectionDTO, UpdateConnectionDTO } from "../../../services/connectionsApi";
 
 export function useConnections() {
   return useQuery<Connection[]>({
@@ -13,13 +13,6 @@ export function useConnection(id: string) {
     queryKey: ["connections", id],
     queryFn: () => connectionsApi.getById(id),
     enabled: !!id,
-  });
-}
-
-export function useConnectionHealth() {
-  return useQuery<ConnectionHealth>({
-    queryKey: ["connections", "health"],
-    queryFn: connectionsApi.getHealth,
   });
 }
 
@@ -60,5 +53,17 @@ export function useDeleteConnection() {
 export function useTestConnection() {
   return useMutation({
     mutationFn: (data: CreateConnectionDTO) => connectionsApi.testNew(data),
+  });
+}
+
+/** Kiểm tra kết nối đã lưu (cập nhật trạng thái + độ trễ trên server) */
+export function useTestSavedConnection() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => connectionsApi.test(id),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["connections"] });
+    },
   });
 }
