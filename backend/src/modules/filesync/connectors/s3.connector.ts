@@ -8,6 +8,8 @@ import {
   ObjectCannedACL,
 } from '@aws-sdk/client-s3';
 import { Readable } from 'stream';
+import { finished } from 'stream/promises';
+import { uploadStreamToS3 } from '../../../utils/s3-file';
 
 export interface S3FileInfo {
   name: string;
@@ -91,54 +93,58 @@ class S3Connector {
 
     console.log('🔍 [S3] Listing files - Bucket:', this.config.bucket, '| Prefix:', normalizedPrefix || '(root)');
 
-    const command = new ListObjectsV2Command({
-      Bucket: this.config.bucket,
-      Prefix: normalizedPrefix,
-      Delimiter: '/',
-    });
-
-    const response = await this.client.send(command);
     const files: S3FileInfo[] = [];
 
-    console.log('📊 [S3] Response - Contents:', response.Contents?.length || 0, '| CommonPrefixes:', response.CommonPrefixes?.length || 0, '| IsTruncated:', response.IsTruncated);
+    // Mỗi lần S3 trả tối đa 1000 object → lặp theo ContinuationToken để lấy đủ
+    let continuationToken: string | undefined;
+    do {
+      const command = new ListObjectsV2Command({
+        Bucket: this.config.bucket,
+        Prefix: normalizedPrefix,
+        Delimiter: '/',
+        ContinuationToken: continuationToken,
+      });
 
-    // Process files
-    if (response.Contents) {
-      for (const item of response.Contents) {
-        if (item.Key && item.Key !== normalizedPrefix) {
-          const name = item.Key.replace(normalizedPrefix, '').split('/')[0];
-          if (name) {
-            console.log('  📄 [S3] File:', name, '| Size:', item.Size, '| Key:', item.Key);
-            files.push({
-              name,
-              path: item.Key,
-              size: item.Size || 0,
-              modifiedAt: item.LastModified || new Date(),
-              isDirectory: false,
-            });
+      const response = await this.client.send(command);
+
+      // Process files
+      if (response.Contents) {
+        for (const item of response.Contents) {
+          if (item.Key && item.Key !== normalizedPrefix) {
+            const name = item.Key.replace(normalizedPrefix, '').split('/')[0];
+            if (name) {
+              files.push({
+                name,
+                path: item.Key,
+                size: item.Size || 0,
+                modifiedAt: item.LastModified || new Date(),
+                isDirectory: false,
+              });
+            }
           }
         }
       }
-    }
 
-    // Process "directories" (common prefixes)
-    if (response.CommonPrefixes) {
-      for (const prefix of response.CommonPrefixes) {
-        if (prefix.Prefix) {
-          const name = prefix.Prefix.replace(normalizedPrefix, '').replace(/\/$/, '');
-          if (name) {
-            console.log('  📁 [S3] Directory:', name, '| Path:', prefix.Prefix);
-            files.push({
-              name,
-              path: prefix.Prefix,
-              size: 0,
-              modifiedAt: new Date(),
-              isDirectory: true,
-            });
+      // Process "directories" (common prefixes)
+      if (response.CommonPrefixes) {
+        for (const prefix of response.CommonPrefixes) {
+          if (prefix.Prefix) {
+            const name = prefix.Prefix.replace(normalizedPrefix, '').replace(/\/$/, '');
+            if (name) {
+              files.push({
+                name,
+                path: prefix.Prefix,
+                size: 0,
+                modifiedAt: new Date(),
+                isDirectory: true,
+              });
+            }
           }
         }
       }
-    }
+
+      continuationToken = response.IsTruncated ? response.NextContinuationToken : undefined;
+    } while (continuationToken);
 
     return files;
   }
@@ -166,6 +172,14 @@ class S3Connector {
   }
 
   /**
+   * Mở stream đọc file + promise báo khi đọc xong (dùng chung interface với SFTP/FTP)
+   */
+  async openReadStream(remotePath: string): Promise<{ stream: Readable; done: Promise<void> }> {
+    const stream = await this.downloadFile(remotePath);
+    return { stream, done: finished(stream) };
+  }
+
+  /**
    * Download file to buffer
    */
   async downloadToBuffer(remotePath: string): Promise<Buffer> {
@@ -182,29 +196,35 @@ class S3Connector {
   /**
    * Upload file to S3
    */
-  async uploadFile(remotePath: string, data: Buffer | Readable): Promise<void> {
+  async uploadFile(remotePath: string, data: Buffer | Readable, knownSize?: number): Promise<void> {
     if (!this.client) throw new Error('Not connected');
 
     const key = remotePath.startsWith('/') ? remotePath.slice(1) : remotePath;
 
-    let body: Buffer | Readable;
-    if (Buffer.isBuffer(data)) {
-      body = data;
-    } else {
-      const chunks: Buffer[] = [];
-      for await (const chunk of data) {
-        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-      }
-      body = Buffer.concat(chunks);
+    // Multipart: stream được chia phần upload dần, object chỉ xuất hiện khi mọi phần thành công
+    await uploadStreamToS3(this.client, this.config.bucket, key, data, knownSize);
+  }
+
+  /**
+   * S3 không có rename → copy + delete. Engine không dùng với S3
+   * (multipart đã đảm bảo không có object dở dang).
+   */
+  async rename(fromPath: string, toPath: string): Promise<void> {
+    throw new Error(`S3 không hỗ trợ rename (${fromPath} → ${toPath})`);
+  }
+
+  /**
+   * Kích thước object (null nếu không tồn tại)
+   */
+  async getSize(remotePath: string): Promise<number | null> {
+    if (!this.client) throw new Error('Not connected');
+    const key = remotePath.startsWith('/') ? remotePath.slice(1) : remotePath;
+    try {
+      const res = await this.client.send(new HeadObjectCommand({ Bucket: this.config.bucket, Key: key }));
+      return res.ContentLength ?? null;
+    } catch {
+      return null;
     }
-
-    const command = new PutObjectCommand({
-      Bucket: this.config.bucket,
-      Key: key,
-      Body: body,
-    });
-
-    await this.client.send(command);
   }
 
   /**

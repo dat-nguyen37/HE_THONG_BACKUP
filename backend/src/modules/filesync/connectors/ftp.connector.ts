@@ -90,6 +90,27 @@ class FtpConnector {
   }
 
   /**
+   * Mở stream đọc file từ FTP (không tải cả file vào RAM/đĩa).
+   * done resolve khi FTP báo truyền xong — phải chờ trước lệnh FTP kế tiếp
+   * vì basic-ftp chỉ chạy 1 lệnh tại một thời điểm trên mỗi kết nối.
+   */
+  async openReadStream(remotePath: string): Promise<{ stream: Readable; done: Promise<void> }> {
+    if (!this.client) throw new Error('Not connected');
+
+    const stream = new PassThrough();
+    const done = this.client
+      .downloadTo(stream, remotePath)
+      .then(() => undefined)
+      .catch((err) => {
+        stream.destroy(err);
+        throw err;
+      });
+    // Tránh unhandled rejection nếu người gọi chỉ chờ phía stream
+    done.catch(() => {});
+    return { stream, done };
+  }
+
+  /**
    * Download file to buffer
    */
   async downloadToBuffer(remotePath: string): Promise<Buffer> {
@@ -120,6 +141,30 @@ class FtpConnector {
 
     const stream = Buffer.isBuffer(data) ? Readable.from(data) : data;
     await this.client.uploadFrom(stream, remotePath);
+  }
+
+  /**
+   * Đổi tên (ghi đè đích nếu đã tồn tại)
+   */
+  async rename(fromPath: string, toPath: string): Promise<void> {
+    if (!this.client) throw new Error('Not connected');
+    // Nhiều FTP server không cho rename đè → xoá đích trước
+    if (await this.exists(toPath)) {
+      await this.client.remove(toPath);
+    }
+    await this.client.rename(fromPath, toPath);
+  }
+
+  /**
+   * Kích thước file (null nếu không tồn tại)
+   */
+  async getSize(remotePath: string): Promise<number | null> {
+    if (!this.client) throw new Error('Not connected');
+    try {
+      return await this.client.size(remotePath);
+    } catch {
+      return null;
+    }
   }
 
   /**

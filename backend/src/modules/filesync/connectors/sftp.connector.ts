@@ -1,5 +1,6 @@
 import { Client, ConnectConfig, SFTPWrapper, Stats } from "ssh2";
 import { Readable } from "stream";
+import { pipeline, finished } from "stream/promises";
 import encryptionService from "../../connection/services/encryption.service";
 
 export interface SftpFileInfo {
@@ -137,24 +138,57 @@ class SftpConnector {
     const sftpPath = remotePath.replace(/\\/g, "/");
     console.log("📤 [SFTP] Uploading to:", sftpPath);
 
-    return new Promise((resolve, reject) => {
-      const writeStream = this.sftp!.createWriteStream(sftpPath);
+    const writeStream = this.sftp.createWriteStream(sftpPath);
+    const source = Buffer.isBuffer(data) ? Readable.from([data]) : data;
+    // pipeline: lỗi ở nguồn hoặc đích đều làm promise reject (pipe() không truyền lỗi)
+    await pipeline(source, writeStream);
+  }
 
-      writeStream.on("close", () => {
-        console.log("✅ [SFTP] Upload success:", remotePath);
-        resolve();
-      });
-      writeStream.on("error", (err: any) => {
-        console.log("❌ [SFTP] Upload error:", err.message);
-        reject(err);
-      });
+  /**
+   * Mở stream đọc file + promise báo khi đọc xong (dùng chung interface với FTP/S3)
+   */
+  async openReadStream(remotePath: string): Promise<{ stream: Readable; done: Promise<void> }> {
+    const stream = await this.downloadFile(remotePath);
+    return { stream, done: finished(stream) };
+  }
 
-      if (Buffer.isBuffer(data)) {
-        writeStream.end(data);
-      } else {
-        data.pipe(writeStream);
-      }
-    });
+  /**
+   * Đổi tên, ghi đè đích nếu đã tồn tại.
+   * Ưu tiên posix-rename của OpenSSH (đổi tên nguyên tử); server khác → xoá đích rồi rename.
+   */
+  async rename(fromPath: string, toPath: string): Promise<void> {
+    if (!this.sftp) throw new Error("Not connected");
+    const from = fromPath.replace(/\\/g, "/");
+    const to = toPath.replace(/\\/g, "/");
+    const sftp = this.sftp;
+
+    try {
+      await new Promise<void>((resolve, reject) =>
+        sftp.ext_openssh_rename(from, to, (err) => (err ? reject(err) : resolve())),
+      );
+      return;
+    } catch {
+      // Server không hỗ trợ extension → fallback
+    }
+
+    if (await this.exists(to)) {
+      await this.deleteFile(to);
+    }
+    await new Promise<void>((resolve, reject) =>
+      sftp.rename(from, to, (err) => (err ? reject(err) : resolve())),
+    );
+  }
+
+  /**
+   * Kích thước file (null nếu không tồn tại)
+   */
+  async getSize(remotePath: string): Promise<number | null> {
+    try {
+      const st = await this.stat(remotePath);
+      return st.size;
+    } catch {
+      return null;
+    }
   }
 
   /**

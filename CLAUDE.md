@@ -158,6 +158,7 @@ Ném `AppError` (và subclass) từ service — `backend/src/modules/auth/types/
 - **Restore:** xác nhận 2 bước (nhập lại tên DB đích) + **safety snapshot** trước khi ghi đè + verify checksum + ghi `RestoreLog`.
 - **Retention:** cấu hình theo từng connection + loại file; scheduler tự xoá bản cũ trên MinIO.
 - **SSH:** `ssh2`, chạy lệnh docker qua SSH (không dùng Docker socket), cache kết nối 5 phút idle, log realtime bằng SSE.
+- **File lớn:** không bao giờ nạp cả file vào RAM (`readFileSync`, gom Buffer). Upload MinIO/S3 qua `utils/s3-file.ts` (`uploadFileToS3` / `uploadStreamToS3` — multipart), tải về bằng `downloadS3ToFile`. FileSync chép bằng `streamCopyFile` (SFTP/FTP ghi `.part` rồi đổi tên).
 - **FileSync:** `Source` (máy chủ, dùng chung cho nguồn & đích) + `Job` (source+path → dest+path + file_types + lịch) → `Run`/`RunFile` (lịch sử). Connector: `modules/filesync/connectors/{sftp,ftp,s3}.connector.ts`.
 
 ### 5.10 Logging

@@ -1,5 +1,7 @@
 import filesyncSourceRepository from "../repositories/filesync-source.repository";
 import filesyncRunRepository from "../repositories/filesync-run.repository";
+import { Transform } from "stream";
+import { pipeline } from "stream/promises";
 import { createSourceConnector } from "../connectors";
 
 export interface SyncResult {
@@ -131,6 +133,66 @@ async function ensureDestDir(
     }
   }
   created.add(d);
+}
+
+/**
+ * Chép 1 file từ nguồn sang đích bằng stream (RAM không phụ thuộc kích thước file).
+ * - SFTP/FTP: ghi vào "<tên>.part", kiểm tra kích thước rồi mới đổi tên → đích không bao giờ
+ *   có file dở dang mang tên thật; lỗi giữa chừng → xoá .part, file cũ ở đích giữ nguyên.
+ * - S3: multipart upload (object chỉ xuất hiện khi mọi phần upload thành công).
+ * Trả về số byte đã chép.
+ */
+export async function streamCopyFile(
+  sourceConnector: any,
+  destConnector: any,
+  destType: string,
+  sourcePath: string,
+  destPath: string,
+  expectedSize?: number,
+): Promise<number> {
+  const useTempFile = destType !== "s3";
+  const targetPath = useTempFile ? `${destPath}.part` : destPath;
+  const knownSize = expectedSize && expectedSize > 0 ? expectedSize : undefined;
+
+  const { stream, done } = await sourceConnector.openReadStream(sourcePath);
+
+  let bytes = 0;
+  const counter = new Transform({
+    transform(chunk, _enc, cb) {
+      bytes += chunk.length;
+      cb(null, chunk);
+    },
+  });
+
+  // Lỗi đọc nguồn → huỷ counter → phía upload cũng reject
+  const piped = pipeline(stream, counter);
+  const uploaded = destConnector.uploadFile(targetPath, counter, knownSize);
+
+  try {
+    await Promise.all([piped, uploaded, done]);
+
+    if (knownSize !== undefined && bytes !== knownSize) {
+      throw new Error(`Kích thước không khớp: nguồn ${knownSize} bytes, đã chép ${bytes} bytes`);
+    }
+
+    if (useTempFile) {
+      const written = await destConnector.getSize(targetPath);
+      if (written !== null && written !== bytes) {
+        throw new Error(`Kích thước ở đích không khớp: ${written}/${bytes} bytes`);
+      }
+      await destConnector.rename(targetPath, destPath);
+    }
+    return bytes;
+  } catch (err) {
+    stream.destroy();
+    counter.destroy();
+    // Chờ các thao tác đang dở kết thúc (FTP chỉ chạy 1 lệnh/kết nối) trước khi dọn
+    await Promise.allSettled([piped, uploaded, done]);
+    if (useTempFile) {
+      await destConnector.deleteFile(targetPath).catch(() => {});
+    }
+    throw err;
+  }
 }
 
 function formatFileSize(bytes: number): string {
@@ -358,32 +420,22 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
           }
         }
 
-        // Tải file từ nguồn
-        const sourceConn = sourceConnector as any;
-        let fileBuffer: Buffer;
-
-        if (source.type === "s3" || source.type === "ftp") {
-          fileBuffer = await sourceConn.downloadToBuffer(
-            file.path || file.name,
-          );
-        } else {
-          const stream = await sourceConn.downloadFile(file.path || file.name);
-          const chunks: Buffer[] = [];
-          for await (const chunk of stream) {
-            chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-          }
-          fileBuffer = Buffer.concat(chunks);
-        }
-
-        addLog(`    ✅ Đã tải từ nguồn: ${formatFileSize(fileBuffer.length)}`);
-
-        // Tạo thư mục con ở đích nếu cần, rồi tải lên
+        // Tạo thư mục con ở đích nếu cần
         const destDir = destPath.includes("/") ? destPath.slice(0, destPath.lastIndexOf("/")) : "";
         if (destDir) {
           await ensureDestDir(destConnector, dest.type, destDir, createdDirs);
         }
-        await destConnector.uploadFile(destPath, fileBuffer);
-        addLog(`    ✅ Đã tải lên đích: ${destPath}`);
+
+        // Chép bằng stream nguồn → đích (không nạp cả file vào RAM)
+        const copiedBytes = await streamCopyFile(
+          sourceConnector,
+          destConnector,
+          dest.type,
+          file.path || file.name,
+          destPath,
+          file.size,
+        );
+        addLog(`    ✅ Đã chép ${formatFileSize(copiedBytes)} → ${destPath}`);
 
         successCount++;
         syncedFiles.push(file); // Lưu file đã sync thành công
@@ -397,7 +449,7 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
             jobId: job.id,
             sourceId: job.source_id || job.sourceId || null,
             fileName: file.name,
-            fileSize: fileBuffer.length || file.size || 0,
+            fileSize: copiedBytes || file.size || 0,
             sourcePath: file.path || file.name,
             destPath: destPath,
             status: "completed",

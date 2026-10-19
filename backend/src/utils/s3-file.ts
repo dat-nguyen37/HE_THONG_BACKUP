@@ -2,7 +2,8 @@ import crypto from "crypto";
 import fs from "fs";
 import { Readable, Transform } from "stream";
 import { pipeline } from "stream/promises";
-import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { Upload } from "@aws-sdk/lib-storage";
 import { s3Client, BUCKET_NAME } from "../config/minio";
 import { calculateFileChecksum } from "./checksum";
 
@@ -10,8 +11,47 @@ import { calculateFileChecksum } from "./checksum";
  * S3/MinIO File Utility
  * Upload/download bằng stream — không nạp cả file vào RAM
  * (readFileSync lỗi với file > 2 GiB).
- * Giới hạn: PutObject một lần tối đa 5 GB.
+ * Upload dùng multipart: chia thành phần MULTIPART_PART_SIZE, upload song song,
+ * chỉ khi mọi phần thành công S3 mới ghép thành object (lỗi → huỷ, không để file dở).
+ * Không còn giới hạn 5 GB của PutObject.
  */
+
+// 16 MB/phần × tối đa 10.000 phần ≈ 160 GB; file lớn hơn tự tăng partSize
+const MULTIPART_PART_SIZE = 16 * 1024 * 1024;
+const MULTIPART_QUEUE_SIZE = 4;
+const S3_MAX_PARTS = 10_000;
+
+/**
+ * Upload stream/buffer lên S3 bằng multipart.
+ * knownSize (nếu biết) dùng để chọn partSize đủ lớn cho file rất lớn.
+ */
+export async function uploadStreamToS3(
+  client: S3Client,
+  bucket: string,
+  key: string,
+  body: Readable | Buffer,
+  knownSize?: number,
+): Promise<void> {
+  const partSize =
+    knownSize && knownSize / MULTIPART_PART_SIZE > S3_MAX_PARTS - 1
+      ? Math.ceil(knownSize / (S3_MAX_PARTS - 1))
+      : MULTIPART_PART_SIZE;
+
+  const upload = new Upload({
+    client,
+    params: {
+      Bucket: bucket,
+      Key: key,
+      Body: body,
+      ContentType: "application/octet-stream",
+    },
+    partSize,
+    queueSize: MULTIPART_QUEUE_SIZE,
+    // Lỗi giữa chừng → AbortMultipartUpload, xoá các phần đã upload
+    leavePartsOnError: false,
+  });
+  await upload.done();
+}
 
 /** Upload file local lên MinIO, trả về size + SHA256 */
 export async function uploadFileToS3(
@@ -21,15 +61,7 @@ export async function uploadFileToS3(
   const size = fs.statSync(filePath).size;
   const checksum = await calculateFileChecksum(filePath);
 
-  await s3Client.send(
-    new PutObjectCommand({
-      Bucket: BUCKET_NAME,
-      Key: key,
-      Body: fs.createReadStream(filePath),
-      ContentLength: size,
-      ContentType: "application/octet-stream",
-    }),
-  );
+  await uploadStreamToS3(s3Client, BUCKET_NAME, key, fs.createReadStream(filePath), size);
 
   return { size, checksum };
 }
