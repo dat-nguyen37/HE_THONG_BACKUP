@@ -1,818 +1,313 @@
-# DESIGN.md - WebBackupManager Design System
+# DESIGN.md — Quy tắc giao diện InfraHub (Ecotel Web Backup Manager)
 
-> **Single Source of Truth** cho phong cách thiết kế, layout, components, và visual language của dự án WebBackupManager.
-
----
-
-## 1. Tổng quan
-
-### 1.1 Sản phẩm
-WebBackupManager là ứng dụng web nội bộ (internal tool) dành cho System Admin và DevOps để quản lý backup/restore database.
-
-### 1.2 Phong cách thiết kế
-- **Style:** Professional, Clean, Minimal
-- **Tone:** Technical, Precise, Trustworthy
-- **Inspiration:** Linear, Vercel Dashboard, Railway
-
-### 1.3 Đối tượng người dùng
-- System Admin (primary)
-- DevOps Engineer (secondary)
-- Kỹ thuật, quen thuộc với công cụ terminal/dashboard
-
-### 1.4 Nguyên tắc thiết kế
-1. **Clarity** - Thông tin rõ ràng, dễ quét mắt
-2. **Efficiency** - Thao tác nhanh, ít clicks
-3. **Reliability** - Trạng thái rõ ràng, error handling tốt
-4. **Density** - Hiển thị nhiều thông tin trên 1 màn hình (data-dense)
+> Nguồn sự thật duy nhất cho giao diện. Viết dựa trên giao diện **đang chạy** (dark, token kiểu Material 3 "Obsidian" trong `frontend/tailwind.config.js`) và chỉ ra những gì cần chuẩn hoá khi thiết kế lại.
+> Bản cũ của file này mô tả palette xanh/xám nền sáng, **không khớp code** — đã thay thế. Bản xuất từ Stitch trước đây nằm trong lịch sử git (`design-exports/`).
 
 ---
 
-## 2. Color Palette
+## 1. Định hướng
 
-### 2.1 Light Theme
+**Sản phẩm:** công cụ nội bộ cho System Admin / DevOps — theo dõi và thao tác backup, restore, đồng bộ file, máy chủ.
 
-```css
-/* Primary - Blue (Trust, Professional) */
---primary-50: #eff6ff;
---primary-100: #dbeafe;
---primary-200: #bfdbfe;
---primary-300: #93c5fd;
---primary-400: #60a5fa;
---primary-500: #3b82f6;  /* Main primary */
---primary-600: #2563eb;
---primary-700: #1d4ed8;
---primary-800: #1e40af;
---primary-900: #1e3a8a;
+**Tính cách:** kỹ thuật, chính xác, đáng tin. Tham chiếu: Linear, Vercel dashboard, Grafana — không phải landing page.
 
-/* Neutral - Gray (Text, Borders, Background) */
---neutral-50: #f8fafc;
---neutral-100: #f1f5f9;
---neutral-200: #e2e8f0;
---neutral-300: #cbd5e1;
---neutral-400: #94a3b8;
---neutral-500: #64748b;
---neutral-600: #475569;
---neutral-700: #334155;
---neutral-800: #1e293b;
---neutral-900: #0f172a;
+**Nguyên tắc (theo thứ tự ưu tiên khi xung đột):**
+1. **Trạng thái rõ ràng** — người dùng luôn biết job nào đang chạy, lỗi ở đâu, lần chạy gần nhất khi nào.
+2. **An toàn trước thao tác nguy hiểm** — restore, xoá, ghi đè phải có xác nhận tương xứng mức rủi ro.
+3. **Mật độ thông tin cao nhưng dễ quét** — bảng gọn, số liệu căn phải, nhãn ngắn.
+4. **Nhất quán** — một vấn đề, một component. Không tự viết lại modal/nút/badge trong từng module.
+5. **Tối giản trang trí** — không gradient, glow, glassmorphism trong màn hình làm việc (chỉ chấp nhận ở trang Auth).
 
-/* Success - Green (Thành công) */
---success-50: #f0fdf4;
---success-100: #dcfce7;
---success-500: #22c55e;
---success-600: #16a34a;
---success-700: #15803d;
-
-/* Warning - Yellow (Cảnh báo) */
---warning-50: #fffbeb;
---warning-100: #fef3c7;
---warning-500: #f59e0b;
---warning-600: #d97706;
---warning-700: #b45309;
-
-/* Error - Red (Lỗi, Nguy hiểm) */
---error-50: #fef2f2;
---error-100: #fee2e2;
---error-500: #ef4444;
---error-600: #dc2626;
---error-700: #b91c1c;
-
-/* Info - Cyan (Thông tin) */
---info-50: #ecfeff;
---info-100: #cffafe;
---info-500: #06b6d4;
---info-600: #0891b2;
-```
-
-### 2.2 Dark Theme (Default cho DevOps tool)
-
-```css
-/* Background */
---bg-primary: #0a0a0a;
---bg-secondary: #111111;
---bg-tertiary: #1a1a1a;
---bg-elevated: #222222;
-
-/* Surface */
---surface-card: #181818;
---surface-hover: #252525;
---surface-active: #2a2a2a;
---surface-border: #2e2e2e;
-
-/* Text */
---text-primary: #fafafa;
---text-secondary: #a1a1aa;
---text-tertiary: #71717a;
---text-disabled: #52525b;
-
-/* Primary (Blue) */
---primary-400: #60a5fa;
---primary-500: #3b82f6;
---primary-600: #2563eb;
-
-/* Status Colors (same saturation, adjusted for dark) */
---success: #22c55e;
---warning: #f59e0b;
---error: #ef4444;
---info: #06b6d4;
-```
-
-### 2.3 Semantic Colors
-
-```css
-/* Backup Status */
---status-pending: var(--neutral-400);
---status-running: var(--primary-500);
---status-completed: var(--success-500);
---status-failed: var(--error-500);
---status-cancelled: var(--warning-500);
-
-/* Connection Status */
---status-connected: var(--success-500);
---status-disconnected: var(--neutral-400);
---status-error: var(--error-500);
-
-/* Database Type Colors */
---db-postgresql: #336791;  /* PostgreSQL blue */
---db-mysql: #4479a1;       /* MySQL blue */
---db-mongodb: #47a248;     /* MongoDB green */
-```
+**Chế độ màu:** Dark là mặc định và duy nhất hiện tại. Token phải khai báo qua CSS variables để có thể thêm Light theme sau mà không sửa component.
 
 ---
 
-## 3. Typography
+## 2. Màu sắc
 
-### 3.1 Font Stack
+### 2.1 Quy tắc
+- **Chỉ dùng token.** Cấm hex tuỳ ý (`bg-[#ef4444]`), cấm màu Tailwind thô (`green-500`, `red-500`, `yellow-500`, `blue-500`, `gray-*`) trong component.
+- Màu ngữ nghĩa (success/warning/danger/info) chỉ dùng để **biểu đạt trạng thái**, không dùng để trang trí.
+- Nền trạng thái dùng biến thể `-container` hoặc màu chính với độ mờ `/10`–`/15`; chữ dùng màu chính.
+- Không truyền đạt trạng thái chỉ bằng màu — luôn kèm icon hoặc chữ.
 
-```css
-/* Sans-serif (UI, Labels, Body) */
---font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+### 2.2 Bảng token (Dark)
 
-/* Monospace (Code, Commands, Logs) */
---font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
-```
+Giữ tên token M3 đang dùng (đã có ~1000 chỗ dùng), bổ sung nhóm ngữ nghĩa còn thiếu.
 
-### 3.2 Type Scale
+| Nhóm | Token Tailwind | Giá trị | Dùng cho |
+|---|---|---|---|
+| Nền | `background` / `surface` | `#10131a` | Nền trang (thay `#0a0a0a` trong `index.css`) |
+| | `surface-container-lowest` | `#0b0e15` | Input, vùng code/log |
+| | `surface-container-low` | `#191b23` | Sidebar, card, bảng |
+| | `surface-container` | `#1d2027` | Modal, dropdown, hàng hover |
+| | `surface-container-high` | `#272a31` | Hàng được chọn, tab active, tooltip |
+| | `surface-container-highest` | `#32353c` | Nút phụ, chip, thanh tiến trình nền |
+| Chữ | `on-surface` | `#e1e2ec` | Chữ chính |
+| | `on-surface-variant` | `#c2c6d6` | Chữ phụ, nhãn, header bảng |
+| | `outline` | `#8c909f` | Placeholder, chữ vô hiệu, icon phụ |
+| Viền | `outline-variant` | `#424754` | Viền card, input, đường kẻ bảng |
+| Nhấn | `primary` | `#adc6ff` | Link, icon active, focus ring, trạng thái *đang chạy* |
+| | `on-primary` | `#002e6a` | Chữ trên nền `primary` |
+| | `primary-container` | `#4d8eff` | Chỉ dùng cho thanh tiến trình / biểu đồ |
+| | `secondary` | `#b4c5ff` | Thông tin (info) |
+| | `tertiary` | `#ffb786` | Điểm nhấn hiếm (badge "Mới", MSSQL) |
+| **Thêm mới** | `success` / `success-container` | `#7dd99a` / `#0f3a22` | Hoàn thành, kết nối OK, healthy |
+| **Thêm mới** | `warning` / `warning-container` | `#f2c46d` / `#3f2e00` | Cảnh báo, sắp hết dung lượng, lâu chưa backup |
+| Lỗi | `error` / `error-container` / `on-error-container` | `#ffb4ab` / `#93000a` / `#ffdad6` | Thất bại, lỗi validate, nút nguy hiểm |
 
-```css
-/* Font Sizes */
---text-xs: 0.75rem;    /* 12px - Caption, Badge */
---text-sm: 0.875rem;   /* 14px - Small text, Table cells */
---text-base: 1rem;     /* 16px - Body text */
---text-lg: 1.125rem;   /* 18px - Subtitles */
---text-xl: 1.25rem;    /* 20px - Card titles */
---text-2xl: 1.5rem;    /* 24px - Section titles */
---text-3xl: 1.875rem;  /* 30px - Page titles */
---text-4xl: 2.25rem;   /* 36px - Hero text */
-
-/* Font Weights */
---font-normal: 400;
---font-medium: 500;
---font-semibold: 600;
---font-bold: 700;
-
-/* Line Heights */
---leading-tight: 1.25;
---leading-normal: 1.5;
---leading-relaxed: 1.75;
-```
-
-### 3.3 Typography Usage
-
-| Element | Font | Size | Weight | Line Height |
-|---------|------|------|--------|-------------|
-| Page Title (h1) | Sans | 3xl | Bold | Tight |
-| Section Title (h2) | Sans | 2xl | Semibold | Tight |
-| Card Title (h3) | Sans | xl | Semibold | Normal |
-| Subtitle (h4) | Sans | lg | Medium | Normal |
-| Body text | Sans | base | Normal | Normal |
-| Small text | Sans | sm | Normal | Normal |
-| Caption | Sans | xs | Normal | Normal |
-| Code/Command | Mono | sm | Normal | Relaxed |
-| Log output | Mono | xs | Normal | Relaxed |
-| Data table cell | Sans | sm | Normal | Normal |
-| Badge | Sans | xs | Medium | Normal |
-
----
-
-## 4. Spacing & Layout
-
-### 4.1 Spacing Scale
+### 2.3 Cách khai báo (khi refactor)
 
 ```css
---space-0: 0;
---space-1: 0.25rem;  /* 4px */
---space-2: 0.5rem;   /* 8px */
---space-3: 0.75rem;  /* 12px */
---space-4: 1rem;     /* 16px */
---space-5: 1.25rem;  /* 20px */
---space-6: 1.5rem;   /* 24px */
---space-8: 2rem;     /* 32px */
---space-10: 2.5rem;  /* 40px */
---space-12: 3rem;    /* 48px */
---space-16: 4rem;    /* 64px */
-```
-
-### 4.2 Border Radius
-
-```css
---radius-sm: 0.25rem;   /* 4px - Small elements (badge, tag) */
---radius-md: 0.375rem;  /* 6px - Buttons, inputs */
---radius-lg: 0.5rem;    /* 8px - Cards, modals */
---radius-xl: 0.75rem;   /* 12px - Large cards */
---radius-full: 9999px;  /* Pill shape */
-```
-
-### 4.3 Shadows (Light Theme)
-
-```css
---shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
---shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
---shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
---shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
-```
-
-### 4.4 Layout Grid
-
-```css
-/* Main Layout */
---sidebar-width: 260px;
---sidebar-collapsed-width: 64px;
---header-height: 64px;
---content-max-width: 1400px;
-
-/* Grid System */
---grid-columns: 12;
---grid-gutter: 24px;
-```
-
-### 4.5 Layout Structure
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                         Header (64px)                        │
-├──────────┬──────────────────────────────────────────────────┤
-│          │                                                  │
-│  Sidebar │                  Content                         │
-│  (260px) │                                                  │
-│          │   ┌────────────────────────────────────────┐    │
-│          │   │            Page Header                  │    │
-│          │   ├────────────────────────────────────────┤    │
-│          │   │                                        │    │
-│          │   │            Page Content                │    │
-│          │   │                                        │    │
-│          │   └────────────────────────────────────────┘    │
-│          │                                                  │
-└──────────┴──────────────────────────────────────────────────┘
-```
-
----
-
-## 5. Components
-
-### 5.1 Buttons
-
-```jsx
-// Primary Button
-<button className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-md font-medium">
-  Backup Now
-</button>
-
-// Secondary Button
-<button className="bg-transparent border border-neutral-300 hover:bg-neutral-100 text-neutral-700 px-4 py-2 rounded-md font-medium">
-  Cancel
-</button>
-
-// Danger Button
-<button className="bg-error-600 hover:bg-error-700 text-white px-4 py-2 rounded-md font-medium">
-  Delete
-</button>
-
-// Ghost Button
-<button className="bg-transparent hover:bg-neutral-100 text-neutral-600 px-4 py-2 rounded-md font-medium">
-  View Details
-</button>
-
-// Icon Button
-<button className="p-2 hover:bg-neutral-100 rounded-md">
-  <Icon />
-</button>
-```
-
-**Button Sizes:**
-| Size | Padding | Font Size | Height |
-|------|---------|-----------|--------|
-| Small | px-3 py-1.5 | text-sm | 32px |
-| Medium (default) | px-4 py-2 | text-sm | 36px |
-| Large | px-6 py-3 | text-base | 44px |
-
-### 5.2 Input Fields
-
-```jsx
-// Text Input
-<input className="w-full px-3 py-2 bg-white border border-neutral-300 rounded-md 
-                  focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500
-                  placeholder:text-neutral-400" />
-
-// Select
-<select className="w-full px-3 py-2 bg-white border border-neutral-300 rounded-md
-                   focus:outline-none focus:ring-2 focus:ring-primary-500" />
-
-// Textarea
-<textarea className="w-full px-3 py-2 bg-white border border-neutral-300 rounded-md
-                     focus:outline-none focus:ring-2 focus:ring-primary-500
-                     min-h-[100px] resize-y" />
-```
-
-### 5.3 Cards
-
-```jsx
-// Standard Card
-<div className="bg-white border border-neutral-200 rounded-lg p-6">
-  <h3 className="text-lg font-semibold text-neutral-900">Card Title</h3>
-  <p className="mt-2 text-sm text-neutral-600">Card content...</p>
-</div>
-
-// Interactive Card (clickable)
-<div className="bg-white border border-neutral-200 rounded-lg p-6 
-                hover:border-primary-300 hover:shadow-md transition-all cursor-pointer">
-  ...
-</div>
-
-// Stats Card
-<div className="bg-white border border-neutral-200 rounded-lg p-6">
-  <p className="text-sm font-medium text-neutral-500">Total Backups</p>
-  <p className="mt-2 text-3xl font-bold text-neutral-900">1,234</p>
-  <p className="mt-2 text-sm text-success-600">+12% from last month</p>
-</div>
-```
-
-### 5.4 Status Badge
-
-```jsx
-// Badge Component
-<span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
-                 bg-{status}-100 text-{status}-800">
-  {statusText}
-</span>
-
-// Variants
-// Completed: bg-success-100 text-success-800
-// Running: bg-primary-100 text-primary-800
-// Failed: bg-error-100 text-error-800
-// Pending: bg-neutral-100 text-neutral-800
-```
-
-### 5.5 Data Table
-
-```jsx
-<table className="w-full">
-  <thead>
-    <tr className="border-b border-neutral-200">
-      <th className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">
-        Name
-      </th>
-      <th className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">
-        Status
-      </th>
-    </tr>
-  </thead>
-  <tbody className="divide-y divide-neutral-200">
-    <tr className="hover:bg-neutral-50">
-      <td className="px-4 py-3 text-sm text-neutral-900">my_database</td>
-      <td className="px-4 py-3">
-        <Badge status="completed">Completed</Badge>
-      </td>
-    </tr>
-  </tbody>
-</table>
-```
-
-### 5.6 Modal / Dialog
-
-```jsx
-// Modal Overlay
-<div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-  // Modal Content
-  <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
-    // Header
-    <div className="px-6 py-4 border-b border-neutral-200">
-      <h2 className="text-lg font-semibold text-neutral-900">Confirm Delete</h2>
-    </div>
-    
-    // Body
-    <div className="px-6 py-4">
-      <p className="text-sm text-neutral-600">
-        Are you sure you want to delete this backup?
-      </p>
-    </div>
-    
-    // Footer
-    <div className="px-6 py-4 border-t border-neutral-200 flex justify-end gap-3">
-      <button className="btn-secondary">Cancel</button>
-      <button className="btn-danger">Delete</button>
-    </div>
-  </div>
-</div>
-```
-
-### 5.7 Toast / Notification
-
-```jsx
-// Toast Component
-<div className="fixed bottom-4 right-4 z-50">
-  <div className="bg-white border border-neutral-200 rounded-lg shadow-lg p-4 
-                  flex items-start gap-3 max-w-sm">
-    <Icon className="text-success-500" />
-    <div>
-      <p className="text-sm font-medium text-neutral-900">Backup completed</p>
-      <p className="text-sm text-neutral-500">my_database backup finished successfully</p>
-    </div>
-    <button className="text-neutral-400 hover:text-neutral-600">×</button>
-  </div>
-</div>
-```
-
----
-
-## 6. Icons
-
-### 6.1 Icon Library
-- **Primary:** Lucide React (consistent, lightweight)
-- **Alternative:** Heroicons, Tabler Icons
-
-### 6.2 Common Icons
-
-| Action | Icon Name |
-|--------|-----------|
-| Backup | `Database`, `Download`, `HardDriveDownload` |
-| Restore | `Upload`, `HardDriveUpload`, `RotateCcw` |
-| Delete | `Trash2` |
-| Edit | `Pencil` |
-| Add | `Plus` |
-| Search | `Search` |
-| Settings | `Settings` |
-| User | `User` |
-| Connection | `Plug`, `Link` |
-| Schedule | `Calendar`, `Clock` |
-| Success | `CheckCircle2` |
-| Error | `XCircle`, `AlertCircle` |
-| Warning | `AlertTriangle` |
-| Info | `Info` |
-| Download | `Download` |
-| Upload | `Upload` |
-
-### 6.3 Icon Sizes
-
-```css
---icon-xs: 12px;   /* Inline badges */
---icon-sm: 16px;   /* Buttons, inputs */
---icon-md: 20px;   /* Default */
---icon-lg: 24px;   /* Section headers */
---icon-xl: 32px;   /* Empty states, heroes */
-```
-
----
-
-## 7. Pages Layout Patterns
-
-### 7.1 Dashboard Page
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│ Page Title: Dashboard                                       │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│ ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐          │
-│ │ Stat 1  │ │ Stat 2  │ │ Stat 3  │ │ Stat 4  │          │
-│ │ 1,234   │ │ 45 GB   │ │ 12      │ │ 3       │          │
-│ └─────────┘ └─────────┘ └─────────┘ └─────────┘          │
-│                                                             │
-│ ┌─────────────────────────┐ ┌─────────────────────────┐   │
-│ │                         │ │                         │   │
-│ │   Storage Chart         │ │   Recent Activity       │   │
-│ │   (Line Chart)          │ │   (List)                │   │
-│ │                         │ │                         │   │
-│ └─────────────────────────┘ └─────────────────────────┘   │
-│                                                             │
-│ ┌─────────────────────────────────────────────────────┐   │
-│ │                                                     │   │
-│ │   Alerts / Warnings                                 │   │
-│ │                                                     │   │
-│ └─────────────────────────────────────────────────────┘   │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### 7.2 List Page
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│ Page Title                              [+ Add New Button] │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│ ┌─────────────────────────────────────────────────────┐   │
-│ │ [Search Input............] [Filter] [Sort]          │   │
-│ └─────────────────────────────────────────────────────┘   │
-│                                                             │
-│ ┌─────────────────────────────────────────────────────┐   │
-│ │ Table Header                                        │   │
-│ ├─────────────────────────────────────────────────────┤   │
-│ │ Row 1                                               │   │
-│ ├─────────────────────────────────────────────────────┤   │
-│ │ Row 2                                               │   │
-│ ├─────────────────────────────────────────────────────┤   │
-│ │ Row 3                                               │   │
-│ └─────────────────────────────────────────────────────┘   │
-│                                                             │
-│ ┌─────────────────────────────────────────────────────┐   │
-│ │ < Prev    1  2  3  ...  10    Next >                │   │
-│ └─────────────────────────────────────────────────────┘   │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### 7.3 Detail Page
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│ ← Back    Page Title                    [Edit] [Delete]    │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│ ┌─────────────────────────┐ ┌─────────────────────────┐   │
-│ │                         │ │                         │   │
-│ │   Main Info             │ │   Quick Stats           │   │
-│ │   (Description, Status) │ │   (Numbers, Charts)     │   │
-│ │                         │ │                         │   │
-│ └─────────────────────────┘ └─────────────────────────┘   │
-│                                                             │
-│ ┌─────────────────────────────────────────────────────┐   │
-│ │                                                     │   │
-│ │   Tabs: [Overview] [History] [Logs] [Settings]     │   │
-│ │                                                     │   │
-│ │   Tab Content                                       │   │
-│ │                                                     │   │
-│ └─────────────────────────────────────────────────────┘   │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### 7.4 Form Page
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│ Page Title                                                  │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│ ┌─────────────────────────────────────────────────────┐   │
-│ │                                                     │   │
-│ │   Section 1: Basic Information                      │   │
-│ │   ┌─────────────────────────────────────────────┐  │   │
-│ │   │ Label                                       │  │   │
-│ │   │ [Input field...........................]    │  │   │
-│ │   └─────────────────────────────────────────────┘  │   │
-│ │   ┌─────────────────────────────────────────────┐  │   │
-│ │   │ Label                                       │  │   │
-│ │   │ [Select dropdown.........................]   │  │   │
-│ │   └─────────────────────────────────────────────┘  │   │
-│ │                                                     │   │
-│ │   Section 2: Advanced Settings                      │   │
-│ │   ...                                               │   │
-│ │                                                     │   │
-│ └─────────────────────────────────────────────────────┘   │
-│                                                             │
-│ ┌─────────────────────────────────────────────────────┐   │
-│ │                                    [Cancel] [Save]  │   │
-│ └─────────────────────────────────────────────────────┘   │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 8. Animation & Transitions
-
-### 8.1 Transition Durations
-
-```css
---duration-fast: 100ms;     /* Hover effects */
---duration-normal: 200ms;   /* Most transitions */
---duration-slow: 300ms;     /* Modals, dropdowns */
-```
-
-### 8.2 Common Transitions
-
-```css
-/* Hover effects */
-transition: all 150ms ease;
-
-/* Modal entry */
-animation: fadeIn 200ms ease-out;
-
-/* Toast entry */
-animation: slideInRight 300ms ease-out;
-
-/* Loading spinner */
-animation: spin 1s linear infinite;
-```
-
-### 8.3 Loading States
-
-- **Skeleton loaders** for content areas
-- **Spinner** for buttons, inline actions
-- **Progress bar** for long operations (backup, restore)
-
----
-
-## 9. Responsive Design
-
-### 9.1 Breakpoints
-
-```css
---screen-sm: 640px;    /* Mobile landscape */
---screen-md: 768px;    /* Tablet */
---screen-lg: 1024px;   /* Desktop */
---screen-xl: 1280px;   /* Large desktop */
---screen-2xl: 1536px;  /* Extra large */
-```
-
-### 9.2 Responsive Strategy
-
-| Breakpoint | Layout |
-|------------|--------|
-| < 768px | Mobile: Sidebar collapsed, stacked layout |
-| 768px - 1024px | Tablet: Sidebar collapsed, 2-column grid |
-| > 1024px | Desktop: Full sidebar, multi-column grid |
-
-### 9.3 Mobile Considerations
-
-- Sidebar: Hamburger menu toggle
-- Tables: Horizontal scroll or card view
-- Forms: Full-width inputs
-- Actions: Bottom sheet for mobile actions
-
----
-
-## 10. Accessibility
-
-### 10.1 Color Contrast
-- Text trên nền sáng: minimum 4.5:1 ratio
-- Text trên nền tối: minimum 4.5:1 ratio
-- Large text (18px+): minimum 3:1 ratio
-
-### 10.2 Focus States
-```css
-/* Visible focus ring for keyboard navigation */
-:focus-visible {
-  outline: 2px solid var(--primary-500);
-  outline-offset: 2px;
+/* index.css */
+:root {
+  --c-background: 16 19 26;        /* #10131a, dạng RGB để dùng /alpha */
+  --c-surface-low: 25 27 35;
+  --c-success: 125 217 154;
+  /* ... */
 }
 ```
+```js
+// tailwind.config.js
+colors: { background: "rgb(var(--c-background) / <alpha-value>)", success: "rgb(var(--c-success) / <alpha-value>)", ... }
+```
 
-### 10.3 ARIA Labels
-- Tất cả interactive elements có aria-label
-- Icons có aria-hidden="true" hoặc aria-label
-- Status indicators có aria-live="polite"
+### 2.4 Thay thế khi refactor
+
+| Đang dùng | Thay bằng |
+|---|---|
+| `#0a0a0a`, `#181818`, `#111111` (index.css) | `background`, `surface-container-low`, `surface-container-lowest` |
+| `green-500`, `#22c55e` | `success` |
+| `red-500`, `#ef4444` | `error` (chữ/viền), `error-container` (nền nút nguy hiểm) |
+| `yellow-500`, `#f59e0b` | `warning` |
+| `blue-500`, `#3b82f6`, `.btn-primary #4d8eff` | `primary` |
+| `gray-400/500` | `outline` / `on-surface-variant` |
 
 ---
 
-## 11. Code Examples (Tailwind CSS)
+## 3. Chữ
 
-### 11.1 Page Header Component
+- **Font:** Inter (400/500/600/700). **Mono:** JetBrains Mono (hoặc `ui-monospace`) cho đường dẫn, tên file, cron, checksum, lệnh, log.
+- Số liệu trong bảng/thống kê dùng `tabular-nums`.
+- Luôn dùng cặp token `font-x text-x` hoặc chỉ `text-x` (token đã kèm line-height/weight). Không dùng `text-[10px]`, không trộn `text-sm/text-lg` với scale.
 
-```tsx
-interface PageHeaderProps {
-  title: string;
-  description?: string;
-  actions?: React.ReactNode;
-}
-
-export function PageHeader({ title, description, actions }: PageHeaderProps) {
-  return (
-    <div className="flex items-center justify-between mb-6">
-      <div>
-        <h1 className="text-2xl font-bold text-neutral-900">{title}</h1>
-        {description && (
-          <p className="mt-1 text-sm text-neutral-500">{description}</p>
-        )}
-      </div>
-      {actions && <div className="flex items-center gap-3">{actions}</div>}
-    </div>
-  );
-}
-```
-
-### 11.2 Stats Card Component
-
-```tsx
-interface StatsCardProps {
-  title: string;
-  value: string | number;
-  change?: string;
-  changeType?: 'positive' | 'negative' | 'neutral';
-  icon: React.ReactNode;
-}
-
-export function StatsCard({ title, value, change, changeType, icon }: StatsCardProps) {
-  return (
-    <div className="bg-white border border-neutral-200 rounded-lg p-6">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-neutral-500">{title}</p>
-        <div className="p-2 bg-neutral-100 rounded-md">{icon}</div>
-      </div>
-      <p className="mt-2 text-3xl font-bold text-neutral-900">{value}</p>
-      {change && (
-        <p className={`mt-2 text-sm ${
-          changeType === 'positive' ? 'text-success-600' : 
-          changeType === 'negative' ? 'text-error-600' : 
-          'text-neutral-500'
-        }`}>
-          {change}
-        </p>
-      )}
-    </div>
-  );
-}
-```
-
-### 11.3 Empty State Component
-
-```tsx
-interface EmptyStateProps {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  action?: React.ReactNode;
-}
-
-export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
-  return (
-    <div className="flex flex-col items-center justify-center py-12 px-4">
-      <div className="p-4 bg-neutral-100 rounded-full">{icon}</div>
-      <h3 className="mt-4 text-lg font-semibold text-neutral-900">{title}</h3>
-      <p className="mt-2 text-sm text-neutral-500 text-center max-w-sm">{description}</p>
-      {action && <div className="mt-6">{action}</div>}
-    </div>
-  );
-}
-```
+| Token | Cỡ / dòng / đậm | Dùng cho |
+|---|---|---|
+| `headline-lg` | 30 / 38 / 600 | Số KPI lớn trên dashboard |
+| `headline-lg-mobile` | 24 / 32 / 600 | Số KPI trên mobile |
+| `headline-md` | 20 / 28 / 600 | Tiêu đề trang (header) |
+| `headline-sm` **(thêm mới — đang dùng ~100 chỗ nhưng chưa định nghĩa)** | 16 / 24 / 600 | Tiêu đề card, modal, section |
+| `label-lg` **(thêm mới)** | 14 / 20 / 500 | Chữ trên nút, tab |
+| `body-md` | 14 / 20 / 400 | Nội dung chính, ô bảng |
+| `body-sm` | 13 / 18 / 400 | Mô tả phụ, helper text |
+| `label-md` | 12 / 16 / 500 | Nhãn form, header bảng, badge |
+| `label-sm` | 11 / 14 / 600 | Overline, nhãn nhóm sidebar (UPPERCASE, tracking rộng) |
 
 ---
 
-## 12. File Naming Conventions
+## 4. Khoảng cách, bo góc, đổ bóng
 
-### 12.1 Components
-```
-components/
-├── Button/
-│   ├── Button.tsx
-│   ├── Button.test.tsx
-│   └── index.ts
-├── Card/
-│   ├── Card.tsx
-│   └── index.ts
-└── ...
-```
+**Khoảng cách:** lưới 4px, dùng thang Tailwind mặc định.
+- Padding trang: `p-4` (mobile) / `p-6` (≥ sm). Nội dung tối đa `max-w-[1440px]`.
+- Card: `p-5`; khoảng cách giữa các card/section: `gap-4` (dày) hoặc `gap-6` (thoáng).
+- Trong form: nhãn → input `gap-1.5`; giữa các field `gap-4`.
 
-### 12.2 Pages
-```
-pages/
-├── dashboard.tsx
-├── connections/
-│   ├── index.tsx        # List page
-│   ├── [id].tsx         # Detail page
-│   └── new.tsx          # Create page
-└── backups/
-    ├── index.tsx
-    └── [id].tsx
-```
+**Bo góc — sửa lại thang hiện tại** (đang có `lg`=4px < `md`=6px và `full`=12px làm avatar/dot không tròn):
+
+| Token | Giá trị mới | Dùng cho |
+|---|---|---|
+| `rounded-sm` | 4px | Badge, chip, checkbox |
+| `rounded` / `rounded-md` | 6px | Input, nút |
+| `rounded-lg` | 8px | Card, bảng, dropdown |
+| `rounded-xl` | 12px | Modal, panel lớn |
+| `rounded-full` | 9999px | Avatar, chấm trạng thái, pill đếm |
+
+> Đổi thang này sẽ đổi diện mạo toàn bộ trang — làm trong cùng đợt redesign, kiểm tra từng màn.
+
+**Độ sâu:** trên nền tối, phân tầng bằng **màu surface + viền `outline-variant`**, không dùng bóng. Chỉ modal/dropdown dùng `shadow-xl shadow-black/40`.
 
 ---
 
-## 13. Tools & Libraries
+## 5. Icon
 
-| Category | Tool |
-|----------|------|
-| CSS Framework | Tailwind CSS 3.x |
-| Component Library | shadcn/ui (optional) |
-| Icons | Lucide React |
-| Charts | Recharts |
-| Forms | React Hook Form + Zod |
-| Tables | TanStack Table |
-| Date Picker | react-datepicker |
-| Code Highlight | Prism.js / highlight.js |
-| Toast | Sonner |
+- **Material Symbols Outlined** (đã nạp trong `index.html`). Viết qua component `<Icon name="..." size={20} filled? />` thay vì `<span className="material-symbols-outlined">` lặp lại.
+- Kích thước: 16 (trong badge/nút nhỏ), 20 (mặc định, nút, menu), 24 (header, tiêu đề card), 40–48 (empty state).
+- `FILL 1` chỉ cho mục đang active (menu sidebar, tab).
 
----
+| Khái niệm | Icon |
+|---|---|
+| Tổng quan | `dashboard` |
+| Kết nối CSDL | `database` |
+| Sao lưu | `backup` |
+| Đồng bộ file | `sync` |
+| Lịch chạy | `schedule` |
+| Khôi phục | `settings_backup_restore` |
+| File | `folder` / `description` |
+| Máy chủ SSH | `dns` · container: `deployed_code` |
+| Nhật ký / cảnh báo | `receipt_long` / `notifications` |
+| Cài đặt | `settings` |
+| Thành công / lỗi / cảnh báo / đang chạy | `check_circle` / `error` / `warning` / `progress_activity` (xoay) |
 
-## 14. References
-
-- [Tailwind CSS Documentation](https://tailwindcss.com/docs)
-- [Lucide Icons](https://lucide.dev/icons)
-- [shadcn/ui](https://ui.shadcn.com)
-- [Recharts](https://recharts.org)
-- [WAI-ARIA Practices](https://www.w3.org/WAI/ARIA/apg/)
+Icon loại CSDL (`shared/utils/format.ts`) nên đổi khỏi icon ngẫu nhiên (`pets` cho PostgreSQL) sang icon trung tính `database` + nhãn chữ / màu chấm theo loại.
 
 ---
 
-> **Note:** File này là living document. Cập nhật khi có thay đổi về design system.
+## 6. Bố cục
+
+```
+┌──────────────┬──────────────────────────────────────────────┐
+│ Logo         │ Header 64px: Tiêu đề trang · [Làm mới] 🔔 ?  │  sticky, blur
+│ User         ├──────────────────────────────────────────────┤
+│              │ PageHeader: mô tả ngắn · hành động chính (phải)│
+│ Nav (240px)  │ Toolbar: tìm kiếm · bộ lọc · tabs             │
+│              │ Nội dung: KPI → bảng/lưới card                │
+│ Đăng xuất    │ Phân trang                                    │
+└──────────────┴──────────────────────────────────────────────┘
+```
+
+- **Sidebar** 240px, `surface-container-low`, viền phải `outline-variant`. Mục active: nền `surface-container-high`, chữ + icon `primary`, icon FILL. Dưới `lg`: drawer off-canvas có overlay. Nên thêm chế độ thu gọn 64px (chỉ icon) cho tablet.
+- **Header** do `DashboardLayout` render; trang truyền `title`, `onRefresh`, `isRefreshing`. Không tự vẽ header riêng trong page.
+- **Thứ tự menu:** Tổng quan · Kết nối · Sao lưu & Đồng bộ · Khôi phục · File · Máy chủ SSH · Nhật ký · Cài đặt.
+
+### Mẫu trang
+| Loại | Cấu trúc |
+|---|---|
+| **Dashboard** | Hàng KPI (4 card) → biểu đồ dung lượng (2 cột) → hoạt động gần đây + sức khoẻ hệ thống. Mỗi khối loading/lỗi độc lập (skeleton riêng). Chưa có kết nối → empty state "Bắt đầu". |
+| **Danh sách** | PageHeader + nút chính → toolbar (tìm, lọc trạng thái/loại) → Table (desktop) / Card list (mobile) → Pagination. |
+| **Chi tiết** | Breadcrumb/nút quay lại → tiêu đề + StatusBadge + hành động → lưới thông tin (label/value) → tabs (Lịch sử, Log, Cấu hình). |
+| **Form** | Modal cho form ≤ 6 trường; trang riêng/drawer cho form dài. Nhóm trường theo section; nút "Kiểm tra kết nối" đặt trước nút "Lưu". |
+| **Tiến trình job** | Stepper các giai đoạn (vd. Dump → Nén → Upload → Xác minh) + thanh tiến trình + log cuộn, tự cập nhật bằng polling. |
+
+---
+
+## 7. Component dùng chung
+
+Tất cả nằm trong `frontend/src/shared/components/`. Module **không** tự viết lại. Hiện `Modal`, `TabBar`, `PaginationControls`, `ErrorBanner`, `LoadingSpinner` có sẵn nhưng chưa được dùng — chuẩn hoá theo đặc tả dưới rồi thay dần.
+
+### 7.1 Button
+| Variant | Class gốc | Khi nào |
+|---|---|---|
+| `primary` | `bg-primary text-on-primary hover:bg-primary/90` | 1 hành động chính / màn hình |
+| `secondary` | `bg-surface-container-highest text-on-surface hover:bg-surface-bright` | Hành động phụ |
+| `ghost` | `text-on-surface-variant hover:bg-surface-container-high` | Trong bảng, toolbar |
+| `danger` | `bg-error-container text-on-error-container hover:bg-error-container/80` | Xoá, restore, huỷ job |
+
+- Kích thước: `sm` h-8 px-3 · `md` h-9 px-4 (mặc định) · `lg` h-10 px-5. Chữ `label-lg`, `rounded-md`, `gap-2` với icon.
+- Trạng thái: `disabled:opacity-50 disabled:cursor-not-allowed`; `loading` hiện spinner thay icon và khoá nút. `active:scale-[0.98]`.
+- `IconButton`: vuông h-8/h-9, bắt buộc `aria-label` + tooltip.
+
+### 7.2 Input / Select / Textarea / Field
+- `h-9 px-3 rounded-md bg-surface-container-lowest border border-outline-variant text-body-md placeholder:text-outline`
+- Focus: `focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none`
+- Lỗi: `border-error` + helper text `text-body-sm text-error` bên dưới; có thể dùng `animate-shake` một lần khi submit sai.
+- `Field` = nhãn (`label-md on-surface-variant`, dấu `*` cho bắt buộc) + control + helper/error.
+- Trường bí mật (password, secret key, private key): có nút hiện/ẩn; khi sửa, để trống = giữ giá trị cũ, placeholder "•••••• (không đổi)".
+- Đường dẫn, cron, endpoint: font mono.
+
+### 7.3 Card
+`bg-surface-container-low border border-outline-variant rounded-lg p-5`. Header card: tiêu đề `headline-sm` + hành động bên phải. Card bấm được: `hover:bg-surface-container transition-colors`.
+
+### 7.4 StatusBadge — ánh xạ trạng thái thống nhất
+`inline-flex items-center gap-1.5 h-6 px-2 rounded-sm text-label-md` + chấm/icon 16px.
+
+| Nhóm | Màu | Trạng thái |
+|---|---|---|
+| Thành công | `text-success bg-success/10` | completed, success, connected, healthy, active |
+| Đang chạy | `text-primary bg-primary/10` + icon xoay | pending*, dumping, compressing, uploading, restoring, verifying, running, syncing |
+| Cảnh báo | `text-warning bg-warning/10` | partial, warning, stale (lâu chưa backup), sắp đầy |
+| Lỗi | `text-error bg-error/10` | failed, error, disconnected, unhealthy |
+| Trung tính | `text-on-surface-variant bg-surface-container-highest` | cancelled, skipped, disabled, inactive, paused |
+
+\* `pending` dùng chấm nhấp nháy chứ không xoay.
+Một nguồn duy nhất: `shared/constants/status.ts` export `STATUS_TONE` + nhãn tiếng Việt. Xoá `BACKUP_STATUS_DETAIL` (bản tiếng Anh trùng lặp).
+
+### 7.5 Table
+- Khung: card `rounded-lg overflow-hidden`; header `bg-surface-container text-label-md text-on-surface-variant uppercase tracking-wide`, `h-10`.
+- Hàng `h-12`, `border-t border-outline-variant`, `hover:bg-surface-container`. Không kẻ sọc.
+- Căn: chữ trái, số/dung lượng/thời lượng phải (`tabular-nums`), cột hành động phải.
+- Cột thời gian: hiển thị tương đối ("5 phút trước"), tooltip thời gian tuyệt đối.
+- Tên dài: `truncate` + `title`; bỏ `white-space: nowrap` toàn cục trong `index.css`.
+- Hành động hàng: tối đa 2 IconButton hiện sẵn, còn lại vào menu `more_vert`.
+- < `md`: chuyển sang danh sách card.
+- Luôn có 3 trạng thái: Skeleton (5 hàng), EmptyState, ErrorState (có nút "Thử lại").
+
+### 7.6 Modal / Drawer / ConfirmDialog
+- Overlay `bg-black/60`, panel `bg-surface-container border border-outline-variant rounded-xl shadow-xl`, rộng `sm` 400 / `md` 560 / `lg` 720.
+- Cấu trúc: header (tiêu đề `headline-sm` + nút đóng) · body `p-5` cuộn được · footer căn phải (Huỷ → hành động chính).
+- Đóng bằng Esc, bấm overlay (trừ khi đang submit hoặc form đã sửa), focus trap, trả focus khi đóng.
+- **ConfirmDialog** thay toàn bộ `window.confirm()`:
+
+| Mức rủi ro | Ví dụ | Yêu cầu |
+|---|---|---|
+| Thấp | Tắt lịch, đánh dấu đã đọc | Không cần xác nhận, cho hoàn tác qua Toast |
+| Trung bình | Xoá kết nối/lịch/file backup, huỷ job | ConfirmDialog nút `danger`, nêu rõ đối tượng và hậu quả |
+| Cao | Restore ghi đè DB, xoá hàng loạt | Gõ lại tên đối tượng để mở khoá nút + hiển thị thông tin safety snapshot |
+
+### 7.7 Toast
+Góc dưới phải (mobile: dưới giữa), tối đa 3, tự ẩn 4s (lỗi: 8s hoặc tới khi đóng). Biến thể success/error/warning/info dùng màu ngữ nghĩa + icon. Dùng cho kết quả mutation; lỗi validate vẫn hiển thị tại field.
+
+### 7.8 Khác
+- **Tabs:** gạch chân 2px `primary` cho tab active, chữ `label-lg`. Có số đếm dạng pill. Đồng bộ tab với query string (`?tab=sync`).
+- **EmptyState:** icon 48px `outline`, tiêu đề `headline-sm`, 1 dòng mô tả, 1 nút hành động. Gộp 3 bản hiện có thành 1.
+- **Skeleton:** `bg-surface-container-high animate-pulse rounded`. Gộp 5 bản `DetailSkeleton` thành `Skeleton` + vài preset.
+- **Pagination:** "Hiển thị 1–10 / 25" bên trái, nút trang bên phải; chọn số dòng 10/25/50.
+- **Progress:** cao 6px `bg-surface-container-highest`, phần chạy `bg-primary-container`; kèm % và giai đoạn hiện tại.
+- **LogViewer:** nền `surface-container-lowest`, font mono 12–13px, màu theo level (info `on-surface-variant`, warn `warning`, error `error`, success `success`), tự cuộn xuống khi đang ở cuối, nút sao chép/tải về.
+- **Biểu đồ:** hiện là div thuần; nếu thêm thư viện (recharts) phải ghi DECISIONS. Màu series dùng `primary`, `secondary`, `tertiary`, `success`; trục/lưới `outline-variant`.
+
+---
+
+## 8. Nội dung & định dạng dữ liệu
+
+- **Ngôn ngữ:** toàn bộ text hiển thị bằng tiếng Việt (kể cả "Đăng xuất", "Thử lại", header bảng, thời gian tương đối, mô tả cron). Thuật ngữ kỹ thuật giữ nguyên: backup, restore, cron, SFTP, bucket, container.
+- **Giọng văn:** ngắn, trực tiếp, động từ đứng đầu nút: "Sao lưu ngay", "Kiểm tra kết nối", "Lưu", "Huỷ". Không dùng "OK"/"Submit".
+- **Thông báo lỗi:** nói chuyện gì xảy ra + làm gì tiếp: "Không kết nối được tới 10.0.0.5:5432 — kiểm tra host và firewall."
+- **Ngày giờ:** `vi-VN`, 24h. Đầy đủ `19/10/2026 14:05`; tương đối "vừa xong", "5 phút trước", "hôm qua". Mọi format qua `shared/utils/format.ts`, không gọi `toLocaleString()` trực tiếp.
+- **Dung lượng:** `formatFileSize` → `17,5 MB` (1 chữ số thập phân). **Thời lượng:** `4,4 giây`, `2 phút 13 giây`.
+- **Cron:** luôn hiện kèm mô tả tiếng Việt ("Hàng ngày lúc 02:00") và lần chạy kế tiếp.
+- **Secret:** không bao giờ hiển thị; checksum hiển thị rút gọn `a3f9…c21e` + nút sao chép.
+
+---
+
+## 9. Chuyển động
+
+- Thời lượng: 150ms (hover/màu), 200ms (modal/drawer/dropdown), 300ms tối đa.
+- Easing `ease-out` khi xuất hiện, `ease-in` khi biến mất.
+- Chỉ dùng chuyển động để báo trạng thái (đang chạy, đang tải). Tôn trọng `prefers-reduced-motion`.
+
+## 10. Responsive
+
+| Breakpoint | Hành vi |
+|---|---|
+| < 640 (mobile) | Sidebar drawer, KPI 2 cột, bảng → card, modal full-width bottom sheet |
+| 640–1023 (tablet) | Sidebar drawer (đề xuất: thu gọn 64px), KPI 2 cột |
+| ≥ 1024 | Sidebar cố định 240px, KPI 4 cột |
+| ≥ 1440 | Nội dung giới hạn `max-w-[1440px]` |
+
+Vùng bấm tối thiểu 36px desktop / 44px mobile.
+
+## 11. Khả năng truy cập
+
+- Tương phản chữ ≥ 4.5:1 trên nền `surface-container-low` — kiểm tra lại bằng công cụ đo khi chốt giá trị `success`/`warning` mới.
+- Focus ring hiển thị cho mọi phần tử tương tác: `focus-visible:ring-2 ring-primary/60 ring-offset-2 ring-offset-background`.
+- IconButton có `aria-label`; StatusBadge có chữ, không chỉ màu; modal có `role="dialog" aria-modal aria-labelledby`.
+- Log stream / tiến trình: vùng `aria-live="polite"`.
+- `<html lang="vi">` (hiện đang `lang="en"`).
+
+---
+
+## 12. Quy ước code UI
+
+- Component dùng chung: `shared/components/<Name>.tsx` (PascalCase), export props type `XxxProps`, có `className` để mở rộng.
+- Ghép class bằng helper `cn()` (thêm `clsx` + `tailwind-merge` nếu cần — ghi DECISIONS).
+- Không viết class CSS mới trong `index.css` cho component; chỉ giữ base styles, scrollbar, keyframes. Xoá `.surface-card`, `.input-field`, `.db-card`, `.btn-primary` sau khi có component thay thế (`.glass-panel`, `.mesh-gradient` chỉ còn cho trang Auth).
+- Module chỉ được thêm component đặc thù nghiệp vụ (vd. `BackupProgressCard`), không thêm primitive.
+
+## 13. Checklist trước khi merge một màn hình
+
+- [ ] Không còn hex/màu Tailwind thô, chỉ token
+- [ ] Dùng Button/Input/Modal/StatusBadge/Table chung
+- [ ] Có loading (skeleton), empty, error + thử lại
+- [ ] Thao tác nguy hiểm có ConfirmDialog đúng mức rủi ro; kết quả mutation báo bằng Toast
+- [ ] Text tiếng Việt, ngày giờ/dung lượng qua `format.ts`
+- [ ] Kiểm tra ở 375px, 768px, 1280px
+- [ ] Điều hướng được bằng bàn phím, focus thấy rõ

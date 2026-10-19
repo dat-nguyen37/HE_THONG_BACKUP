@@ -1,0 +1,180 @@
+# ROADMAP — Ecotel Web Backup Manager
+
+> Cập nhật: 2026-10-19. Nguồn: `process/*.md`, `plan/*.md`, `docs/mota.md`, git log và khảo sát mã nguồn.
+> Quy ước: `[x]` xong · `[~]` đang làm / làm dở · `[ ]` chưa làm. Khi xong việc, cập nhật file này và `process/<module>-process.md`.
+
+---
+
+## 0. ƯU TIÊN CAO — Bảo mật & bug (rà soát 2026-10-19)
+
+> Kết quả rà soát code (chỉ đọc). `tsc` backend + frontend hiện **0 lỗi** — các lỗi dưới đây đều là lỗi runtime/logic.
+> Mục đánh dấu ✔ đã được kiểm chứng trực tiếp trên code.
+
+### 🔴 Nghiêm trọng — sửa ngay
+- [x] ✔ **(Đã sửa 2026-10-19)** **Command injection → chạy lệnh tuỳ ý trên server backend.** `spawn(..., { shell: true })` ở `modules/backup/services/backup.service.ts:317` và `modules/restore/services/restore.service.ts:556`; `utils/dump-command.ts`, `utils/restore-command.ts` nối thẳng `host/username/password/databaseName/uri` vào lệnh; `execSync tar` ở `backup.service.ts:157`, `restore.service.ts:238`. VD tạo connection có `databaseName = "x; curl atk|sh #"` rồi bấm backup. → Bỏ `shell:true`, truyền argv riêng, secret qua env (`PGPASSWORD`, `MYSQL_PWD`…), whitelist tên DB/host.
+- [x] ✔ **(Đã sửa backend 2026-10-19 — còn: frontend ẩn/disable nút ghi/xoá cho viewer, xử lý 403 trên trang SSH)** **Không có phân quyền theo role.** `requireAdmin/requireRole` (`middlewares/role.middleware.ts`) không được dùng ở route nào → tài khoản `viewer` xoá/restore/chạy lệnh SSH được. Frontend cũng không ẩn nút theo role. → Gắn `requireAdmin` cho mọi route ghi/xoá, restore, SSH, connection, settings.
+- [x] ✔ **(Đã sửa 2026-10-19)** **Bỏ qua được 2FA.** Temp token 2FA (`token.service.ts:58`, cùng `JWT_SECRET`) được `auth.middleware.ts` chấp nhận như access token → biết mật khẩu là gọi được toàn bộ API mà không cần TOTP, thậm chí tạo lại backup codes. → `requireAuth` từ chối token có `purpose`, dùng secret/audience riêng.
+
+### 🟠 Cao
+- [ ] **Secret mặc định cứng:** JWT (`token.service.ts:23-26`), `ENCRYPTION_KEY` (`connection/.../encryption.service.ts:4`) có fallback công khai; `ENCRYPTION_KEY` không có trong `.env.example`/compose → có thể toàn bộ mật khẩu DB/SSH/SMTP/TOTP đang mã hoá bằng khoá mặc định. → Fail-fast khi thiếu env, kiểm tra `.env_backend` trên server, lập kế hoạch mã hoá lại.
+- [ ] **Admin mặc định `admin/Admin@123`** seed mỗi lần khởi động, in ra log, không bắt đổi mật khẩu (`index.ts:226`).
+- [x] **(Đã sửa cùng lỗi command injection — mật khẩu MySQL/PG/MSSQL qua env, Mongo/URI được che bằng `maskArgs`)** **Lộ mật khẩu DB trong log restore:** `restore.service.ts:417` chỉ che arg chứa chữ "password" → `-p<secret>`, `-P`, `--uri=mongodb://user:pass@` lưu vào `restore_logs` và trả qua API.
+- [ ] **MongoDB URI (kèm mật khẩu) lưu plaintext và trả về API** (`connection.service.ts:261`).
+- [ ] **Release compose dùng mật khẩu mặc định và public port:** Postgres `postgres/postgres` ở `5423`, MinIO `minioadmin` ở `9003/9004` (`deployment/release/release-docker-compose.yaml`). → Đưa vào env, bỏ `ports:` hoặc bind `127.0.0.1`, đổi mật khẩu.
+- [ ] **Huỷ backup/restore không dừng tiến trình**, job chạy xong ghi đè `cancelled` thành `completed`; huỷ restore khi đang tải vẫn ghi đè DB (`backup.service.ts:358`, `restore.service.ts:625`).
+- [ ] **Restore vẫn chạy khi safety snapshot lỗi**; chỉ PostgreSQL có snapshot, MySQL/Mongo/MSSQL chỉ log "đã tạo"; snapshot không upload, không lưu ID (`restore.service.ts:343-388`).
+- [ ] ✔ **Retention tự động không xoá được gì:** `require("../config/minio")` sai đường dẫn (`file/services/retention-scheduler.service.ts:157`) → MinIO đầy dần.
+- [ ] ✔ **Retention sau backup thủ công không chạy:** `require("./retention.service")` sai đường dẫn (`backup.service.ts:247`).
+- [ ] **FileSync làm phẳng thư mục → mất dữ liệu:** `a/x.txt` và `b/x.txt` cùng ghi vào `dest/x.txt`; với `delete_after_sync` cả 2 file nguồn bị xoá (`filesync-engine.service.ts:255, 361`).
+- [ ] **FileSync run kẹt `running` + rò kết nối SFTP/FTP** khi lỗi (`filesync-engine.service.ts:438`).
+- [ ] **Mongo restore dùng chung thư mục `extracted`** → có thể restore nhầm dump cũ của DB khác (`restore.service.ts:227, 258`).
+- [ ] **Dump > 2 GiB thất bại:** `readFileSync` + `PutObject` một lần (`backup.service.ts:180`, `scheduler.service.ts:221`); restore nạp cả file vào RAM ~3 lần. → Stream + `@aws-sdk/lib-storage`.
+- [ ] **Xoá connection → lịch backup lỗi mỗi phút mãi mãi** (`scheduler.service.ts:133` truy cập `connection.uri` trước khi kiểm tra null).
+- [ ] **Promise không có `.catch` có thể làm sập server** (`backup.service.ts:84`, `restore.service.ts:94`, `ssh.service.ts:243`); `index.ts` không có handler `unhandledRejection`.
+- [ ] ✔ **Frontend: mọi lỗi 401 `UNAUTHORIZED` bị coi là hết phiên** — nhập sai mật khẩu khi đăng nhập hiện "Phiên đăng nhập đã hết hạn"; nhập sai mật khẩu cũ khi đổi mật khẩu bị đăng xuất (`frontend/src/services/api.ts:167`).
+- [ ] ✔ **Frontend: `API_BASE` fallback hỏng** (`api.ts:6`) → dùng `import.meta.env.VITE_API_BASE || "/api"`.
+
+### 🟡 Trung bình
+- [ ] IDOR FileSync: job/rule/run không lọc theo `createdBy` (`filesync-job.repository.ts:12`, `filesync-destination.service.ts:181`, `filesync-run.service.ts:92`)
+- [ ] Injection lệnh qua SSH: `containerId`, `since/until`, `path` (ls/mkdir/chmod) không kiểm tra/quote (`ssh.service.ts:325-451`)
+- [ ] 2FA yếu: tắt 2FA không kiểm tra mật khẩu, backup code dùng `Math.random`, `/login/2fa` không giới hạn số lần thử
+- [ ] Không có rate limit đăng nhập; thông báo lỗi phân biệt "sai user" / "sai mật khẩu" → dò username, khoá được tài khoản admin
+- [ ] SSH không xác minh host key (MITM)
+- [ ] File tạm không xoá khi lỗi; khởi động lại không reset job kẹt `dumping/uploading/running`; SIGTERM không dừng hết scheduler
+- [x] MySQL restore có thể crash vì EPIPE (`restore.service.ts:577`) — đã thêm handler lỗi stdin
+- [x] Path traversal file tạm qua `databaseName` / `backup.filename` — đã dùng `safeFileComponent` / `path.basename`
+- [ ] Cache SSH giữ client chết, tạo trùng khi gọi đồng thời; SSE log không đóng kênh SSH khi đóng trình duyệt (`ssh.controller.ts:229`) → cạn MaxSessions
+- [ ] Lệnh docker qua SSH luôn báo thành công dù lỗi, không timeout (`ssh.service.ts:56`)
+- [ ] Cron bỏ qua `timezone` (mặc định Asia/Ho_Chi_Minh) — server UTC sẽ chạy lệch 7 giờ (`cron.service.ts:92`)
+- [ ] Retention không có "giữ tối thiểu N bản" → có thể xoá sạch backup; 2 chính sách retention mâu thuẫn (`file.service.ts:194`)
+- [ ] S3 listing dừng ở 1000 object (`s3.connector.ts:94`, `config/minio.ts:72`)
+- [ ] MSSQL `sqlcmd` thiếu `-b` → lỗi SQL báo sai; Mongo `execSync tar` chặn event loop
+- [ ] FileSync chạy tay + chạy lịch cùng lúc không có khoá; lịch bỏ qua `is_active` của job
+- [ ] `filesync-cron.service.ts` (bảng `filesync_schedules` cũ) không chạy sync nhưng vẫn báo hoàn thành → xoá cùng đợt dọn FileSync
+- [ ] Frontend: trang chi tiết restore kẹt "đang chạy" và poll log mãi (`useRestores.ts:20`); progress backup poll mãi khi lỗi (`useBackups.ts:43`)
+- [ ] Frontend: refresh token race; `response.json()` không kiểm tra → backend restart (502 HTML) đăng xuất mọi người (`api.ts:57-140`)
+- [ ] Frontend: form SMTP khởi tạo rỗng nếu chưa có cache → bấm Lưu ghi đè cấu hình bằng giá trị trống (`SmtpTab.tsx:15`)
+- [ ] Frontend: đăng xuất không `queryClient.clear()` → user sau thấy dữ liệu user trước
+- [ ] Frontend: link `/connections/new` hỏng (`dashboard/components/EmptyState.tsx:16`); stop/restart container không có xác nhận
+- [ ] nginx: CORS `*` + credentials trùng với Express cors; không TLS/HSTS/CSP; `error_log debug`
+
+### ⚪ Thấp
+- [ ] `getStats` cộng chuỗi BIGINT → tổng dung lượng sai (`backup.repository.ts:91`); tổng trang thư mục file sai (`file.service.ts:37`)
+- [ ] Trùng tên object S3 khi 2 DB cùng tên backup cùng giây; filter loại file `pdf` khớp `mypdf.txt`; rename lỗi với file không đuôi
+- [ ] Token: không thu hồi access token khi đổi mật khẩu; reset token lưu plaintext; forgot-password chưa gửi email
+- [ ] Credential lộ qua `ps`: còn MongoDB `--password=` (PG/MySQL/MSSQL đã chuyển sang env); `console.log("job", job)` ở `filesync-engine.service.ts:108`
+- [ ] Container chạy root, thiếu `.dockerignore` ở frontend; `window.open` sau `await` bị chặn popup; ô port tự nhảy về 5432; LogsModal hiển thị response cũ
+- [ ] Đã đăng nhập vẫn vào được `/login`; `rememberMe` cứng `false`; nút Test khi sửa nguồn FileSync gửi secret rỗng
+
+**Đã kiểm tra, không có vấn đề:** mọi router đều có `requireAuth`; JWT pin HS256 + issuer; refresh token hash + rotate; GCM IV ngẫu nhiên; response SSH/FileSync/SMTP không trả secret; key MinIO lấy từ DB; không có `dangerouslySetInnerHTML`; `.env` thật không bị commit.
+
+**Thứ tự sửa đề xuất:** 3 lỗi nghiêm trọng → secret mặc định + compose release → retention/FileSync mất dữ liệu → huỷ/snapshot restore → frontend 401 + API_BASE → phần còn lại.
+
+---
+
+## A. Đã hoàn thành
+
+### Nền tảng
+- [x] Tách `backend/` (Express + TS) và `frontend/` (React + Vite + Tailwind)
+- [x] Sequelize + PostgreSQL, tự tạo DB và sync model khi khởi động
+- [x] Backend chuyển sang cấu trúc `modules/<feature>/` 4 tầng (2026-08-24)
+- [x] Frontend chuyển sang feature modules + React Query + tách component (2026-08-24)
+- [x] Việt hoá giao diện (phần lớn)
+- [x] Docker Compose (backend, postgres, minio), nginx reverse proxy, CI/CD GitHub Actions → DockerHub → server
+
+### 00–01 · Auth & Kết nối CSDL
+- [x] Đăng nhập / đăng xuất / refresh token, khoá tài khoản, lịch sử đăng nhập
+- [x] Quên / đặt lại mật khẩu (UI)
+- [x] Role `admin` / `viewer`, middleware phân quyền
+- [x] CRUD kết nối PostgreSQL, MySQL, MongoDB (kể cả URI/Atlas), MSSQL; mã hoá AES-256-GCM; test kết nối
+
+### 02–03 · Backup
+- [x] Backup thủ công, theo dõi tiến trình, huỷ backup
+- [x] Upload MinIO, checksum SHA256
+- [x] Lịch backup tự động (cron preset), scheduler nền
+- [x] Trang gộp `/backups`: Sao lưu · Đồng bộ file · Lịch chạy
+
+### 04 · Quản lý file (MinIO)
+- [x] Duyệt file theo connection, tải về (presigned URL), xoá
+- [x] Retention theo connection + loại file, scheduler tự xoá
+
+### 05 · Restore
+- [x] Restore với xác nhận 2 bước + safety snapshot + verify checksum
+- [x] Log chi tiết từng bước, phân trang lịch sử restore
+
+### 06 · Dashboard & Cảnh báo
+- [x] Tổng quan, hoạt động gần đây, dung lượng theo DB / theo thời gian, health summary
+- [x] Hệ thống alert tự sinh cho backup/restore, dropdown thông báo, trang Nhật ký
+
+### 07–08 · Email & 2FA
+- [x] Cấu hình SMTP (mã hoá mật khẩu), người nhận, tuỳ chọn thông báo theo người nhận
+- [x] 2FA TOTP + mã dự phòng, luồng login 2 bước bằng temp token
+
+### 09 · Máy chủ SSH
+- [x] CRUD server (password / private key), test kết nối
+- [x] Quản lý Docker container (start/stop/restart, log, stream log SSE), mkdir/chmod
+- [x] Health check định kỳ + hiển thị trên dashboard
+
+### 10 · Đồng bộ file (FileSync)
+- [x] Connector SFTP / FTP / S3
+- [x] Source dùng chung cho máy nguồn & máy đích
+- [x] Job (source+path → dest+path, lọc loại file), Run/RunFile (lịch sử chạy), engine đồng bộ, cron
+
+---
+
+## B. Đang làm / làm dở
+
+- [~] **Auth — Phase 5 Testing** (`process/01-auth-process.md`)
+- [~] **Files — phân trang** directories / files / retention (`process/04-s3-file-management-process.md` ghi "In Progress" — cần xác nhận lại UI)
+- [~] **FileSync — dọn kiến trúc cũ** (`process/10-filesync-module-process.md`)
+  - [ ] Xoá model/bảng/route cũ: `FileSyncDestination`, `FileSyncRule`, `FileSyncJobFile` và `filesync-destination.*`, `filesync-rule.*`
+  - [ ] Xoá trang frontend không còn route: `modules/filesync/pages/*`, `modules/backups/pages/BackupsListPage.tsx`, `modules/users/pages` (chưa có route)
+  - [ ] TODO kiểm tra dung lượng đĩa đích qua SFTP/FTP (`filesync-destination.service.ts:168`)
+  - [ ] Cập nhật process log khi xong
+
+---
+
+## C. Cần làm tiếp — tính năng (theo PRD `docs/mota.md`)
+
+- [ ] Cảnh báo khi một CSDL **chưa được backup quá X ngày**
+- [ ] **Retry** tự động khi backup theo lịch thất bại (PRD: "có retry khi thất bại")
+- [ ] Hiển thị dung lượng hiện tại của từng CSDL đã kết nối (kiểm tra lại mức hoàn thiện)
+- [ ] Kiểm thử Definition of Done: backup/restore file ≥ 1GB cho cả 3 loại DB; restore so khớp checksum/số bản ghi
+- [ ] Module Users: quản lý tài khoản (frontend có `modules/users` — cần rà soát mức hoàn thiện)
+- [ ] (Giai đoạn 2) Phân quyền chi tiết RBAC; nguồn FileSync mở rộng (Google Drive, Azure Blob)
+
+## D. Thiết kế lại giao diện (theo DESIGN.md)
+
+- [ ] Chuẩn hoá token: thêm `success / warning / info / danger`, sửa type scale (`headline-sm`, `label-lg` đang dùng nhưng chưa định nghĩa), sửa scale bo góc (`rounded-full` hiện = 12px)
+- [ ] Bỏ màu cứng trong `index.css` (`#0a0a0a`, `#181818`, `#111111`) và ~300 chỗ `green-500/red-500/yellow-500/#ef4444`
+- [ ] Bộ component dùng chung: `Button, IconButton, Input, Select, Textarea, Field, Card, Badge, StatusBadge, Table, Tabs, Modal, ConfirmDialog, Toast, EmptyState, Skeleton, Pagination, PageHeader`
+- [ ] Thay ~17 modal tự viết bằng `Modal`; thay `confirm()` native bằng `ConfirmDialog`; thêm hệ thống Toast
+- [ ] Gộp component trùng lặp (`EmptyState` ×3, `DetailSkeleton` ×5, cặp Inline/Modal form, 2 status map backup)
+- [ ] Việt hoá phần còn lại (Logout, Retry, header bảng, `formatRelativeTime`, `describeCron`), format ngày `vi-VN`
+- [ ] Responsive: bảng trên mobile (bỏ `white-space: nowrap` toàn cục, chuyển dạng card), sidebar thu gọn ở tablet
+- [ ] Làm lại theo thứ tự: Layout → Dashboard → Kết nối → Sao lưu & Đồng bộ → Khôi phục → File → Máy chủ → Nhật ký → Cài đặt → Auth
+
+## E. Nợ kỹ thuật
+
+### Backend
+- [ ] Không có test (jest đã cài nhưng chưa có config/test) và không có ESLint/Prettier
+- [ ] Script `db:sync` trỏ tới `src/database/sync.ts` không tồn tại
+- [ ] Helper `validate()` bị copy ở nhiều file route → gom vào `middlewares/validate.middleware.ts`; một số schema Joi filesync đang viết inline trong route
+- [ ] Auth còn dùng `express-validator` → chuyển sang Joi cho đồng nhất
+- [ ] `database/config.ts` nối chuỗi `dbName` vào câu SQL kiểm tra `pg_database` → tham số hoá
+- [ ] SIGTERM/SIGINT chưa `stop()` health-check scheduler và FileSync scheduler
+- [ ] Chưa có module config tập trung; `PORT` mặc định 8080 nhưng `.env.example` ghi 3000; biến `SMTP_*`, `REDIS_*`, `JWT_*_EXPIRES_IN` trong `.env.example` không dùng; bỏ dependency `redis` không dùng
+- [ ] File rác: `backend/20`, `backend/30`, `frontend/20`, `frontend/30` (log `tsc` cũ — hiện build đã sạch)
+- [ ] Cân nhắc logger có cấp độ (pino/winston) thay `console.log`
+
+### Frontend
+- [ ] Bug `API_BASE`: `` `${import.meta.env.VITE_API_BASE}` || fallback `` — fallback không bao giờ chạy
+- [ ] Hàm format bị lặp trong `backupsApi.ts`, `dashboardApi.ts`, `filesApi.ts`, `restoresApi.ts`, `JobsTab.tsx`, `AlertDropdown.tsx` → dùng `shared/utils/format.ts`
+- [ ] Component dùng chung bị bỏ không (`Modal, TabBar, PaginationControls, ErrorBanner, LoadingSpinner, Header`)
+- [ ] Route lệch số ít/nhiều: `/restore` và `/restores/:id`
+- [ ] `usePolling.ts` trùng chức năng với `refetchInterval` của React Query
+
+### DevOps
+- [ ] `Makefile staging` tham chiếu `reverse_proxy/nginx_staging.conf` không tồn tại
+- [ ] Workflow tên "staging" nhưng chạy `make release`; bỏ `ls -laR` và `cat .env` khỏi CI (hiện chỉ in REGISTRY/VERSION, không lộ secret)
+- [ ] nginx release đặt CORS mở toàn bộ → giới hạn origin
