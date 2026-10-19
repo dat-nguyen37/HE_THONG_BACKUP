@@ -62,6 +62,17 @@ export function useCreateServer() {
   });
 }
 
+export function useUpdateServer() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<CreateSshServerDTO> }) => sshApi.updateServer(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ssh-servers"] });
+    },
+  });
+}
+
 export function useDeleteServer() {
   const queryClient = useQueryClient();
 
@@ -74,8 +85,11 @@ export function useDeleteServer() {
 }
 
 export function useConnectServer() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => sshApi.connect(id),
+    // Kết nối xong → tải lại trạng thái + toàn bộ thông tin máy (container, hệ thống, ổ đĩa)
+    onSettled: (_res, _err, id) => queryClient.invalidateQueries({ queryKey: ["ssh-servers", id] }),
   });
 }
 

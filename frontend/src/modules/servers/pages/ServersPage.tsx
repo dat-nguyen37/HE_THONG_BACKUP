@@ -1,81 +1,151 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import DashboardLayout from "../../../shared/components/DashboardLayout";
+import { SshServer } from "../../../services/sshApi";
 import { useServers, useDeleteServer } from "../hooks/useServers";
-import ServerCard from "../components/ServerCard";
-import ServerFormInline from "../components/ServerFormInline";
-import ServersSkeleton from "../components/ServersSkeleton";
-import EmptyState from "../components/EmptyState";
+import ServerFormModal from "../components/ServerFormModal";
+import PageHeader from "../../../shared/components/PageHeader";
+import Button, { IconButton } from "../../../shared/components/Button";
+import StatusBadge from "../../../shared/components/StatusBadge";
+import Icon from "../../../shared/components/Icon";
+import { EmptyState, ErrorState, Skeleton } from "../../../shared/components/States";
+import { useConfirm } from "../../../shared/providers/ConfirmProvider";
+import { errorMessage, useToast } from "../../../shared/providers/ToastProvider";
+import { useCanWrite } from "../../../shared/hooks/useCanWrite";
+import { formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
+import { AUTH_TYPE_LABEL } from "../constants";
 
 export default function ServersPage() {
+  const navigate = useNavigate();
   const serversQuery = useServers();
   const deleteMutation = useDeleteServer();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const canWrite = useCanWrite();
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<SshServer | null>(null);
+  const servers = serversQuery.data;
 
-  function handleRefresh() {
-    serversQuery.refetch();
+  function openAdd() {
+    setEditing(null);
+    setFormOpen(true);
   }
 
-  const [showForm, setShowForm] = useState(false);
+  async function handleDelete(server: SshServer) {
+    const ok = await confirm({
+      title: "Xoá máy chủ?",
+      message: (
+        <>
+          <b className="text-on-surface">{server.name}</b> ({server.host}) sẽ bị xoá khỏi InfraHub. Máy chủ thật và các container không bị ảnh hưởng.
+        </>
+      ),
+      confirmLabel: "Xoá",
+    });
+    if (!ok) return;
+    deleteMutation.mutate(server.id, {
+      onSuccess: () => toast.success(`Đã xoá "${server.name}"`),
+      onError: (err) => toast.error(errorMessage(err, "Xoá thất bại")),
+    });
+  }
 
-  const servers = serversQuery.data ?? [];
-  const showSkeleton = serversQuery.isPending;
-
-  function handleDelete(id: string) {
-    if (!confirm("Xóa server này?")) return;
-    deleteMutation.mutate(id);
+  let body;
+  if (serversQuery.isError && !servers) {
+    body = <ErrorState message={errorMessage(serversQuery.error)} onRetry={() => serversQuery.refetch()} />;
+  } else if (!servers) {
+    body = (
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-40 rounded-lg" />
+        ))}
+      </div>
+    );
+  } else if (servers.length === 0) {
+    body = (
+      <div className="bg-surface-container-low border border-outline-variant rounded-lg">
+        <EmptyState
+          icon="dns"
+          title="Chưa có máy chủ SSH"
+          description="Thêm máy chủ để xem tài nguyên, quản lý Docker container và xem log."
+          action={
+            canWrite && (
+              <Button variant="primary" icon="add" onClick={openAdd}>
+                Thêm máy chủ
+              </Button>
+            )
+          }
+        />
+      </div>
+    );
+  } else {
+    body = (
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {servers.map((s) => (
+          <div
+            key={s.id}
+            role="link"
+            tabIndex={0}
+            onClick={() => navigate(`/servers/${s.id}`)}
+            onKeyDown={(e) => e.key === "Enter" && navigate(`/servers/${s.id}`)}
+            className="group bg-surface-container-low border border-outline-variant rounded-lg p-4 flex flex-col gap-3 min-w-0 cursor-pointer hover:bg-surface-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Icon name="dns" size={20} className="text-on-surface-variant shrink-0" />
+                <h3 className="text-headline-sm text-on-surface truncate" title={s.name}>
+                  {s.name}
+                </h3>
+              </div>
+              {canWrite && (
+                <div className="flex -mr-1.5 -mt-1 opacity-60 group-hover:opacity-100" onClick={(e) => e.stopPropagation()}>
+                  <IconButton
+                    icon="edit"
+                    label={`Sửa ${s.name}`}
+                    size="sm"
+                    onClick={() => {
+                      setEditing(s);
+                      setFormOpen(true);
+                    }}
+                  />
+                  <IconButton icon="delete" label={`Xoá ${s.name}`} size="sm" variant="danger" onClick={() => handleDelete(s)} />
+                </div>
+              )}
+            </div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-body-sm">
+              <dt className="text-outline">Địa chỉ</dt>
+              <dd className="text-on-surface-variant font-mono truncate">
+                {s.username}@{s.host}:{s.port}
+              </dd>
+              <dt className="text-outline">Xác thực</dt>
+              <dd className="text-on-surface-variant">{AUTH_TYPE_LABEL[s.auth_type] ?? s.auth_type}</dd>
+            </dl>
+            <div className="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant mt-auto">
+              <StatusBadge status={s.status} />
+              <span className="text-body-sm text-outline truncate" title={formatTimestamp(s.last_connected_at)}>
+                {s.last_connected_at ? `Kết nối ${formatRelativeTime(s.last_connected_at)}` : "Chưa kết nối"}
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
   }
 
   return (
-    <DashboardLayout title="Máy chủ SSH" onRefresh={handleRefresh} isRefreshing={serversQuery.isFetching}>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-on-surface text-lg font-semibold">
-              Quản lý máy chủ
-            </h2>
-            <p className="text-on-surface-variant text-sm">
-              Quản lý kết nối SSH đến các máy chủ Ubuntu
-            </p>
-          </div>
-          {!showForm && (
-            <button
-              onClick={() => setShowForm(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-primary text-on-primary rounded-lg font-medium hover:opacity-90 transition-opacity"
-            >
-              <span className="material-symbols-outlined text-[18px]">add</span>
-              Thêm server
-            </button>
-          )}
-        </div>
-
-        {serversQuery.error && (
-          <div className="bg-error/10 border border-error/20 rounded-xl p-4 text-error text-sm">
-            {serversQuery.error.message}
-          </div>
-        )}
-
-        {/* Inline Form */}
-        {showForm && (
-          <ServerFormInline onClose={() => setShowForm(false)} />
-        )}
-
-        {/* Server List */}
-        {showSkeleton ? (
-          <ServersSkeleton />
-        ) : servers.length === 0 && !showForm ? (
-          <EmptyState onAdd={() => setShowForm(true)} />
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {servers.map((server) => (
-              <ServerCard
-                key={server.id}
-                server={server}
-                onDelete={handleDelete}
-              />
-            ))}
-          </div>
-        )}
+    <DashboardLayout title="Máy chủ SSH" onRefresh={() => serversQuery.refetch()} isRefreshing={serversQuery.isFetching}>
+      <div className="flex flex-col gap-5">
+        <PageHeader
+          description="Kết nối máy chủ Linux qua SSH để xem tài nguyên và quản lý Docker container. Trạng thái tự kiểm tra mỗi 30 phút."
+          actions={
+            canWrite && (
+              <Button variant="primary" icon="add" onClick={openAdd}>
+                Thêm máy chủ
+              </Button>
+            )
+          }
+        />
+        {body}
       </div>
+      <ServerFormModal open={formOpen} editing={editing} onClose={() => setFormOpen(false)} />
     </DashboardLayout>
   );
 }

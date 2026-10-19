@@ -174,10 +174,41 @@ export const sshApi = {
     return res.data
   },
 
-  // SSE stream - returns EventSource URL
-  getContainerLogsStreamUrl: (serverId: string, containerId: string, tail: number = 100) => {
-    const token = getAccessToken() || ''
-    return `${API_BASE}/ssh/servers/${serverId}/containers/${containerId}/logs/stream?tail=${tail}&token=${token}`
+  /**
+   * Theo dõi log trực tiếp (SSE). Dùng fetch thay EventSource để gửi token qua header
+   * Authorization — không đặt token lên URL (lộ trong log proxy / lịch sử trình duyệt).
+   * Trả về khi stream kết thúc; huỷ bằng AbortSignal.
+   */
+  streamContainerLogs: async (
+    serverId: string,
+    containerId: string,
+    tail: number,
+    onLine: (line: { message: string; timestamp?: string }) => void,
+    signal: AbortSignal,
+  ): Promise<void> => {
+    const res = await fetch(`${API_BASE}/ssh/servers/${serverId}/containers/${containerId}/logs/stream?tail=${tail}`, {
+      headers: { Authorization: `Bearer ${getAccessToken() || ''}`, Accept: 'text/event-stream' },
+      signal,
+    })
+    if (!res.ok || !res.body) throw new Error(`Không mở được luồng log (HTTP ${res.status})`)
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) return
+      buffer += decoder.decode(value, { stream: true })
+      const events = buffer.split('\n\n')
+      buffer = events.pop() ?? ''
+      for (const evt of events) {
+        const data = evt.split('\n').filter((l) => l.startsWith('data: ')).map((l) => l.slice(6)).join('\n')
+        if (!data) continue
+        const parsed = JSON.parse(data) as { message?: string; timestamp?: string; error?: string; done?: boolean }
+        if (parsed.error) throw new Error(parsed.error)
+        if (parsed.done) return
+        if (parsed.message !== undefined) onLine({ message: parsed.message, timestamp: parsed.timestamp })
+      }
+    }
   },
 
   // ── Filesystem ───────────────────────────────────────────────────────

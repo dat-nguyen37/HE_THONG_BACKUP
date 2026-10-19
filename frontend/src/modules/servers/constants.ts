@@ -1,56 +1,27 @@
-export const SERVER_STATUS_MAP: Record<
-  string,
-  { label: string; color: string; dotColor: string }
-> = {
-  connected: {
-    label: "Đã kết nối",
-    color: "text-success",
-    dotColor: "bg-success",
-  },
-  error: { label: "Lỗi", color: "text-error", dotColor: "bg-error" },
-  disconnected: {
-    label: "Mất kết nối",
-    color: "text-on-surface-variant",
-    dotColor: "bg-outline",
-  },
-};
+import { StatusTone } from "../../shared/constants/status";
 
-export const CONTAINER_STATE_MAP: Record<
-  string,
-  { label: string; color: string; dotColor: string }
-> = {
-  running: {
-    label: "Running",
-    color: "text-success",
-    dotColor: "bg-success",
-  },
-  exited: {
-    label: "Stopped",
-    color: "text-error",
-    dotColor: "bg-error",
-  },
-  paused: {
-    label: "Paused",
-    color: "text-warning",
-    dotColor: "bg-warning",
-  },
-  created: {
-    label: "Created",
-    color: "text-outline",
-    dotColor: "bg-outline",
-  },
-  restarting: {
-    label: "Restarting",
-    color: "text-primary",
-    dotColor: "bg-primary",
-  },
+/** Trạng thái container — "running" là trạng thái tốt nên dùng tone success (khác job đang chạy) */
+export const CONTAINER_STATE: Record<string, { label: string; tone: StatusTone }> = {
+  running: { label: "Đang chạy", tone: "success" },
+  exited: { label: "Đã dừng", tone: "neutral" },
+  paused: { label: "Tạm dừng", tone: "warning" },
+  restarting: { label: "Đang khởi động lại", tone: "running" },
+  created: { label: "Mới tạo", tone: "neutral" },
+  dead: { label: "Hỏng", tone: "error" },
 };
 
 export const CONTAINER_FILTERS = [
-  "all",
-  "running",
-  "exited",
-  "paused",
+  { key: "all", label: "Tất cả" },
+  { key: "running", label: "Đang chạy" },
+  { key: "exited", label: "Đã dừng" },
+  { key: "paused", label: "Tạm dừng" },
 ] as const;
 
-export const ITEMS_PER_PAGE = 10;
+export type ContainerFilter = (typeof CONTAINER_FILTERS)[number]["key"];
+
+export const CONTAINERS_PER_PAGE = 10;
+
+export const AUTH_TYPE_LABEL: Record<string, string> = {
+  password: "Mật khẩu",
+  key: "Private key",
+};
