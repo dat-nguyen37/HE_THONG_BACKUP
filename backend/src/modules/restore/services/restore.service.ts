@@ -313,8 +313,8 @@ const restoreService = {
             userId: (restore as any).createdBy,
             type: "restore_failed",
             severity: "error",
-            title: "Restore Failed",
-            message: `Restore to "${(restore as any).targetDatabaseName}" failed: ${error.message}`,
+            title: `Khôi phục thất bại: ${(restore as any).targetDatabaseName}`,
+            message: error.message || "Không rõ nguyên nhân",
             restoreId: restore.id,
           });
         }

@@ -1,124 +1,85 @@
-import { useState } from "react";
+import { FormEvent, useState } from "react";
 import { EmailRecipient } from "../../../services/settingsApi";
-import {
-  useCreateRecipient,
-  useUpdateRecipient,
-} from "../hooks/useSettings";
+import { useCreateRecipient, useUpdateRecipient } from "../hooks/useSettings";
+import Modal from "../../../shared/components/Modal";
+import Button from "../../../shared/components/Button";
+import { Checkbox, Field, Input } from "../../../shared/components/Field";
+import { ErrorState } from "../../../shared/components/States";
+import { errorMessage, useToast } from "../../../shared/providers/ToastProvider";
+import { NOTIFICATION_TYPES, NotificationKey } from "./NotificationsTab";
 
 interface Props {
-  editingRecipient: EmailRecipient | null;
+  open: boolean;
+  editing: EmailRecipient | null;
   onClose: () => void;
 }
 
-export default function RecipientFormModal({
-  editingRecipient,
-  onClose,
-}: Props) {
+export default function RecipientFormModal(props: Props) {
+  return props.open ? <RecipientForm key={props.editing?.id ?? "new"} {...props} /> : null;
+}
+
+function RecipientForm({ editing, onClose }: Props) {
+  const toast = useToast();
   const createMutation = useCreateRecipient();
   const updateMutation = useUpdateRecipient();
-
-  const [form, setForm] = useState({
-    email: editingRecipient?.email || "",
-    name: editingRecipient?.name || "",
-    notifyOnBackupSuccess: editingRecipient?.notifyOnBackupSuccess ?? true,
-    notifyOnBackupFailure: editingRecipient?.notifyOnBackupFailure ?? true,
-    notifyOnRestoreSuccess: editingRecipient?.notifyOnRestoreSuccess ?? true,
-    notifyOnRestoreFailure: editingRecipient?.notifyOnRestoreFailure ?? true,
+  const [email, setEmail] = useState(editing?.email ?? "");
+  const [name, setName] = useState(editing?.name ?? "");
+  const [flags, setFlags] = useState<Record<NotificationKey, boolean>>({
+    notifyOnBackupSuccess: editing?.notifyOnBackupSuccess ?? false,
+    notifyOnBackupFailure: editing?.notifyOnBackupFailure ?? true,
+    notifyOnRestoreSuccess: editing?.notifyOnRestoreSuccess ?? false,
+    notifyOnRestoreFailure: editing?.notifyOnRestoreFailure ?? true,
   });
-
+  const [error, setError] = useState<string | null>(null);
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
-  function handleSave() {
-    if (editingRecipient) {
-      updateMutation.mutate(
-        { id: editingRecipient.id, data: form },
-        { onSuccess: onClose }
-      );
-    } else {
-      createMutation.mutate(form, { onSuccess: onClose });
-    }
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const data = { email: email.trim(), name: name.trim() || undefined, ...flags };
+    const done = () => {
+      toast.success(editing ? "Đã cập nhật người nhận" : `Đã thêm ${data.email}`);
+      onClose();
+    };
+    const onError = (err: unknown) => setError(errorMessage(err, "Lưu thất bại"));
+    if (editing) updateMutation.mutate({ id: editing.id, data }, { onSuccess: done, onError });
+    else createMutation.mutate(data, { onSuccess: done, onError });
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6 w-full max-w-md mx-4 shadow-2xl">
-        <h2 className="font-headline-sm text-headline-sm text-on-surface mb-5">
-          {editingRecipient ? "Sửa người nhận" : "Thêm người nhận"}
-        </h2>
-
-        <div className="space-y-4">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-on-surface-variant">
-              Email
-            </label>
-            <input
-              type="email"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              placeholder="user@example.com"
-              className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none"
-            />
+    <Modal
+      open
+      onClose={onClose}
+      dismissible={!isSaving}
+      size="sm"
+      title={editing ? "Sửa người nhận" : "Thêm người nhận"}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={isSaving}>
+            Huỷ
+          </Button>
+          <Button variant="primary" type="submit" form="recipient-form" loading={isSaving} disabled={!email.includes("@")}>
+            {editing ? "Lưu" : "Thêm"}
+          </Button>
+        </>
+      }
+    >
+      <form id="recipient-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <Field label="Email" required>
+          {(id) => <Input id={id} type="email" value={email} placeholder="admin@congty.vn" onChange={(e) => setEmail(e.target.value)} />}
+        </Field>
+        <Field label="Tên hiển thị">
+          {(id) => <Input id={id} value={name} placeholder="VD: Nhóm vận hành" onChange={(e) => setName(e.target.value)} />}
+        </Field>
+        <Field label="Nhận các thông báo">
+          <div className="flex flex-col gap-2">
+            {NOTIFICATION_TYPES.map((t) => (
+              <Checkbox key={t.key} label={t.label} checked={flags[t.key]} onChange={(e) => setFlags((f) => ({ ...f, [t.key]: e.target.checked }))} />
+            ))}
           </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-on-surface-variant">
-              Tên (tùy chọn)
-            </label>
-            <input
-              type="text"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="Nguyễn Văn A"
-              className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="text-sm font-medium text-on-surface-variant mb-2 block">
-              Loại thông báo
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                { key: "notifyOnBackupSuccess", label: "Backup thành công" },
-                { key: "notifyOnBackupFailure", label: "Backup thất bại" },
-                { key: "notifyOnRestoreSuccess", label: "Restore thành công" },
-                { key: "notifyOnRestoreFailure", label: "Restore thất bại" },
-              ].map((item) => (
-                <label
-                  key={item.key}
-                  className="flex items-center gap-2 p-2 rounded-lg hover:bg-surface-container-highest cursor-pointer"
-                >
-                  <input
-                    type="checkbox"
-                    checked={(form as any)[item.key]}
-                    onChange={(e) =>
-                      setForm({ ...form, [item.key]: e.target.checked })
-                    }
-                    className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary"
-                  />
-                  <span className="text-sm text-on-surface">{item.label}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex gap-3 mt-6">
-          <button
-            onClick={onClose}
-            className="flex-1 py-2.5 text-on-surface-variant hover:text-on-surface transition-colors"
-          >
-            Hủy
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={isSaving || !form.email}
-            className="flex-[2] py-2.5 bg-primary text-on-primary rounded-lg font-headline-sm active:scale-95 transition-all disabled:opacity-50"
-          >
-            {isSaving ? "Đang lưu..." : editingRecipient ? "Cập nhật" : "Thêm"}
-          </button>
-        </div>
-      </div>
-    </div>
+        </Field>
+        {error && <ErrorState variant="inline" title="Không lưu được" message={error} />}
+      </form>
+    </Modal>
   );
 }

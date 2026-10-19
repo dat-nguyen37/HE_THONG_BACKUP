@@ -15,6 +15,7 @@ import {
 } from "../../../utils/dump-command";
 import { safeFileComponent } from "../../../utils/command-safety";
 import notificationService from "../../email/services/notification.service";
+import alertService from "../../alert/services/alert.service";
 import filesyncJobService from "../../filesync/services/filesync-job.service";
 import { withUriPassword } from "../../../utils/mongo-uri";
 
@@ -289,6 +290,7 @@ const schedulerService = {
         scheduleId,
         error.message || "Unknown error",
         schedule.createdBy,
+        backupId,
       );
     } finally {
       activeScheduledBackups.delete(scheduleId);
@@ -418,6 +420,7 @@ const schedulerService = {
     scheduleId: string,
     errorMessage: string,
     createdBy?: string,
+    backupId?: string | null,
   ): Promise<void> {
     try {
       // If createdBy not provided, we need to find it from the schedule
@@ -463,6 +466,26 @@ const schedulerService = {
         }
       } catch (notifError) {
         console.error("Notification failed:", notifError);
+      }
+
+      // Cảnh báo trong app — sao lưu theo lịch chạy khi không ai theo dõi nên càng cần báo
+      // (trước đây chỉ sao lưu thủ công mới tạo cảnh báo)
+      try {
+        const connection = (schedule as any).connection;
+        await alertService.create({
+          userId,
+          type: "backup_failed",
+          severity: "error",
+          title: `Sao lưu theo lịch thất bại: ${connection?.name ?? schedule.name}`,
+          message:
+            consecutiveFailures > 1
+              ? `${errorMessage} (lỗi ${consecutiveFailures} lần liên tiếp)`
+              : errorMessage,
+          connectionId: schedule.connectionId ?? undefined,
+          backupId: backupId ?? undefined,
+        });
+      } catch (alertError) {
+        console.error("Create alert failed:", alertError);
       }
     } catch (error) {
       console.error("Error updating schedule failure:", error);

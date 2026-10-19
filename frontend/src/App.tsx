@@ -14,7 +14,7 @@ import FileDetailPage from "./modules/files/pages/FileDetailPage";
 import RestorePage from "./modules/restore/pages/RestorePage";
 import RestoreDetailPage from "./modules/restore/pages/RestoreDetailPage";
 import SettingsPage from "./modules/settings/pages/SettingsPage";
-import LogsPage from "./modules/logs/pages/LogsPage";
+import AlertsPage from "./modules/logs/pages/AlertsPage";
 import ServersPage from "./modules/servers/pages/ServersPage";
 import ServerDetailPage from "./modules/servers/pages/ServerDetailPage";
 import ProtectedRoute from "./shared/components/ProtectedRoute";
@@ -119,7 +119,7 @@ function App() {
         path="/alerts"
         element={
           <ProtectedRoute>
-            <LogsPage />
+            <AlertsPage />
           </ProtectedRoute>
         }
       />

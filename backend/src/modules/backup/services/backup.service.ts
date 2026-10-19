@@ -301,8 +301,8 @@ const backupService = {
             userId,
             type: "backup_failed",
             severity: "error",
-            title: "Backup Failed",
-            message: `Backup for "${(backup as any).connectionName}" failed: ${error.message}`,
+            title: `Sao lưu thất bại: ${(backup as any).connectionName}`,
+            message: error.message || "Không rõ nguyên nhân",
             connectionId: (backup as any).connectionId,
             backupId: backup.id,
           });

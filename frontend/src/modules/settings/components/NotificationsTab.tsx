@@ -1,141 +1,149 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { EmailRecipient } from "../../../services/settingsApi";
 import {
   useNotificationPreferences,
   useUpdateNotificationPreferences,
+  useRecipients,
+  useToggleRecipient,
+  useDeleteRecipient,
 } from "../hooks/useSettings";
+import RecipientFormModal from "./RecipientFormModal";
+import Card, { CardHeader } from "../../../shared/components/Card";
+import Button, { IconButton } from "../../../shared/components/Button";
+import { Switch } from "../../../shared/components/Field";
+import { Badge } from "../../../shared/components/StatusBadge";
+import { EmptyState, ErrorState, Skeleton } from "../../../shared/components/States";
+import { useConfirm } from "../../../shared/providers/ConfirmProvider";
+import { errorMessage, useToast } from "../../../shared/providers/ToastProvider";
+import { useCanWrite } from "../../../shared/hooks/useCanWrite";
 
+export type NotificationKey = "notifyOnBackupSuccess" | "notifyOnBackupFailure" | "notifyOnRestoreSuccess" | "notifyOnRestoreFailure";
+
+export const NOTIFICATION_TYPES: { key: NotificationKey; label: string; short: string; tone: "success" | "error" }[] = [
+  { key: "notifyOnBackupFailure", label: "Sao lưu thất bại", short: "Sao lưu lỗi", tone: "error" },
+  { key: "notifyOnRestoreFailure", label: "Khôi phục thất bại", short: "Khôi phục lỗi", tone: "error" },
+  { key: "notifyOnBackupSuccess", label: "Sao lưu thành công", short: "Sao lưu OK", tone: "success" },
+  { key: "notifyOnRestoreSuccess", label: "Khôi phục thành công", short: "Khôi phục OK", tone: "success" },
+];
+
+/**
+ * Hai lớp: công tắc chung (tắt = không ai nhận loại đó) và lựa chọn của từng người nhận.
+ * Backend chỉ gửi khi cả hai đều bật.
+ */
 export default function NotificationsTab() {
+  const toast = useToast();
+  const confirm = useConfirm();
+  const canWrite = useCanWrite();
   const prefsQuery = useNotificationPreferences();
-  const updateMutation = useUpdateNotificationPreferences();
+  const updatePrefs = useUpdateNotificationPreferences();
+  const recipientsQuery = useRecipients();
+  const toggleRecipient = useToggleRecipient();
+  const deleteRecipient = useDeleteRecipient();
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<EmailRecipient | null>(null);
 
-  const [prefs, setPrefs] = useState({
-    notifyOnBackupSuccess: true,
-    notifyOnBackupFailure: true,
-    notifyOnRestoreSuccess: true,
-    notifyOnRestoreFailure: true,
-    notifyOnScheduleMissed: true,
-    maxEmailsPerHour: 10,
-  });
+  const prefs = prefsQuery.data;
+  const recipients = recipientsQuery.data;
 
-  useEffect(() => {
-    if (prefsQuery.data) {
-      setPrefs({
-        notifyOnBackupSuccess: prefsQuery.data.notifyOnBackupSuccess,
-        notifyOnBackupFailure: prefsQuery.data.notifyOnBackupFailure,
-        notifyOnRestoreSuccess: prefsQuery.data.notifyOnRestoreSuccess,
-        notifyOnRestoreFailure: prefsQuery.data.notifyOnRestoreFailure,
-        notifyOnScheduleMissed: prefsQuery.data.notifyOnScheduleMissed,
-        maxEmailsPerHour: prefsQuery.data.maxEmailsPerHour,
-      });
-    }
-  }, [prefsQuery.data]);
+  function togglePref(key: NotificationKey, value: boolean) {
+    updatePrefs.mutate({ [key]: value }, { onError: (err) => toast.error(errorMessage(err, "Không lưu được")) });
+  }
 
-  function handleSave() {
-    updateMutation.mutate(prefs);
+  async function handleDelete(r: EmailRecipient) {
+    const ok = await confirm({ title: "Xoá người nhận?", message: `${r.email} sẽ không nhận thông báo nữa.`, confirmLabel: "Xoá" });
+    if (!ok) return;
+    deleteRecipient.mutate(r.id, {
+      onSuccess: () => toast.success(`Đã xoá ${r.email}`),
+      onError: (err) => toast.error(errorMessage(err, "Xoá thất bại")),
+    });
   }
 
   return (
-    <div>
-      <h2 className="text-lg font-semibold text-on-surface mb-1">
-        Tùy chọn Thông báo
-      </h2>
-      <p className="text-on-surface-variant text-sm mb-6">
-        Cấu hình loại thông báo nào sẽ được gửi qua email
-      </p>
-
-      <div className="space-y-4">
-        {[
-          {
-            key: "notifyOnBackupSuccess",
-            label: "Backup thành công",
-            desc: "Gửi email khi backup hoàn thành",
-          },
-          {
-            key: "notifyOnBackupFailure",
-            label: "Backup thất bại",
-            desc: "Gửi email khi backup gặp lỗi",
-          },
-          {
-            key: "notifyOnRestoreSuccess",
-            label: "Restore thành công",
-            desc: "Gửi email khi restore hoàn thành",
-          },
-          {
-            key: "notifyOnRestoreFailure",
-            label: "Restore thất bại",
-            desc: "Gửi email khi restore gặp lỗi",
-          },
-          {
-            key: "notifyOnScheduleMissed",
-            label: "Lịch chạy bị bỏ lỡ",
-            desc: "Gửi email khi scheduled backup không chạy được",
-          },
-        ].map((item) => (
-          <div
-            key={item.key}
-            className="flex items-center justify-between p-4 bg-surface-container-low border border-outline-variant rounded-xl"
-          >
-            <div>
-              <p className="text-on-surface font-medium">{item.label}</p>
-              <p className="text-on-surface-variant text-xs mt-0.5">
-                {item.desc}
-              </p>
-            </div>
-            <button
-              onClick={() =>
-                setPrefs({ ...prefs, [item.key]: !(prefs as any)[item.key] })
-              }
-              className={`w-10 h-5 rounded-full transition-colors ${
-                (prefs as any)[item.key]
-                  ? "bg-primary"
-                  : "bg-surface-container-highest"
-              }`}
-            >
-              <div
-                className={`w-4 h-4 rounded-full bg-white transition-transform ${
-                  (prefs as any)[item.key]
-                    ? "translate-x-5"
-                    : "translate-x-0.5"
-                }`}
-              />
-            </button>
+    <div className="grid grid-cols-1 xl:grid-cols-[360px_1fr] gap-4 items-start">
+      <Card className="flex flex-col gap-4">
+        <CardHeader title="Loại thông báo" description="Tắt ở đây thì không ai nhận loại thông báo đó, bất kể lựa chọn của từng người." />
+        {prefsQuery.isPending ? (
+          <Skeleton className="h-40 w-full" />
+        ) : prefsQuery.isError || !prefs ? (
+          <ErrorState variant="inline" message={errorMessage(prefsQuery.error)} onRetry={() => prefsQuery.refetch()} />
+        ) : (
+          <div className="flex flex-col gap-4">
+            {NOTIFICATION_TYPES.map((t) => (
+              <Switch key={t.key} checked={!!prefs[t.key]} onChange={(v) => togglePref(t.key, v)} label={t.label} disabled={!canWrite || updatePrefs.isPending} />
+            ))}
           </div>
-        ))}
+        )}
+      </Card>
 
-        <div className="p-4 bg-surface-container-low border border-outline-variant rounded-xl">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-on-surface font-medium">
-                Giới hạn email / giờ
-              </p>
-              <p className="text-on-surface-variant text-xs mt-0.5">
-                Số email tối đa gửi trong 1 giờ
-              </p>
-            </div>
-            <input
-              type="number"
-              value={prefs.maxEmailsPerHour}
-              onChange={(e) =>
-                setPrefs({
-                  ...prefs,
-                  maxEmailsPerHour: parseInt(e.target.value) || 10,
-                })
-              }
-              min="1"
-              max="100"
-              className="w-20 bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-1.5 text-on-surface text-center focus:border-primary outline-none"
-            />
-          </div>
-        </div>
+      <Card flush className="overflow-hidden">
+        <CardHeader
+          className="px-5 pt-4 pb-3"
+          title="Người nhận"
+          description={recipients ? `${recipients.length} người nhận · cần cấu hình SMTP ở tab Email` : undefined}
+          actions={
+            canWrite && (
+              <Button
+                size="sm"
+                variant="primary"
+                icon="add"
+                onClick={() => {
+                  setEditing(null);
+                  setFormOpen(true);
+                }}
+              >
+                Thêm
+              </Button>
+            )
+          }
+        />
+        {recipientsQuery.isPending ? (
+          <Skeleton className="h-32 mx-5 mb-5" />
+        ) : recipientsQuery.isError || !recipients ? (
+          <ErrorState variant="inline" className="mx-5 mb-5" message={errorMessage(recipientsQuery.error)} onRetry={() => recipientsQuery.refetch()} />
+        ) : recipients.length === 0 ? (
+          <EmptyState compact icon="mail" title="Chưa có người nhận" description="Thêm email để nhận thông báo khi sao lưu hoặc khôi phục thất bại." className="border-t border-outline-variant" />
+        ) : (
+          <ul className="border-t border-outline-variant divide-y divide-outline-variant">
+            {recipients.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                <div className="flex-1 min-w-[200px]">
+                  <p className="text-body-md text-on-surface truncate">{r.name || r.email}</p>
+                  {r.name && <p className="text-body-sm text-on-surface-variant truncate">{r.email}</p>}
+                  <div className="flex flex-wrap gap-1.5 mt-1.5">
+                    {NOTIFICATION_TYPES.filter((t) => r[t.key]).map((t) => (
+                      <Badge key={t.key} tone={r.isActive ? t.tone : "neutral"}>
+                        {t.short}
+                      </Badge>
+                    ))}
+                    {NOTIFICATION_TYPES.every((t) => !r[t.key]) && <span className="text-body-sm text-outline">Không nhận loại nào</span>}
+                  </div>
+                </div>
+                {canWrite && (
+                  <div className="flex items-center gap-1">
+                    <Switch
+                      checked={r.isActive}
+                      ariaLabel={r.isActive ? `Tạm dừng gửi cho ${r.email}` : `Bật gửi cho ${r.email}`}
+                      onChange={() => toggleRecipient.mutate(r.id, { onError: (err) => toast.error(errorMessage(err, "Không đổi được")) })}
+                    />
+                    <IconButton
+                      icon="edit"
+                      label={`Sửa ${r.email}`}
+                      size="sm"
+                      onClick={() => {
+                        setEditing(r);
+                        setFormOpen(true);
+                      }}
+                    />
+                    <IconButton icon="delete" label={`Xoá ${r.email}`} size="sm" variant="danger" onClick={() => handleDelete(r)} />
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
 
-        <button
-          onClick={handleSave}
-          disabled={updateMutation.isPending}
-          className="px-6 py-2.5 bg-primary text-on-primary rounded-lg hover:opacity-90 disabled:opacity-50 transition-colors"
-        >
-          {updateMutation.isPending ? "Đang lưu..." : "Lưu tùy chọn"}
-        </button>
-      </div>
+      <RecipientFormModal open={formOpen} editing={editing} onClose={() => setFormOpen(false)} />
     </div>
   );
 }

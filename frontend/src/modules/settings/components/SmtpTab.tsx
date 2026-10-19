@@ -1,260 +1,170 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  useEmailConfig,
-  useUpdateEmailConfig,
-  useTestEmail,
-} from "../hooks/useSettings";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import { useEmailConfig, useUpdateEmailConfig, useTestEmail } from "../hooks/useSettings";
+import Card, { CardHeader } from "../../../shared/components/Card";
+import Button from "../../../shared/components/Button";
+import { Field, Input, PasswordInput, Switch } from "../../../shared/components/Field";
+import { Badge } from "../../../shared/components/StatusBadge";
+import { ErrorState, Skeleton } from "../../../shared/components/States";
+import { errorMessage, useToast } from "../../../shared/providers/ToastProvider";
+import { useCanWrite } from "../../../shared/hooks/useCanWrite";
+import { formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
+
+const EMPTY = { smtpHost: "", smtpPort: 587, smtpSecure: false, smtpUser: "", smtpPassword: "", smtpFromEmail: "", smtpFromName: "InfraHub" };
 
 export default function SmtpTab() {
+  const toast = useToast();
+  const canWrite = useCanWrite();
   const configQuery = useEmailConfig();
   const updateMutation = useUpdateEmailConfig();
   const testMutation = useTestEmail();
+  const config = configQuery.data;
 
-  const emailConfig = configQuery.data;
-
-  const [form, setForm] = useState(() => ({
-    smtpHost: emailConfig?.smtpHost || "",
-    smtpPort: emailConfig?.smtpPort || 587,
-    smtpSecure: emailConfig?.smtpSecure || false,
-    smtpUser: emailConfig?.smtpUser || "",
-    smtpPassword: "",
-    smtpFromEmail: emailConfig?.smtpFromEmail || "",
-    smtpFromName: emailConfig?.smtpFromName || "InfraHub",
-  }));
-
-  // Lần đầu vào trang cache rỗng → form khởi tạo trống; khi dữ liệu về thì điền vào form
-  // (chỉ 1 lần để không ghi đè thứ người dùng đang sửa). Trước đây bấm Lưu sẽ ghi đè cấu hình bằng giá trị trống.
-  const filledFromServer = useRef(false);
-  useEffect(() => {
-    if (!emailConfig || filledFromServer.current) return;
-    filledFromServer.current = true;
-    setForm((prev) => ({
-      ...prev,
-      smtpHost: emailConfig.smtpHost || "",
-      smtpPort: emailConfig.smtpPort || 587,
-      smtpSecure: emailConfig.smtpSecure || false,
-      smtpUser: emailConfig.smtpUser || "",
-      smtpFromEmail: emailConfig.smtpFromEmail || "",
-      smtpFromName: emailConfig.smtpFromName || "InfraHub",
-    }));
-  }, [emailConfig]);
-
+  const [form, setForm] = useState(EMPTY);
   const [testEmail, setTestEmail] = useState("");
-  const [message, setMessage] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-  function handleSave() {
-    updateMutation.mutate(form, {
-      onSuccess: () =>
-        setMessage({ type: "success", text: "SMTP configuration saved" }),
-      onError: (err) =>
-        setMessage({
-          type: "error",
-          text: err instanceof Error ? err.message : "Save failed",
-        }),
+  // Điền form một lần khi dữ liệu về — không ghi đè thứ người dùng đang sửa
+  const filled = useRef(false);
+  useEffect(() => {
+    if (!config || filled.current) return;
+    filled.current = true;
+    setForm({
+      smtpHost: config.smtpHost || "",
+      smtpPort: config.smtpPort || 587,
+      smtpSecure: !!config.smtpSecure,
+      smtpUser: config.smtpUser || "",
+      smtpPassword: "",
+      smtpFromEmail: config.smtpFromEmail || "",
+      smtpFromName: config.smtpFromName || "InfraHub",
+    });
+  }, [config]);
+
+  function set<K extends keyof typeof EMPTY>(key: K, value: (typeof EMPTY)[K]) {
+    setForm((f) => ({ ...f, [key]: value }));
+  }
+
+  function handleSave(e: FormEvent) {
+    e.preventDefault();
+    setSaveError(null);
+    const data: any = { ...form };
+    if (!data.smtpPassword) delete data.smtpPassword;
+    updateMutation.mutate(data, {
+      onSuccess: () => {
+        toast.success("Đã lưu cấu hình SMTP");
+        setForm((f) => ({ ...f, smtpPassword: "" }));
+      },
+      onError: (err) => setSaveError(errorMessage(err, "Lưu thất bại")),
     });
   }
 
   function handleTest() {
-    if (!testEmail) return;
-    testMutation.mutate(testEmail, {
-      onSuccess: (res) =>
-        setMessage({
-          type: res.success ? "success" : "error",
-          text: res.success ? "Test email sent!" : res.message,
-        }),
-      onError: (err) =>
-        setMessage({
-          type: "error",
-          text: err instanceof Error ? err.message : "Test failed",
-        }),
+    testMutation.mutate(testEmail.trim(), {
+      onSuccess: (res) => (res.success ? toast.success(`Đã gửi email thử tới ${testEmail}`) : toast.error(res.message || "Gửi thất bại")),
+      onError: (err) => toast.error(errorMessage(err, "Gửi thất bại")),
+      onSettled: () => configQuery.refetch(),
     });
   }
 
+  if (configQuery.isPending) return <Skeleton className="h-96 w-full rounded-lg" />;
+  if (configQuery.isError) return <ErrorState message={errorMessage(configQuery.error)} onRetry={() => configQuery.refetch()} />;
+
+  const isValid = !!form.smtpHost.trim() && !!form.smtpUser.trim() && !!form.smtpFromEmail.trim() && (!!config || !!form.smtpPassword);
+
   return (
-    <div>
-      <h2 className="text-lg font-semibold text-on-surface mb-1">
-        Cấu hình SMTP
-      </h2>
-      <p className="text-on-surface-variant text-sm mb-6">
-        Cấu hình email server để gửi thông báo
-      </p>
-
-      {message && (
-        <div
-          className={`mb-4 p-3 rounded-lg text-sm ${
-            message.type === "success"
-              ? "bg-success/10 border border-success/20 text-success"
-              : "bg-error/10 border border-error/20 text-error"
-          }`}
-        >
-          {message.text}
-        </div>
-      )}
-
-      <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-on-surface-variant">
-              SMTP Host
-            </label>
-            <input
-              type="text"
-              value={form.smtpHost}
-              onChange={(e) => setForm({ ...form, smtpHost: e.target.value })}
-              placeholder="smtp.gmail.com"
-              className="bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2.5 text-on-surface focus:border-primary outline-none"
+    <div className="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-4 items-start">
+      <Card>
+        <form onSubmit={handleSave} className="flex flex-col gap-4">
+          <CardHeader title="Máy chủ SMTP" description="Dùng để gửi thông báo sao lưu/khôi phục và email đặt lại mật khẩu. Mật khẩu được mã hoá khi lưu." />
+          <fieldset disabled={!canWrite} className="flex flex-col gap-4">
+            <div className="grid grid-cols-[1fr_7rem] gap-4">
+              <Field label="SMTP host" required>
+                {(id) => <Input id={id} mono value={form.smtpHost} placeholder="smtp.gmail.com" onChange={(e) => set("smtpHost", e.target.value)} />}
+              </Field>
+              <Field label="Cổng">
+                {(id) => (
+                  <Input
+                    id={id}
+                    mono
+                    type="number"
+                    value={form.smtpPort || ""}
+                    onChange={(e) => {
+                      const port = parseInt(e.target.value) || 0;
+                      setForm((f) => ({ ...f, smtpPort: port, smtpSecure: port === 465 ? true : port === 587 ? false : f.smtpSecure }));
+                    }}
+                  />
+                )}
+              </Field>
+            </div>
+            <Switch
+              checked={form.smtpSecure}
+              onChange={(v) => setForm((f) => ({ ...f, smtpSecure: v, smtpPort: v ? 465 : 587 }))}
+              label="SSL/TLS ngay từ đầu (cổng 465)"
+              description="Tắt nếu dùng STARTTLS (cổng 587)."
             />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-on-surface-variant">
-              SMTP Port
-            </label>
-            <input
-              type="number"
-              value={form.smtpPort}
-              onChange={(e) => {
-                const port = parseInt(e.target.value) || 587;
-                setForm({ ...form, smtpPort: port, smtpSecure: port === 465 });
-              }}
-              className="bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2.5 text-on-surface focus:border-primary outline-none"
-            />
-          </div>
-        </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Tài khoản" required>
+                {(id) => <Input id={id} autoComplete="off" value={form.smtpUser} onChange={(e) => set("smtpUser", e.target.value)} />}
+              </Field>
+              <Field label="Mật khẩu" required={!config} hint={config ? "Để trống = giữ mật khẩu cũ" : "Gmail: dùng App Password"}>
+                {(id) => (
+                  <PasswordInput
+                    id={id}
+                    autoComplete="new-password"
+                    value={form.smtpPassword}
+                    placeholder={config ? "•••••• (không đổi)" : undefined}
+                    onChange={(e) => set("smtpPassword", e.target.value)}
+                  />
+                )}
+              </Field>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Email gửi" required>
+                {(id) => <Input id={id} type="email" value={form.smtpFromEmail} placeholder="noreply@congty.vn" onChange={(e) => set("smtpFromEmail", e.target.value)} />}
+              </Field>
+              <Field label="Tên người gửi">
+                {(id) => <Input id={id} value={form.smtpFromName} onChange={(e) => set("smtpFromName", e.target.value)} />}
+              </Field>
+            </div>
+          </fieldset>
+          {saveError && <ErrorState variant="inline" title="Không lưu được" message={saveError} />}
+          {canWrite && (
+            <div className="flex justify-end pt-2">
+              <Button variant="primary" type="submit" loading={updateMutation.isPending} disabled={!isValid}>
+                Lưu cấu hình
+              </Button>
+            </div>
+          )}
+        </form>
+      </Card>
 
-        <div className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            id="smtpSecure"
-            checked={form.smtpSecure}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                smtpSecure: e.target.checked,
-                smtpPort: e.target.checked ? 465 : 587,
-              })
-            }
-            className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary"
-          />
-          <label htmlFor="smtpSecure" className="text-sm text-on-surface-variant">
-            Sử dụng SSL/TLS (port 465)
-          </label>
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-on-surface-variant">
-            Tài khoản
-          </label>
-          <input
-            type="text"
-            value={form.smtpUser}
-            onChange={(e) => setForm({ ...form, smtpUser: e.target.value })}
-            placeholder="your-email@gmail.com"
-            className="bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2.5 text-on-surface focus:border-primary outline-none"
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-on-surface-variant">
-            Mật khẩu{" "}
-            {emailConfig && (
-              <span className="text-on-surface-variant/50 font-normal">
-                (để trống giữ nguyên)
+      <Card className="flex flex-col gap-4">
+        <CardHeader title="Gửi email thử" />
+        {config ? (
+          <div className="flex flex-wrap items-center gap-2 text-body-sm">
+            {config.lastTestStatus === "success" ? (
+              <Badge tone="success">Lần thử gần nhất thành công</Badge>
+            ) : config.lastTestStatus === "failed" ? (
+              <Badge tone="error">Lần thử gần nhất thất bại</Badge>
+            ) : (
+              <Badge tone="neutral">Chưa thử</Badge>
+            )}
+            {config.lastTestedAt && (
+              <span className="text-outline" title={formatTimestamp(config.lastTestedAt)}>
+                {formatRelativeTime(config.lastTestedAt)}
               </span>
             )}
-          </label>
-          <input
-            type="password"
-            value={form.smtpPassword}
-            onChange={(e) =>
-              setForm({ ...form, smtpPassword: e.target.value })
-            }
-            placeholder={emailConfig ? "••••••••" : "Nhập mật khẩu"}
-            className="bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2.5 text-on-surface focus:border-primary outline-none"
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-on-surface-variant">
-              Email gửi
-            </label>
-            <input
-              type="email"
-              value={form.smtpFromEmail}
-              onChange={(e) =>
-                setForm({ ...form, smtpFromEmail: e.target.value })
-              }
-              placeholder="noreply@yourdomain.com"
-              className="bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2.5 text-on-surface focus:border-primary outline-none"
-            />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-on-surface-variant">
-              Tên người gửi
-            </label>
-            <input
-              type="text"
-              value={form.smtpFromName}
-              onChange={(e) =>
-                setForm({ ...form, smtpFromName: e.target.value })
-              }
-              className="bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2.5 text-on-surface focus:border-primary outline-none"
-            />
-          </div>
-        </div>
-
-        <button
-          onClick={handleSave}
-          disabled={updateMutation.isPending || configQuery.isPending}
-          className="px-6 py-2.5 bg-primary text-on-primary rounded-lg hover:opacity-90 disabled:opacity-50 transition-colors"
-        >
-          {updateMutation.isPending ? "Đang lưu..." : "Lưu cấu hình"}
-        </button>
-      </div>
-
-      {/* Test Email */}
-      <div className="mt-8 pt-6 border-t border-outline-variant">
-        <h3 className="text-on-surface font-medium mb-4">Test Email</h3>
-        <div className="flex gap-3">
-          <input
-            type="email"
-            value={testEmail}
-            onChange={(e) => setTestEmail(e.target.value)}
-            placeholder="test@example.com"
-            className="flex-1 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2.5 text-on-surface focus:border-primary outline-none"
-          />
-          <button
-            onClick={handleTest}
-            disabled={testMutation.isPending || !testEmail}
-            className="px-6 py-2.5 bg-surface-container border border-outline-variant text-on-surface rounded-lg hover:bg-surface-container-high disabled:opacity-50 transition-colors"
-          >
-            {testMutation.isPending ? "Đang gửi..." : "Gửi test"}
-          </button>
-        </div>
-        {emailConfig && (
-          <div className="mt-4 text-xs text-on-surface-variant">
-            <p>
-              Trạng thái:{" "}
-              {emailConfig.lastTestStatus === "success" ? (
-                <span className="text-success">✓ Passed</span>
-              ) : emailConfig.lastTestStatus === "failed" ? (
-                <span className="text-error">✗ Failed</span>
-              ) : (
-                "Chưa test"
-              )}
-            </p>
-            {emailConfig.lastTestedAt && (
-              <p>
-                Lần test cuối:{" "}
-                {new Date(emailConfig.lastTestedAt).toLocaleString()}
-              </p>
-            )}
-          </div>
+        ) : (
+          <p className="text-body-sm text-on-surface-variant">Lưu cấu hình trước khi gửi thử.</p>
         )}
-      </div>
+        {config?.lastTestStatus === "failed" && config.lastTestError && <p className="text-body-sm text-error break-words">{config.lastTestError}</p>}
+        <Field label="Gửi tới">
+          {(id) => <Input id={id} type="email" value={testEmail} placeholder="ban@congty.vn" onChange={(e) => setTestEmail(e.target.value)} />}
+        </Field>
+        <Button icon="send" onClick={handleTest} loading={testMutation.isPending} disabled={!config || !testEmail.includes("@")}>
+          Gửi email thử
+        </Button>
+      </Card>
     </div>
   );
 }

@@ -65,18 +65,18 @@ export const resetPasswordValidation = [
 export const changePasswordValidation = [
   body('currentPassword')
     .notEmpty()
-    .withMessage('Current password is required'),
+    .withMessage('Vui lòng nhập mật khẩu hiện tại'),
 
   body('newPassword')
     .notEmpty()
-    .withMessage('New password is required')
+    .withMessage('Vui lòng nhập mật khẩu mới')
     .isLength({ min: 8 })
-    .withMessage('New password must be at least 8 characters')
+    .withMessage('Mật khẩu mới phải có ít nhất 8 ký tự')
     .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)
-    .withMessage('New password must contain at least one uppercase letter, one lowercase letter, and one number')
+    .withMessage('Mật khẩu mới cần có chữ hoa, chữ thường và chữ số')
     .custom((value, { req }) => {
       if (value === req.body.currentPassword) {
-        throw new Error('New password must be different from current password');
+        throw new Error('Mật khẩu mới phải khác mật khẩu hiện tại');
       }
       return true;
     }),
@@ -114,7 +114,8 @@ export const handleValidationErrors = (
       success: false,
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'Validation failed',
+        // Lỗi đầu tiên làm thông báo chính để giao diện hiển thị được ngay
+        message: String(errors.array()[0]?.msg || 'Dữ liệu không hợp lệ'),
         details: errors.array().map(err => ({
           field: err.type === 'field' ? err.path : 'unknown',
           message: err.msg,

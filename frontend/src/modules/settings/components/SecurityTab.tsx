@@ -1,237 +1,266 @@
-import { useState } from "react";
+import { FormEvent, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { twoFactorApi } from "../../../services/twoFactorApi";
+import { authApi } from "../../../services/api";
+import { useAuth } from "../../../contexts/AuthContext";
 import { useTwoFactorStatus } from "../hooks/useSettings";
 import TwoFactorSetup from "../../auth/components/TwoFactorSetup";
+import Card, { CardHeader } from "../../../shared/components/Card";
+import Button from "../../../shared/components/Button";
+import Modal from "../../../shared/components/Modal";
+import Icon from "../../../shared/components/Icon";
+import { Field, Input, PasswordInput } from "../../../shared/components/Field";
+import { Badge } from "../../../shared/components/StatusBadge";
+import { ErrorState, Skeleton } from "../../../shared/components/States";
+import { errorMessage, useToast } from "../../../shared/providers/ToastProvider";
+
+/** Quy tắc giống backend (PasswordService.validateStrength) */
+const PASSWORD_RULES = [
+  { test: (p: string) => p.length >= 8, label: "Ít nhất 8 ký tự" },
+  { test: (p: string) => /[A-Z]/.test(p), label: "Có chữ hoa" },
+  { test: (p: string) => /[a-z]/.test(p), label: "Có chữ thường" },
+  { test: (p: string) => /[0-9]/.test(p), label: "Có chữ số" },
+];
 
 export default function SecurityTab() {
-  const twoFaQuery = useTwoFactorStatus();
-  const twoFaStatus = twoFaQuery.data;
+  return (
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+      <ChangePasswordCard />
+      <TwoFactorCard />
+    </div>
+  );
+}
 
-  const [showSetup, setShowSetup] = useState(false);
-  const [showDisable, setShowDisable] = useState(false);
-  const [disablePassword, setDisablePassword] = useState("");
-  const [disableCode, setDisableCode] = useState("");
-  const [isDisabling, setIsDisabling] = useState(false);
-  const [isRegenerating, setIsRegenerating] = useState(false);
-  const [message, setMessage] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
+function ChangePasswordCard() {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const { logout } = useAuth();
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirmNext, setConfirmNext] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  async function handleSetupSuccess() {
-    setShowSetup(false);
-    twoFaQuery.refetch();
-    setMessage({ type: "success", text: "Đã bật 2FA thành công" });
-  }
+  const rulesOk = PASSWORD_RULES.every((r) => r.test(next));
+  const matches = next === confirmNext;
+  const isValid = !!current && rulesOk && matches && next !== current;
 
-  async function handleDisable() {
-    if (!disablePassword || !disableCode) return;
-    setIsDisabling(true);
-    setMessage(null);
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
     try {
-      await twoFactorApi.disable(disablePassword, disableCode);
-      setShowDisable(false);
-      setDisablePassword("");
-      setDisableCode("");
-      twoFaQuery.refetch();
-      setMessage({ type: "success", text: "Đã tắt 2FA thành công" });
+      await authApi.changePassword({ currentPassword: current, newPassword: next });
+      // Đổi mật khẩu thu hồi mọi phiên (kể cả phiên này) → đăng nhập lại
+      toast.success("Đã đổi mật khẩu. Vui lòng đăng nhập lại.");
+      await logout();
+      navigate("/login");
     } catch (err) {
-      setMessage({
-        type: "error",
-        text: err instanceof Error ? err.message : "Disable failed",
-      });
+      setError(errorMessage(err, "Đổi mật khẩu thất bại"));
     } finally {
-      setIsDisabling(false);
-    }
-  }
-
-  async function handleRegenerate() {
-    setIsRegenerating(true);
-    setMessage(null);
-    try {
-      const result = await twoFactorApi.regenerateBackupCodes();
-      alert("Mã backup mới:\n" + result.backupCodes.join("\n"));
-      setMessage({ type: "success", text: "Đã tạo lại mã backup" });
-    } catch (err) {
-      setMessage({
-        type: "error",
-        text: err instanceof Error ? err.message : "Regenerate failed",
-      });
-    } finally {
-      setIsRegenerating(false);
+      setSaving(false);
     }
   }
 
   return (
-    <div>
-      <h2 className="text-lg font-semibold text-on-surface mb-1">
-        Bảo mật (2FA)
-      </h2>
-      <p className="text-on-surface-variant text-sm mb-6">
-        Quản lý xác thực hai lớp cho tài khoản
-      </p>
-
-      {message && (
-        <div
-          className={`mb-4 p-3 rounded-lg text-sm ${
-            message.type === "success"
-              ? "bg-success/10 border border-success/20 text-success"
-              : "bg-error/10 border border-error/20 text-error"
-          }`}
-        >
-          {message.text}
+    <Card>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <CardHeader title="Đổi mật khẩu" icon="password" description="Sau khi đổi, mọi phiên đăng nhập (kể cả máy khác) sẽ bị đăng xuất." />
+        <Field label="Mật khẩu hiện tại" required>
+          {(id) => <PasswordInput id={id} autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />}
+        </Field>
+        <Field label="Mật khẩu mới" required>
+          {(id) => <PasswordInput id={id} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />}
+        </Field>
+        {next && (
+          <ul className="grid grid-cols-2 gap-1.5 text-body-sm -mt-2">
+            {PASSWORD_RULES.map((r) => {
+              const ok = r.test(next);
+              return (
+                <li key={r.label} className={ok ? "flex items-center gap-1.5 text-success" : "flex items-center gap-1.5 text-on-surface-variant"}>
+                  <Icon name={ok ? "check_circle" : "radio_button_unchecked"} size={16} />
+                  {r.label}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <Field label="Nhập lại mật khẩu mới" required error={confirmNext && !matches ? "Mật khẩu nhập lại không khớp" : next && next === current ? "Mật khẩu mới phải khác mật khẩu hiện tại" : null}>
+          {(id) => <PasswordInput id={id} autoComplete="new-password" value={confirmNext} invalid={!!confirmNext && !matches} onChange={(e) => setConfirmNext(e.target.value)} />}
+        </Field>
+        {error && <ErrorState variant="inline" title="Không đổi được mật khẩu" message={error} />}
+        <div className="flex justify-end">
+          <Button variant="primary" type="submit" loading={saving} disabled={!isValid}>
+            Đổi mật khẩu
+          </Button>
         </div>
-      )}
+      </form>
+    </Card>
+  );
+}
 
-      {showSetup ? (
+function TwoFactorCard() {
+  const toast = useToast();
+  const statusQuery = useTwoFactorStatus();
+  const status = statusQuery.data;
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [disableOpen, setDisableOpen] = useState(false);
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [regenerating, setRegenerating] = useState(false);
+
+  async function handleRegenerate() {
+    setRegenerating(true);
+    try {
+      const res = await twoFactorApi.regenerateBackupCodes();
+      setCodes(res.backupCodes);
+    } catch (err) {
+      toast.error(errorMessage(err, "Không tạo lại được mã dự phòng"));
+    } finally {
+      setRegenerating(false);
+    }
+  }
+
+  return (
+    <Card className="flex flex-col gap-4">
+      <CardHeader
+        title="Xác thực hai lớp (2FA)"
+        icon="shield_lock"
+        description="Yêu cầu mã 6 số từ ứng dụng Authenticator mỗi lần đăng nhập."
+        actions={status && (status.isEnabled ? <Badge tone="success">Đang bật</Badge> : <Badge tone="neutral">Đang tắt</Badge>)}
+      />
+      {statusQuery.isPending ? (
+        <Skeleton className="h-20 w-full" />
+      ) : statusQuery.isError || !status ? (
+        <ErrorState variant="inline" message={errorMessage(statusQuery.error)} onRetry={() => statusQuery.refetch()} />
+      ) : setupOpen ? (
         <TwoFactorSetup
-          onSuccess={handleSetupSuccess}
-          onCancel={() => setShowSetup(false)}
+          onSuccess={() => {
+            setSetupOpen(false);
+            statusQuery.refetch();
+            toast.success("Đã bật xác thực hai lớp");
+          }}
+          onCancel={() => setSetupOpen(false)}
         />
+      ) : status.isEnabled ? (
+        <div className="flex flex-wrap gap-2">
+          <Button icon="key" onClick={handleRegenerate} loading={regenerating}>
+            Tạo lại mã dự phòng
+          </Button>
+          <Button variant="danger" icon="lock_open" onClick={() => setDisableOpen(true)}>
+            Tắt 2FA
+          </Button>
+        </div>
       ) : (
-        <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6">
-          <div className="flex items-center gap-4 mb-6">
-            <div
-              className={`w-16 h-16 rounded-full flex items-center justify-center ${
-                twoFaStatus?.isEnabled
-                  ? "bg-success/10"
-                  : "bg-surface-container-highest"
-              }`}
-            >
-              <span
-                className={`material-symbols-outlined text-3xl ${
-                  twoFaStatus?.isEnabled ? "text-success" : "text-on-surface-variant"
-                }`}
-              >
-                {twoFaStatus?.isEnabled ? "lock" : "lock_open"}
-              </span>
-            </div>
-            <div>
-              <h3 className="text-on-surface font-semibold">
-                {twoFaStatus?.isEnabled
-                  ? "2FA đang được kích hoạt"
-                  : "2FA chưa được kích hoạt"}
-              </h3>
-              <p className="text-on-surface-variant text-sm">
-                {twoFaStatus?.isEnabled
-                  ? "Tài khoản của bạn được bảo vệ bởi xác thực hai lớp"
-                  : "Bật 2FA để tăng cường bảo mật tài khoản"}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex gap-3">
-            {!twoFaStatus?.isEnabled ? (
-              <button
-                onClick={() => setShowSetup(true)}
-                className="px-6 py-2.5 bg-primary text-on-primary rounded-lg font-medium hover:opacity-90 transition-opacity"
-              >
-                Thiết lập 2FA
-              </button>
-            ) : (
-              <>
-                <button
-                  onClick={() => setShowDisable(true)}
-                  className="px-4 py-2 bg-error/10 text-error border border-error/20 rounded-lg text-sm font-medium hover:bg-error/20 transition-colors"
-                >
-                  Tắt 2FA
-                </button>
-                <button
-                  onClick={handleRegenerate}
-                  disabled={isRegenerating}
-                  className="px-4 py-2 bg-surface-container border border-outline-variant text-on-surface rounded-lg text-sm font-medium hover:bg-surface-container-high disabled:opacity-50 transition-colors"
-                >
-                  {isRegenerating
-                    ? "Đang tạo..."
-                    : "Tạo lại mã Backup"}
-                </button>
-              </>
-            )}
-          </div>
-
-          {/* 2FA Enabled Info */}
-          {twoFaStatus?.isEnabled && (
-            <div className="mt-6 pt-6 border-t border-outline-variant space-y-3">
-              <div className="flex justify-between">
-                <span className="text-on-surface-variant text-sm">
-                  Backup codes còn lại
-                </span>
-                <span className="text-on-surface text-sm font-medium">
-                  {twoFaStatus.backupCodesRemaining ?? 0}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-on-surface-variant text-sm">
-                  Kích hoạt lúc
-                </span>
-                <span className="text-on-surface text-sm">
-                  {twoFaStatus.enabledAt
-                    ? new Date(twoFaStatus.enabledAt).toLocaleString()
-                    : "N/A"}
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
+        <Button variant="primary" icon="shield_lock" className="self-start" onClick={() => setSetupOpen(true)}>
+          Thiết lập 2FA
+        </Button>
       )}
 
-      {/* Disable 2FA Modal */}
-      {showDisable && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6 w-full max-w-md mx-4 shadow-2xl">
-            <h2 className="font-headline-sm text-headline-sm text-on-surface mb-5">
-              Tắt 2FA
-            </h2>
-            <p className="text-on-surface-variant text-sm mb-4">
-              Nhập mật khẩu và mã TOTP để tắt xác thực hai lớp
-            </p>
-            <div className="space-y-4">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium text-on-surface-variant">
-                  Mật khẩu
-                </label>
-                <input
-                  type="password"
-                  value={disablePassword}
-                  onChange={(e) => setDisablePassword(e.target.value)}
-                  className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none"
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium text-on-surface-variant">
-                  Mã TOTP
-                </label>
-                <input
-                  type="text"
-                  value={disableCode}
-                  onChange={(e) => setDisableCode(e.target.value)}
-                  placeholder="123456"
-                  className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none"
-                />
-              </div>
-            </div>
-            <div className="flex gap-3 mt-6">
-              <button
-                onClick={() => {
-                  setShowDisable(false);
-                  setDisablePassword("");
-                  setDisableCode("");
-                }}
-                className="flex-1 py-2.5 text-on-surface-variant hover:text-on-surface transition-colors"
-              >
-                Hủy
-              </button>
-              <button
-                onClick={handleDisable}
-                disabled={isDisabling || !disablePassword || !disableCode}
-                className="flex-[2] py-2.5 bg-error text-white rounded-lg font-headline-sm active:scale-95 transition-all disabled:opacity-50"
-              >
-                {isDisabling ? "Đang tắt..." : "Tắt 2FA"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+      <DisableTwoFactorModal
+        open={disableOpen}
+        onClose={() => setDisableOpen(false)}
+        onDone={() => {
+          setDisableOpen(false);
+          statusQuery.refetch();
+          toast.success("Đã tắt xác thực hai lớp");
+        }}
+      />
+      <BackupCodesModal codes={codes} onClose={() => setCodes(null)} />
+    </Card>
+  );
+}
+
+function DisableTwoFactorModal({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await twoFactorApi.disable(password, code);
+      setPassword("");
+      setCode("");
+      onDone();
+    } catch (err) {
+      setError(errorMessage(err, "Không tắt được 2FA"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      dismissible={!busy}
+      size="sm"
+      title="Tắt xác thực hai lớp?"
+      description="Tài khoản sẽ chỉ còn bảo vệ bằng mật khẩu."
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
+            Huỷ
+          </Button>
+          <Button variant="danger" type="submit" form="disable-2fa-form" loading={busy} disabled={!password || code.length < 6}>
+            Tắt 2FA
+          </Button>
+        </>
+      }
+    >
+      <form id="disable-2fa-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <Field label="Mật khẩu" required>
+          {(id) => <PasswordInput id={id} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+        </Field>
+        <Field label="Mã xác thực hoặc mã dự phòng" required>
+          {(id) => <Input id={id} mono inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.trim())} />}
+        </Field>
+        {error && <ErrorState variant="inline" title="Không tắt được" message={error} />}
+      </form>
+    </Modal>
+  );
+}
+
+function BackupCodesModal({ codes, onClose }: { codes: string[] | null; onClose: () => void }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Modal
+      open={!!codes}
+      onClose={onClose}
+      size="sm"
+      title="Mã dự phòng mới"
+      description="Mỗi mã dùng được một lần khi mất điện thoại. Các mã cũ đã hết hiệu lực. Lưu ở nơi an toàn — mã chỉ hiện một lần."
+      footer={
+        <>
+          <Button
+            icon={copied ? "check" : "content_copy"}
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText((codes ?? []).join("\n"));
+                setCopied(true);
+              } catch {
+                // clipboard bị chặn — vẫn bôi đen để sao chép được
+              }
+            }}
+          >
+            {copied ? "Đã sao chép" : "Sao chép"}
+          </Button>
+          <Button variant="primary" onClick={onClose}>
+            Tôi đã lưu
+          </Button>
+        </>
+      }
+    >
+      <ul className="grid grid-cols-2 gap-2">
+        {codes?.map((c) => (
+          <li key={c} className="rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 text-center font-mono text-body-md text-on-surface tracking-wider select-all">
+            {c}
+          </li>
+        ))}
+      </ul>
+    </Modal>
   );
 }

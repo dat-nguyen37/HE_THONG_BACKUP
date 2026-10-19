@@ -11,6 +11,7 @@ import {
   ForbiddenError,
   NotFoundError,
   TwoFactorError,
+  ValidationError,
 } from '../../auth/types/auth.types';
 import { v4 as uuidv4 } from 'uuid';
 import crypto from 'crypto';
@@ -493,7 +494,7 @@ export class AuthService {
 
     const validation = PasswordService.validateStrength(newPassword);
     if (!validation.isValid) {
-      throw new Error(validation.errors.join(', '));
+      throw new ValidationError(validation.errors.join('; '), validation.errors);
     }
 
     user.password_hash = newPassword;
@@ -525,7 +526,7 @@ export class AuthService {
 
     const validation = PasswordService.validateStrength(newPassword);
     if (!validation.isValid) {
-      throw new Error(validation.errors.join(', '));
+      throw new ValidationError(validation.errors.join('; '), validation.errors);
     }
 
     user.password_hash = newPassword;

@@ -46,19 +46,19 @@ export class PasswordService {
     const errors: string[] = [];
 
     if (password.length < 8) {
-      errors.push('Password must be at least 8 characters long');
+      errors.push('Mật khẩu phải có ít nhất 8 ký tự');
     }
 
     if (!/[A-Z]/.test(password)) {
-      errors.push('Password must contain at least one uppercase letter');
+      errors.push('Mật khẩu phải có ít nhất 1 chữ hoa');
     }
 
     if (!/[a-z]/.test(password)) {
-      errors.push('Password must contain at least one lowercase letter');
+      errors.push('Mật khẩu phải có ít nhất 1 chữ thường');
     }
 
     if (!/[0-9]/.test(password)) {
-      errors.push('Password must contain at least one number');
+      errors.push('Mật khẩu phải có ít nhất 1 chữ số');
     }
 
     return {
