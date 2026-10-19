@@ -36,6 +36,8 @@ export interface StorageStats {
   byConnection: ConnectionStorage[];
   capacityGB: number;
   usedPercent: number;
+  /** false khi MinIO không phản hồi — số dung lượng khi đó không đáng tin */
+  minioAvailable: boolean;
 }
 
 export interface ConnectionStorage {

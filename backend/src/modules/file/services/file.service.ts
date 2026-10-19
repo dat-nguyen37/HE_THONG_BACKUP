@@ -207,6 +207,10 @@ const fileService = {
 
   async getStats(userId: string): Promise<StorageStats> {
     let minioTotalSize = 0;
+    let minioAvailable = true;
+    // MinIO treo (vd. Docker không phản hồi) → không giữ request mãi: tối đa 10s cho cả lần liệt kê
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 10_000);
 
     try {
       let continuationToken: string | undefined;
@@ -215,7 +219,7 @@ const fileService = {
           Bucket: BUCKET_NAME,
           ContinuationToken: continuationToken,
         });
-        const response = await s3Client.send(command);
+        const response = await s3Client.send(command, { abortSignal: abort.signal });
         if (response.Contents) {
           for (const obj of response.Contents) {
             minioTotalSize += obj.Size || 0;
@@ -223,8 +227,12 @@ const fileService = {
         }
         continuationToken = response.NextContinuationToken;
       } while (continuationToken);
-    } catch (error) {
-      console.error('Failed to get MinIO stats:', error);
+    } catch (error: any) {
+      minioAvailable = false;
+      minioTotalSize = 0;
+      console.error('❌ Không lấy được dung lượng MinIO:', abort.signal.aborted ? 'quá 10 giây không phản hồi' : error?.message);
+    } finally {
+      clearTimeout(timer);
     }
 
     const totalStats = await fileRepository.getTotalStats(userId);
@@ -245,6 +253,7 @@ const fileService = {
       optimizedPercent: 0,
       capacityGB,
       usedPercent,
+      minioAvailable,
       byConnection: byConnection.map((c: any) => ({
         connectionId: c.connectionId,
         connectionName: c.connectionName,

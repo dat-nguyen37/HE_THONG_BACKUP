@@ -52,6 +52,8 @@ export interface StorageStats {
   optimizedPercent: number
   capacityGB: number
   usedPercent: number
+  /** false khi MinIO không phản hồi — số dung lượng khi đó không đáng tin */
+  minioAvailable: boolean
   byConnection: { connectionId: string; connectionName: string; connectionType: string; totalBackups: number; totalOriginalSize: number }[]
 }
 

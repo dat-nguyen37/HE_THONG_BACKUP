@@ -168,6 +168,8 @@ Bảng màu B "Graphite + xanh dương" (người dùng chọn qua trang so sán
 - [x] Dải thống kê (`StatStrip`) ở Kết nối CSDL, Máy chủ SSH
 - [x] `GET /api/dashboard/health` đọc trạng thái đã lưu thay vì kiểm tra trực tiếp mọi CSDL + SSH trong request (trước đây làm Tổng quan chậm 1,7s+ và kéo chậm API khác); cache kiểm tra sức khoẻ tách theo user (trước dùng chung một biến cho mọi user)
 - [x] Icon ẩn tới khi font tải — sửa lỗi kiểm tra font chạy trước khi stylesheet khai báo `@font-face` làm icon ẩn mãi; skeleton chạy bằng `transform` (CPU lúc tải giảm ~3 lần)
+- [x] Kho lưu trữ: `GET /api/files/stats` treo vô hạn khi MinIO không phản hồi (thẻ dung lượng trống mãi) → giới hạn 10s, trả `minioAvailable: false`; thẻ có skeleton, trạng thái lỗi và cảnh báo "MinIO không phản hồi"
+- [ ] Các lời gọi MinIO khác (upload/tải về/xoá) vẫn không có timeout — cân nhắc `requestHandler` timeout trong `config/minio.ts` (cẩn thận với upload multipart file lớn)
 - [ ] Khi nhiều request song song, backend dev trên máy 4 nhân (CPU 100%) trả 2–7s dù gọi lẻ chỉ 10–500ms — cần đo lại trên server thật
 - [ ] Dải thống kê/biểu đồ nhỏ cho Khôi phục, Cảnh báo, Kho lưu trữ (cần API đếm theo trạng thái)
 

@@ -162,3 +162,15 @@ MINIO_REGION=us-east-1
 ### Files Modified:
 - `backend/src/modules/file/services/file.service.ts` - Dùng repository
 - `backend/src/modules/file/services/retention.service.ts` - Dùng repository
+
+## Thống kê dung lượng khi MinIO treo - Added 2026-10-19
+
+**Trạng thái:** done
+
+**Changes**
+- [2026-10-19T00:00:00+07:00] - getStats timeout - done - `fileService.getStats` liệt kê bucket với `abortSignal` 10s; lỗi/quá hạn → `minioAvailable: false` (trước đây request treo vô hạn khi Docker/MinIO không phản hồi, hoặc im lặng trả 0 B khi lỗi)
+- [2026-10-19T00:00:00+07:00] - StorageStatsCard - done - skeleton đúng bố cục, `ErrorState` + thử lại, cảnh báo "MinIO không phản hồi"
+
+**Files Created/Modified**
+- backend: `modules/file/services/file.service.ts`, `modules/file/types/file.types.ts`
+- frontend: `services/filesApi.ts`, `modules/files/components/StorageStatsCard.tsx`, `modules/files/pages/FilesPage.tsx`

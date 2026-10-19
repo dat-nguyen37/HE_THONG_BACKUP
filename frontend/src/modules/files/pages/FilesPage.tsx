@@ -29,7 +29,7 @@ export default function FilesPage() {
   return (
     <DashboardLayout title="Kho lưu trữ" onRefresh={refresh} isRefreshing={statsQuery.isFetching || directoriesQuery.isFetching}>
       <div className="flex flex-col gap-5">
-        <StorageStatsCard stats={statsQuery.data} />
+        <StorageStatsCard stats={statsQuery.data} isError={statsQuery.isError} onRetry={() => statsQuery.refetch()} retrying={statsQuery.isFetching} />
 
         <Tabs<Tab>
           tabs={[
