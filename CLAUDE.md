@@ -84,7 +84,7 @@ frontend/src/
 ```
 
 Module backend: `auth, connection, backup, restore, file, dashboard, email, alert, ssh, filesync`.
-Module frontend: `auth, dashboard, connections, backups, files, filesync, restore, servers, logs, settings, users`.
+Module frontend: `auth, dashboard, connections, backups, files, filesync, restore, servers, logs` (trang Cảnh báo `/alerts`), `settings`.
 
 ---
 
@@ -175,7 +175,8 @@ Chưa có thư viện logger: dùng `console.log/error` với prefix emoji hiệ
 - **Trang gọn:** page chỉ compose; logic → hooks; enum/status map/label → `constants.ts`; UI → `components/`.
 - **Format** (dung lượng, thời gian, cron) chỉ dùng `shared/utils/format.ts` — không viết lại trong service/component.
 - **UI** tuân theo [DESIGN.md](DESIGN.md): dùng token màu Tailwind, không hardcode hex/`red-500`; dùng component dùng chung trong `shared/components/`.
-- **Routing:** khai báo trong `App.tsx`, trang cần đăng nhập bọc `ProtectedRoute` + `DashboardLayout`. `/backups` là trang gộp Sao lưu + Đồng bộ file + Lịch chạy (`BackupsSyncPage`).
+- Thao tác nguy hiểm: `const confirm = useConfirm()`; kết quả mutation: `useToast()`; trạng thái: `<StatusBadge status=…>` (map ở `shared/constants/status.ts`); danh sách: `<DataTable>` + `<Pagination>`; ẩn nút ghi với Viewer bằng `useCanWrite()`.
+- **Routing:** khai báo trong `App.tsx`, trang cần đăng nhập bọc `ProtectedRoute` + `DashboardLayout`. `/backups` là trang gộp Sao lưu + Đồng bộ file + Lịch chạy (`BackupsSyncPage`, tab qua `?tab=`). Tab trong trang đồng bộ URL bằng `useTabParam`.
 - **Text UI tiếng Việt**, ngày giờ format `vi-VN`.
 
 ---

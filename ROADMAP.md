@@ -141,19 +141,36 @@
 - [ ] **Retry** tự động khi backup theo lịch thất bại (PRD: "có retry khi thất bại")
 - [ ] Hiển thị dung lượng hiện tại của từng CSDL đã kết nối (kiểm tra lại mức hoàn thiện)
 - [ ] Kiểm thử Definition of Done: backup/restore file ≥ 1GB cho cả 3 loại DB; restore so khớp checksum/số bản ghi
-- [ ] Module Users: quản lý tài khoản (frontend có `modules/users` — cần rà soát mức hoàn thiện)
+- [ ] Module Users: quản lý tài khoản — **chưa có gì** (cả backend lẫn frontend; thư mục rỗng đã xoá)
 - [ ] (Giai đoạn 2) Phân quyền chi tiết RBAC; nguồn FileSync mở rộng (Google Drive, Azure Blob)
 
-## D. Thiết kế lại giao diện (theo DESIGN.md)
+## D. Thiết kế lại giao diện (theo DESIGN.md) — xong 2026-10-19
 
-- [ ] Chuẩn hoá token: thêm `success / warning / info / danger`, sửa type scale (`headline-sm`, `label-lg` đang dùng nhưng chưa định nghĩa), sửa scale bo góc (`rounded-full` hiện = 12px)
-- [ ] Bỏ màu cứng trong `index.css` (`#0a0a0a`, `#181818`, `#111111`) và ~300 chỗ `green-500/red-500/yellow-500/#ef4444`
-- [ ] Bộ component dùng chung: `Button, IconButton, Input, Select, Textarea, Field, Card, Badge, StatusBadge, Table, Tabs, Modal, ConfirmDialog, Toast, EmptyState, Skeleton, Pagination, PageHeader`
-- [ ] Thay ~17 modal tự viết bằng `Modal`; thay `confirm()` native bằng `ConfirmDialog`; thêm hệ thống Toast
-- [ ] Gộp component trùng lặp (`EmptyState` ×3, `DetailSkeleton` ×5, cặp Inline/Modal form, 2 status map backup)
-- [ ] Việt hoá phần còn lại (Logout, Retry, header bảng, `formatRelativeTime`, `describeCron`), format ngày `vi-VN`
-- [ ] Responsive: bảng trên mobile (bỏ `white-space: nowrap` toàn cục, chuyển dạng card), sidebar thu gọn ở tablet
-- [ ] Làm lại theo thứ tự: Layout → Dashboard → Kết nối → Sao lưu & Đồng bộ → Khôi phục → File → Máy chủ → Nhật ký → Cài đặt → Auth
+Bảng màu B "Graphite + xanh dương" (người dùng chọn qua trang so sánh 3 phương án). Chi tiết: `docs/DECISIONS.md`.
+
+- [x] Token màu bằng biến CSS + `success / warning / info`; thang chữ `headline-sm`, `label-lg`; thang bo góc mới
+- [x] Bỏ toàn bộ màu cứng (~425 chỗ) — hiện 0 hex / màu Tailwind thô trong `.tsx`
+- [x] Bộ component dùng chung trong `shared/` (Button, Field, Modal, ConfirmProvider, ToastProvider, StatusBadge, DataTable, Tabs, Pagination, States, Stepper, LogViewer, Switch, DbTypeTag…)
+- [x] Thay 18 modal tự viết + 19 `confirm()`/`alert()` bằng Modal / `useConfirm`; kết quả thao tác báo bằng Toast
+- [x] Xoá ~2.200 dòng code chết và component trùng lặp (EmptyState ×3, DetailSkeleton ×5, cặp Inline/Modal…)
+- [x] Việt hoá toàn bộ giao diện; ngày giờ `vi-VN`, dung lượng `17,5 MB`, mô tả cron tiếng Việt
+- [x] Responsive: DataTable chuyển thẻ trên mobile, sidebar thu gọn còn icon ở tablet, drawer trên mobile
+- [x] Làm lại theo thứ tự Layout → Tổng quan → Kết nối → Sao lưu & Đồng bộ → Khôi phục → Kho lưu trữ → Máy chủ → Cảnh báo → Cài đặt → Đăng nhập
+- [x] Bỏ thông tin giả (chi tiết file "STABLE/Verified/AES-256/us-east-1", "military-grade", SystemHealth, footer link rỗng…)
+- [x] Thêm UI cho tính năng backend đã có: đổi mật khẩu, sửa máy chủ SSH, log container trực tiếp, nút Sửa kết nối, private key SFTP cho kho lưu trữ đích
+- [x] Ẩn nút ghi/xoá với tài khoản Viewer (`useCanWrite`)
+- [ ] Kiểm tra thực tế các màn cần máy SSH thật (bảng container, ổ đĩa, log trực tiếp) — mới typecheck
+- [ ] Giao diện sáng (phương án C) — token đã sẵn, chỉ cần thêm khối biến `[data-theme="light"]` + nút chuyển
+
+### Phát hiện khi làm lại giao diện
+- [x] Lịch chạy chỉ hiện tối đa 3 lịch (page size cứng) — đã sửa
+- [x] `GET /api/backups` trả mảng thuần, không có tổng → trả `{ items, total, page, totalPages }` + lọc
+- [x] Stream log container dùng token trên URL và bị middleware từ chối → fetch + header Authorization
+- [x] Đổi/đặt lại mật khẩu yếu trả 500 tiếng Anh → 400 tiếng Việt
+- [x] Sao lưu theo lịch thất bại không tạo cảnh báo → đã thêm
+- [ ] `alertService.checkMissingBackups` / `checkStorageWarnings` có sẵn nhưng **không được gọi ở đâu** → nối vào scheduler (liên quan mục C "chưa backup quá X ngày")
+- [ ] Tuỳ chọn `notifyOnScheduleMissed`, `maxEmailsPerHour` có trong DB nhưng backend không dùng (đã ẩn khỏi UI)
+- [ ] Dung lượng ở Tổng quan (tổng file sao lưu trong DB) khác dung lượng Kho lưu trữ (toàn bucket MinIO, gồm cả dữ liệu FileSync) — cân nhắc tách bucket
 
 ## E. Nợ kỹ thuật
 
@@ -169,10 +186,10 @@
 - [ ] Cân nhắc logger có cấp độ (pino/winston) thay `console.log`
 
 ### Frontend
-- [ ] Hàm format bị lặp trong `backupsApi.ts`, `dashboardApi.ts`, `filesApi.ts`, `restoresApi.ts`, `JobsTab.tsx`, `AlertDropdown.tsx` → dùng `shared/utils/format.ts`
-- [ ] Component dùng chung bị bỏ không (`Modal, TabBar, PaginationControls, ErrorBanner, LoadingSpinner, Header`)
-- [ ] Route lệch số ít/nhiều: `/restore` và `/restores/:id`
-- [ ] `usePolling.ts` trùng chức năng với `refetchInterval` của React Query
+- [x] Hàm format bị lặp trong các `services/*Api.ts` → chỉ còn `shared/utils/format.ts` (2026-10-19)
+- [x] Component dùng chung bị bỏ không → viết lại bộ mới và dùng ở mọi màn (2026-10-19)
+- [x] Route lệch số ít/nhiều → `/restores`, `/alerts` (giữ redirect từ đường dẫn cũ)
+- [x] `usePolling.ts` đã xoá — dùng `refetchInterval` + `isInProgress()`
 
 ### DevOps
 - [ ] `Makefile staging` tham chiếu `reverse_proxy/nginx_staging.conf` không tồn tại
