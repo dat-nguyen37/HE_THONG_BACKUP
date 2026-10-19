@@ -56,7 +56,7 @@
 - [x] **(Đã sửa)** Frontend: form SMTP khởi tạo rỗng nếu chưa có cache → bấm Lưu ghi đè cấu hình bằng giá trị trống (`SmtpTab.tsx:15`)
 - [x] **(Đã sửa)** Frontend: đăng xuất không `queryClient.clear()` → user sau thấy dữ liệu user trước
 - [x] **(Đã sửa — xác nhận tạm bằng `confirm()`, chuyển sang ConfirmDialog khi làm DESIGN)** Frontend: link `/connections/new` hỏng (`dashboard/components/EmptyState.tsx:16`); stop/restart container không có xác nhận
-- [ ] nginx: CORS `*` + credentials trùng với Express cors; không TLS/HSTS/CSP; `error_log debug`
+- [~] **(Đã sửa: bỏ CORS ở nginx, thêm security headers, CSP Report-Only, `error_log warn`. CÒN: bật TLS + HSTS, chuyển CSP sang enforce sau khi kiểm tra console)** nginx: CORS `*` + credentials trùng với Express cors; không TLS/HSTS/CSP; `error_log debug`
 
 ### ⚪ Thấp
 - [ ] `getStats` cộng chuỗi BIGINT → tổng dung lượng sai (`backup.repository.ts:91`); tổng trang thư mục file sai (`file.service.ts:37`)
@@ -176,4 +176,4 @@
 ### DevOps
 - [ ] `Makefile staging` tham chiếu `reverse_proxy/nginx_staging.conf` không tồn tại
 - [ ] Workflow tên "staging" nhưng chạy `make release`; bỏ `ls -laR` và `cat .env` khỏi CI (hiện chỉ in REGISTRY/VERSION, không lộ secret)
-- [ ] nginx release đặt CORS mở toàn bộ → giới hạn origin
+- [x] nginx release đặt CORS mở toàn bộ → đã bỏ (cùng origin)
