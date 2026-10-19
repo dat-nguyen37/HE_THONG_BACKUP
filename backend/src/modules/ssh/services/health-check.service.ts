@@ -7,6 +7,7 @@ import sshRepository from '../repositories/ssh.repository'
 import databaseTester from '../../connection/services/database-tester.service'
 import sshService from './ssh.service'
 import encryptionService from '../../connection/services/encryption.service'
+import { withUriPassword } from '../../../utils/mongo-uri'
 
 export interface ConnectionHealth {
   id: string
@@ -78,7 +79,7 @@ const healthCheckService = {
             username: conn.username,
             password,
             databaseName: conn.databaseName,
-            uri: conn.uri || undefined,
+            uri: withUriPassword(conn.uri, password),
           })
 
           await sshRepository.updateConnectionStatus(

@@ -20,10 +20,12 @@ export interface RefreshTokenPayload {
 }
 
 // Configuration
-const JWT_SECRET =
-  process.env.JWT_SECRET || "default-secret-change-in-production";
+// Fallback chỉ dùng cho môi trường dev; production bắt buộc đặt env (xem config/security-check.ts)
+export const DEFAULT_JWT_SECRET = "default-secret-change-in-production";
+export const DEFAULT_JWT_REFRESH_SECRET = "default-refresh-secret";
+const JWT_SECRET = process.env.JWT_SECRET || DEFAULT_JWT_SECRET;
 const JWT_REFRESH_SECRET =
-  process.env.JWT_REFRESH_SECRET || "default-refresh-secret";
+  process.env.JWT_REFRESH_SECRET || DEFAULT_JWT_REFRESH_SECRET;
 const ACCESS_TOKEN_EXPIRES_IN = "15m";
 const TEMP_TOKEN_EXPIRES_IN = "5m"; // 5 minutes for 2FA verification
 const REFRESH_TOKEN_EXPIRES_IN = "7d";

@@ -17,6 +17,7 @@ import { calculateBufferChecksum } from "../../../utils/checksum";
 import { safeFileComponent } from "../../../utils/command-safety";
 import notificationService from "../../email/services/notification.service";
 import filesyncJobService from "../../filesync/services/filesync-job.service";
+import { withUriPassword } from "../../../utils/mongo-uri";
 
 const BACKUP_DIR =
   process.env.BACKUP_DIR || path.join(process.cwd(), "backups");
@@ -131,7 +132,6 @@ const schedulerService = {
 
     // Lịch chạy cho DB backup
     const connection = schedule.connection;
-    console.log("dss", connection.uri);
 
     if (!connection) {
       console.error(`❌ Schedule "${schedule.name}" has no connection`);
@@ -193,7 +193,7 @@ const schedulerService = {
         password,
         databaseName: connection.databaseName,
         outputPath: tempFilePath,
-        uri: connection.uri || undefined,
+        uri: withUriPassword(connection.uri, password),
       });
 
       // Execute dump (dùng schedulerService thay vì this để tránh this-binding issue)

@@ -1,50 +1,42 @@
 import sequelize, { initializeDatabase } from './config';
 import { User } from './models';
 import dotenv from 'dotenv';
+import crypto from 'crypto';
 
 dotenv.config();
 
 /**
- * Seed default admin user
+ * Seed admin user đầu tiên (chỉ khi hệ thống chưa có admin nào).
+ * Mật khẩu lấy từ ADMIN_INITIAL_PASSWORD; nếu không đặt thì sinh ngẫu nhiên
+ * và in ra log MỘT lần duy nhất — đổi mật khẩu ngay sau khi đăng nhập.
  */
 const seedAdminUser = async (): Promise<void> => {
-  try {
-    // Check if admin user already exists
-    const existingAdmin = await User.findOne({
-      where: { username: 'admin' },
-    });
-
-    if (existingAdmin) {
-      console.log('ℹ️  Admin user already exists, skipping...');
-      return;
-    }
-
-    // Create admin user
-    // Note: Password will be hashed automatically by the User model hook
-    const adminUser = await User.create({
-      username: 'admin',
-      email: 'admin@webbackupmanager.com',
-      password_hash: 'Admin@123', // Will be hashed by beforeCreate hook
-      full_name: 'System Administrator',
-      role: 'admin',
-      status: 'active',
-    });
-
-    console.log('✅ Admin user created successfully');
-    console.log(`   Username: ${adminUser.username}`);
-    console.log(`   Email: ${adminUser.email}`);
-    console.log(`   Role: ${adminUser.role}`);
-    console.log('');
-    console.log('⚠️  Default credentials:');
-    console.log('   Username: admin');
-    console.log('   Password: Admin@123');
-    console.log('');
-    console.log('⚠️  CHANGE THIS PASSWORD IN PRODUCTION!');
-
-  } catch (error) {
-    console.error('❌ Failed to seed admin user:', error);
-    throw error;
+  const adminCount = await User.count({ where: { role: 'admin' } });
+  if (adminCount > 0) {
+    return;
   }
+
+  const envPassword = process.env.ADMIN_INITIAL_PASSWORD;
+  // Đủ chữ hoa, chữ thường, số, ký tự đặc biệt
+  const password = envPassword || `${crypto.randomBytes(12).toString('base64url')}aA1!`;
+
+  // Note: Password will be hashed automatically by the User model hook
+  await User.create({
+    username: 'admin',
+    email: 'admin@webbackupmanager.com',
+    password_hash: password,
+    full_name: 'System Administrator',
+    role: 'admin',
+    status: 'active',
+  });
+
+  console.log('✅ Admin user created (username: admin)');
+  if (envPassword) {
+    console.log('   Password: lấy từ ADMIN_INITIAL_PASSWORD');
+  } else {
+    console.log(`   Password (sinh ngẫu nhiên, chỉ hiển thị 1 lần): ${password}`);
+  }
+  console.log('⚠️  Đổi mật khẩu ngay sau khi đăng nhập lần đầu!');
 };
 
 /**

@@ -10,6 +10,7 @@ import encryptionService from "../../connection/services/encryption.service";
 import { buildRestoreCommand, RestoreCommand } from "../../../utils/restore-command";
 import { buildDumpCommand } from "../../../utils/dump-command";
 import { maskArgs, safeFileComponent } from "../../../utils/command-safety";
+import { withUriPassword } from "../../../utils/mongo-uri";
 import { NotFoundError, AppError } from "../../auth/types/auth.types";
 import {
   Restore,
@@ -93,6 +94,11 @@ const restoreService = {
     });
 
     // 6. Start async restore process
+    const targetPassword = encryptionService.decrypt(
+      targetConn.passwordEncrypted,
+      targetConn.encryptionIv,
+      targetConn.encryptionTag,
+    );
     this.processRestore(restore.id, {
       backupId: dto.backupId,
       backupFilePath: backup.filePath || "",
@@ -102,14 +108,10 @@ const restoreService = {
         host: targetConn.host,
         port: targetConn.port,
         username: targetConn.username,
-        password: encryptionService.decrypt(
-          targetConn.passwordEncrypted,
-          targetConn.encryptionIv,
-          targetConn.encryptionTag,
-        ),
+        password: targetPassword,
         databaseName: dto.targetDatabaseName,
         type: targetConn.type,
-        uri: targetConn.uri || undefined,
+        uri: withUriPassword(targetConn.uri, targetPassword),
       },
     });
 

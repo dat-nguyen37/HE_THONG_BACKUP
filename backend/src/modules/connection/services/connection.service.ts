@@ -1,6 +1,7 @@
 import connectionRepository from "../repositories/connection.repository";
 import encryptionService from "../../connection/services/encryption.service";
 import databaseTester from "./database-tester.service";
+import { stripUriPassword, withUriPassword } from "../../../utils/mongo-uri";
 import { AppError, NotFoundError, ConflictError } from "../../auth/types/auth.types";
 import {
   CreateConnectionDTO,
@@ -73,6 +74,8 @@ const connectionService = {
           username: parsed.username || data.username,
           password: parsed.password || data.password,
           databaseName: parsed.databaseName || data.databaseName,
+          // Mật khẩu đã tách ra để mã hoá riêng → không lưu trong URI
+          uri: stripUriPassword(data.uri) ?? undefined,
         };
       }
     }
@@ -138,6 +141,8 @@ const connectionService = {
           username: parsed.username || data.username,
           password: parsed.password || data.password,
           databaseName: parsed.databaseName || data.databaseName,
+          // Mật khẩu đã tách ra để mã hoá riêng → không lưu trong URI
+          uri: stripUriPassword(data.uri) ?? undefined,
         };
       }
     }
@@ -191,7 +196,7 @@ const connectionService = {
       username: connection.username,
       password,
       databaseName: connection.databaseName,
-      uri: connection.uri || undefined,
+      uri: withUriPassword(connection.uri, password),
     });
 
     // Update status
@@ -258,7 +263,7 @@ const connectionService = {
       port: connection.port,
       username: connection.username,
       databaseName: connection.databaseName,
-      uri: connection.uri,
+      uri: stripUriPassword(connection.uri),
       status: connection.status,
       lastPingAt: connection.lastPingAt,
       lastPingMs: connection.lastPingMs,

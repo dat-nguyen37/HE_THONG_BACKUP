@@ -1,7 +1,26 @@
 import crypto from 'crypto';
 
 const ALGORITHM = 'aes-256-gcm';
-const KEY = process.env.ENCRYPTION_KEY || 'default-32-byte-encryption-key!!';
+
+/**
+ * Khoá mặc định cũ (công khai trong source). Chỉ giữ để giải mã dữ liệu
+ * của các môi trường chưa đặt ENCRYPTION_KEY — xem scripts/rotate-encryption-key.ts.
+ */
+export const LEGACY_DEFAULT_ENCRYPTION_KEY = 'default-32-byte-encryption-key!!';
+
+const KEY = process.env.ENCRYPTION_KEY || LEGACY_DEFAULT_ENCRYPTION_KEY;
+
+export const isUsingDefaultEncryptionKey = (): boolean =>
+  !process.env.ENCRYPTION_KEY || process.env.ENCRYPTION_KEY === LEGACY_DEFAULT_ENCRYPTION_KEY;
+
+/** Giữ nguyên cách tạo key cũ (UTF-8, cắt 32 byte) để tương thích dữ liệu đã mã hoá */
+const toKeyBuffer = (keyString: string): Buffer => {
+  const key = Buffer.from(keyString, 'utf-8').slice(0, 32);
+  if (key.length !== 32) {
+    throw new Error('ENCRYPTION_KEY phải dài tối thiểu 32 byte');
+  }
+  return key;
+};
 
 /**
  * Encryption Service
@@ -9,9 +28,16 @@ const KEY = process.env.ENCRYPTION_KEY || 'default-32-byte-encryption-key!!';
  */
 const encryptionService = {
   encrypt(text: string): { encrypted: string; iv: string; tag: string } {
-    const key = Buffer.from(KEY, 'utf-8').slice(0, 32);
+    return encryptionService.encryptWithKey(text, KEY);
+  },
+
+  decrypt(encrypted: string, iv: string, tag: string): string {
+    return encryptionService.decryptWithKey(encrypted, iv, tag, KEY);
+  },
+
+  encryptWithKey(text: string, keyString: string): { encrypted: string; iv: string; tag: string } {
     const iv = crypto.randomBytes(16);
-    const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
+    const cipher = crypto.createCipheriv(ALGORITHM, toKeyBuffer(keyString), iv);
 
     let encrypted = cipher.update(text, 'utf-8', 'hex');
     encrypted += cipher.final('hex');
@@ -25,11 +51,10 @@ const encryptionService = {
     };
   },
 
-  decrypt(encrypted: string, iv: string, tag: string): string {
-    const key = Buffer.from(KEY, 'utf-8').slice(0, 32);
+  decryptWithKey(encrypted: string, iv: string, tag: string, keyString: string): string {
     const decipher = crypto.createDecipheriv(
       ALGORITHM,
-      key,
+      toKeyBuffer(keyString),
       Buffer.from(iv, 'hex')
     );
     decipher.setAuthTag(Buffer.from(tag, 'hex'));

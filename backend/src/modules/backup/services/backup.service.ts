@@ -22,6 +22,7 @@ import { calculateBufferChecksum } from "../../../utils/checksum";
 import { safeFileComponent } from "../../../utils/command-safety";
 import notificationService from "../../email/services/notification.service";
 import alertService from "../../alert/services/alert.service";
+import { withUriPassword } from "../../../utils/mongo-uri";
 
 /**
  * Backup Service
@@ -89,7 +90,7 @@ const backupService = {
       username: connection.username,
       password,
       databaseName: connection.databaseName,
-      uri: connection.uri || undefined,
+      uri: withUriPassword(connection.uri, password),
     });
 
     return this.toResponse(backup);

@@ -33,6 +33,7 @@ import {
   createFileSyncJobRoutes,
   filesyncCronService,
 } from "./modules/filesync";
+import { checkSecurityConfig } from "./config/security-check";
 
 // Load environment variables
 dotenv.config();
@@ -124,6 +125,9 @@ app.use(
  */
 const startServer = async (): Promise<void> => {
   try {
+    // Dừng ngay nếu production thiếu secret bắt buộc
+    checkSecurityConfig();
+
     console.log("🔧 Initializing database...");
     await initializeDatabase();
 
@@ -178,25 +182,10 @@ const startServer = async (): Promise<void> => {
 
 const seedAdminUser = async (): Promise<void> => {
   try {
-    const { User } = await import("./database/models");
-    const adminExists = await User.findOne({ where: { username: "admin" } });
-    if (!adminExists) {
-      console.log("🌱 Seeding default admin user...");
-      await User.create({
-        username: "admin",
-        email: "admin@webbackupmanager.com",
-        password_hash: "Admin@123",
-        full_name: "System Administrator",
-        role: "admin",
-        status: "active",
-      });
-      console.log(
-        "✅ Admin user created (username: admin, password: Admin@123)",
-      );
-      console.log("⚠️  CHANGE THIS PASSWORD IN PRODUCTION!");
-    }
+    const { seedAdminUser: seed } = await import("./database/seed");
+    await seed();
   } catch (error) {
-    console.log("ℹ️  Admin user seed skipped (may already exist)");
+    console.error("❌ Admin user seed failed:", error);
   }
 };
 
