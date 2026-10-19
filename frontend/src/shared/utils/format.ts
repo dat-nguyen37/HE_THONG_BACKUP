@@ -148,10 +148,6 @@ export function shortHash(hash: string | null | undefined, head = 4, tail = 4): 
   return hash.length <= head + tail + 1 ? hash : `${hash.slice(0, head)}…${hash.slice(-tail)}`
 }
 
-/** @deprecated Dùng <DbTypeTag>; mọi loại CSDL dùng icon trung tính */
-export function getDbIcon(_type: string): string {
-  return 'database'
-}
 
 /** @deprecated Dùng <StatusBadge>. Giữ cho code cũ chưa chuyển. */
 export function getRestoreStatusInfo(status: string) {

@@ -19,15 +19,6 @@ export interface RetentionConfig {
   updatedAt: string
 }
 
-export const FILE_TYPE_OPTIONS = [
-  { value: '*', label: 'All files' },
-  { value: 'sql', label: 'SQL dumps (.sql)' },
-  { value: 'dump', label: 'PostgreSQL dumps (.dump)' },
-  { value: 'gz', label: 'Gzip archives (.gz)' },
-  { value: 'bak', label: 'MSSQL backups (.bak)' },
-  { value: 'bson', label: 'MongoDB dumps (.bson)' },
-]
-
 export const retentionApi = {
   getAll: async () => {
     const res = await request<{ success: boolean; data: RetentionConfig[] }>('/retention', { method: 'GET' })

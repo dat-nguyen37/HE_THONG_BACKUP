@@ -1,210 +1,157 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ConnectionTree, FileItem } from "../../../services/filesApi";
-import { formatFileSize, formatRelativeTime, getDbIcon } from "../../../shared/utils/format";
-import { DB_TYPE_COLORS } from "../constants";
+import { useConnectionFiles, useDeleteFile, useDeleteFilesByConnection, useDownloadFile } from "../hooks/useFiles";
+import Pagination from "../../../shared/components/Pagination";
+import { IconButton } from "../../../shared/components/Button";
+import DbTypeTag from "../../../shared/components/DbTypeTag";
+import Icon from "../../../shared/components/Icon";
+import { EmptyState, ErrorState, SkeletonRows } from "../../../shared/components/States";
+import { useConfirm } from "../../../shared/providers/ConfirmProvider";
+import { errorMessage, useToast } from "../../../shared/providers/ToastProvider";
+import { useCanWrite } from "../../../shared/hooks/useCanWrite";
+import { formatFileSize, formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
+import { cn } from "../../../shared/utils/cn";
 
-interface Props {
-  directories: ConnectionTree[];
-  expandedConnection: string | null;
-  connectionFiles: FileItem[];
-  filePage: number;
-  fileTotalPages: number;
-  fileTotal: number;
-  loadingFiles: boolean;
-  deletingId: string | null;
-  onToggleConnection: (id: string) => void;
-  onDeleteFile: (id: string) => void;
-  onDeleteAllFiles: (id: string, name: string) => void;
-  onFilePageChange: (page: number) => void;
+const FILE_PAGE_SIZE = 10;
+
+/** Mỗi CSDL là một "thư mục" mở ra để xem các bản sao lưu bên trong */
+export default function ConnectionFileList({ directories }: { directories: ConnectionTree[] }) {
+  const [expanded, setExpanded] = useState<string | null>(directories.length === 1 ? directories[0].connectionId : null);
+
+  return (
+    <ul className="flex flex-col gap-3">
+      {directories.map((dir) => (
+        <DirectoryRow
+          key={dir.connectionId}
+          dir={dir}
+          open={expanded === dir.connectionId}
+          onToggle={() => setExpanded((cur) => (cur === dir.connectionId ? null : dir.connectionId))}
+        />
+      ))}
+    </ul>
+  );
 }
 
-export default function ConnectionFileList({
-  directories,
-  expandedConnection,
-  connectionFiles,
-  filePage,
-  fileTotalPages,
-  fileTotal,
-  loadingFiles,
-  deletingId,
-  onToggleConnection,
-  onDeleteFile,
-  onDeleteAllFiles,
-  onFilePageChange,
-}: Props) {
-  const navigate = useNavigate();
+function DirectoryRow({ dir, open, onToggle }: { dir: ConnectionTree; open: boolean; onToggle: () => void }) {
+  const confirm = useConfirm();
+  const toast = useToast();
+  const canWrite = useCanWrite();
+  const deleteAll = useDeleteFilesByConnection();
 
-  if (directories.length === 0) {
-    return (
-      <div className="text-center py-20 bg-surface-container-low border border-outline-variant rounded-xl">
-        <span className="material-symbols-outlined text-7xl text-on-surface-variant/30 mb-4">
-          folder_off
-        </span>
-        <h2 className="font-headline-lg text-headline-lg text-on-surface mb-2">
-          Chưa có file nào
-        </h2>
-        <p className="text-on-surface-variant">
-          Tạo bản sao lưu để xem file tại đây.
-        </p>
-      </div>
-    );
+  async function handleDeleteAll() {
+    const ok = await confirm({
+      title: `Xoá toàn bộ bản sao lưu của ${dir.connectionName}?`,
+      message: `${dir.fileCount} bản sao lưu (${formatFileSize(dir.totalSize)}) sẽ bị xoá vĩnh viễn khỏi MinIO. Không thể hoàn tác.`,
+      confirmLabel: "Xoá tất cả",
+      typeToConfirm: dir.connectionName,
+    });
+    if (!ok) return;
+    deleteAll.mutate(dir.connectionId, {
+      onSuccess: () => toast.success(`Đã xoá bản sao lưu của "${dir.connectionName}"`),
+      onError: (err) => toast.error(errorMessage(err, "Xoá thất bại")),
+    });
   }
 
   return (
-    <div className="space-y-3">
-      {directories.map((dir) => {
-        const isExpanded = expandedConnection === dir.connectionId;
-        const dbColor = DB_TYPE_COLORS[dir.connectionType] || "#666";
-
-        return (
-          <div
-            key={dir.connectionId}
-            className="bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden"
-          >
-            {/* Connection Header */}
-            <div
-              onClick={() => onToggleConnection(dir.connectionId)}
-              className="flex items-center justify-between p-4 cursor-pointer hover:bg-surface-container-high transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <span
-                  className={`material-symbols-outlined text-on-surface-variant transition-transform ${isExpanded ? "rotate-90" : ""}`}
-                >
-                  chevron_right
-                </span>
-                <div
-                  className="w-10 h-10 flex items-center justify-center rounded-lg bg-surface-container-highest"
-                  style={{ borderLeft: `4px solid ${dbColor}` }}
-                >
-                  <span
-                    className="material-symbols-outlined"
-                    style={{ color: dbColor }}
-                  >
-                    {getDbIcon(dir.connectionType)}
-                  </span>
-                </div>
-                <div>
-                  <h3 className="font-headline-sm text-headline-sm text-on-surface">
-                    {dir.connectionName}
-                  </h3>
-                  <p className="text-on-surface-variant text-xs">
-                    {dir.databaseName} • {dir.fileCount} files • Giữ:{" "}
-                    {dir.retentionDays} ngày
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-4">
-                <span className="text-on-surface font-medium text-sm">
-                  {formatFileSize(dir.totalSize)}
-                </span>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onDeleteAllFiles(dir.connectionId, dir.connectionName);
-                  }}
-                  className="material-symbols-outlined text-on-surface-variant hover:text-error text-[18px] p-1 rounded transition-colors"
-                  title="Delete all files"
-                >
-                  delete_sweep
-                </button>
-              </div>
+    <li className="bg-surface-container-low border border-outline-variant rounded-lg overflow-hidden">
+      <div className="flex items-center gap-3 px-4 py-3">
+        <button type="button" onClick={onToggle} aria-expanded={open} className="flex flex-1 items-center gap-3 min-w-0 text-left">
+          <Icon name={open ? "folder_open" : "folder"} size={20} className={open ? "text-primary" : "text-on-surface-variant"} />
+          <div className="min-w-0 flex-1">
+            <p className="text-headline-sm text-on-surface truncate">{dir.connectionName}</p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-body-sm text-on-surface-variant">
+              <DbTypeTag type={dir.connectionType} />
+              <span className="font-mono">{dir.databaseName}</span>
             </div>
-
-            {/* Files (loaded on demand) */}
-            {isExpanded && (
-              <div className="border-t border-outline-variant">
-                {loadingFiles ? (
-                  <div className="flex items-center justify-center py-8">
-                    <svg className="spinner" viewBox="0 0 50 50">
-                      <circle
-                        className="path"
-                        cx="25"
-                        cy="25"
-                        fill="none"
-                        r="20"
-                        strokeWidth="5"
-                      />
-                    </svg>
-                  </div>
-                ) : connectionFiles.length === 0 ? (
-                  <div className="py-8 text-center text-on-surface-variant text-sm">
-                    Không có file trong kết nối này
-                  </div>
-                ) : (
-                  <>
-                    {connectionFiles.map((file) => (
-                      <div
-                        key={file.id}
-                        className="flex items-center justify-between px-6 py-3 hover:bg-surface-container-high transition-colors border-b border-outline-variant last:border-b-0"
-                      >
-                        <div
-                          className="flex items-center gap-3 cursor-pointer flex-1"
-                          onClick={() => navigate(`/files/${file.id}`)}
-                        >
-                          <span className="material-symbols-outlined text-on-surface-variant text-[18px]">
-                            description
-                          </span>
-                          <div>
-                            <p className="text-on-surface text-sm">
-                              {file.filename}
-                            </p>
-                            <p className="text-on-surface-variant text-xs">
-                              {formatRelativeTime(file.createdAt)}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <span className="text-on-surface-variant text-sm">
-                            {formatFileSize(file.fileSize)}
-                          </span>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onDeleteFile(file.id);
-                            }}
-                            disabled={deletingId === file.id}
-                            className="material-symbols-outlined text-on-surface-variant hover:text-error text-[18px] p-1 rounded transition-colors disabled:opacity-50"
-                          >
-                            {deletingId === file.id
-                              ? "hourglass_empty"
-                              : "delete"}
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-
-                    {/* File Pagination */}
-                    {fileTotalPages > 1 && (
-                      <div className="flex items-center justify-between px-6 py-3 bg-surface-container-highest/50">
-                        <span className="text-on-surface-variant text-xs">
-                          Trang {filePage} / {fileTotalPages} ({fileTotal}{" "}
-                          files)
-                        </span>
-                        <div className="flex gap-1">
-                          <button
-                            onClick={() => onFilePageChange(filePage - 1)}
-                            disabled={filePage === 1}
-                            className="px-3 py-1 rounded text-xs bg-surface-container-high text-on-surface-variant hover:text-on-surface disabled:opacity-50"
-                          >
-                            Trước
-                          </button>
-                          <button
-                            onClick={() => onFilePageChange(filePage + 1)}
-                            disabled={filePage === fileTotalPages}
-                            className="px-3 py-1 rounded text-xs bg-surface-container-high text-on-surface-variant hover:text-on-surface disabled:opacity-50"
-                          >
-                            Sau
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
           </div>
-        );
-      })}
+          <div className="hidden sm:flex flex-col items-end text-body-sm shrink-0">
+            <span className="text-on-surface tabular-nums">
+              {dir.fileCount} bản · {formatFileSize(dir.totalSize)}
+            </span>
+            <span className="text-outline">Lưu giữ {dir.retentionDays} ngày</span>
+          </div>
+          <Icon name="expand_more" size={20} className={cn("text-outline transition-transform", open && "rotate-180")} />
+        </button>
+        {canWrite && <IconButton icon="delete_sweep" label={`Xoá toàn bộ bản sao lưu của ${dir.connectionName}`} size="sm" variant="danger" onClick={handleDeleteAll} loading={deleteAll.isPending} />}
+      </div>
+      {open && <DirectoryFiles connectionId={dir.connectionId} />}
+    </li>
+  );
+}
+
+function DirectoryFiles({ connectionId }: { connectionId: string }) {
+  const navigate = useNavigate();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const canWrite = useCanWrite();
+  const [page, setPage] = useState(1);
+  const filesQuery = useConnectionFiles(connectionId, page, FILE_PAGE_SIZE, true);
+  const deleteFile = useDeleteFile();
+  const download = useDownloadFile();
+  const data = filesQuery.data;
+
+  async function handleDelete(f: FileItem) {
+    const ok = await confirm({
+      title: "Xoá bản sao lưu?",
+      message: (
+        <>
+          <span className="font-mono text-on-surface break-all">{f.filename}</span> sẽ bị xoá khỏi MinIO. Không thể hoàn tác.
+        </>
+      ),
+      confirmLabel: "Xoá",
+    });
+    if (!ok) return;
+    deleteFile.mutate(f.id, {
+      onSuccess: () => toast.success("Đã xoá bản sao lưu"),
+      onError: (err) => toast.error(errorMessage(err, "Xoá thất bại")),
+    });
+  }
+
+  if (filesQuery.isPending) return <div className="border-t border-outline-variant"><SkeletonRows rows={3} /></div>;
+  if (filesQuery.isError) {
+    return <ErrorState variant="inline" className="m-3" message={errorMessage(filesQuery.error)} onRetry={() => filesQuery.refetch()} />;
+  }
+  if (!data || data.files.length === 0) return <EmptyState compact icon="draft" title="Không có file" className="border-t border-outline-variant" />;
+
+  return (
+    <div className="border-t border-outline-variant">
+      <ul className="divide-y divide-outline-variant">
+        {data.files.map((f) => (
+          <li key={f.id} className="flex items-center gap-3 px-4 py-2.5 hover:bg-surface-container/60">
+            <button type="button" onClick={() => navigate(`/files/${f.id}`)} className="flex-1 min-w-0 text-left">
+              <p className="text-body-sm font-mono text-on-surface truncate" title={f.filename}>
+                {f.filename}
+              </p>
+              <p className="text-body-sm text-outline" title={formatTimestamp(f.createdAt)}>
+                {formatRelativeTime(f.createdAt)}
+              </p>
+            </button>
+            <span className="text-body-sm text-on-surface-variant tabular-nums shrink-0">{formatFileSize(f.fileSize)}</span>
+            <div className="flex items-center shrink-0">
+              <IconButton
+                icon="download"
+                label="Tải về"
+                size="sm"
+                loading={download.isPending && download.variables === f.id}
+                onClick={() => download.mutate(f.id, { onError: (err) => toast.error(errorMessage(err, "Không tải được")) })}
+              />
+              {canWrite && (
+                <>
+                  <IconButton icon="settings_backup_restore" label="Khôi phục từ bản này" size="sm" onClick={() => navigate(`/restores?backupId=${f.id}`)} />
+                  <IconButton icon="delete" label="Xoá" size="sm" variant="danger" onClick={() => handleDelete(f)} />
+                </>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {data.totalPages > 1 && (
+        <div className="border-t border-outline-variant">
+          <Pagination page={page} totalPages={data.totalPages} total={data.total} pageSize={FILE_PAGE_SIZE} onPageChange={setPage} />
+        </div>
+      )}
     </div>
   );
 }
+

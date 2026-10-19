@@ -52,42 +52,6 @@ export interface RestoreProgress {
   estimatedRemainingMs: number | null
 }
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
-const STATUS_MAP: Record<string, { label: string; color: string; bgColor: string }> = {
-  pending: { label: 'Pending', color: 'text-on-surface-variant', bgColor: 'bg-on-surface-variant/10' },
-  downloading: { label: 'Downloading', color: 'text-primary', bgColor: 'bg-primary/10' },
-  creating_safety_snapshot: { label: 'Snapshot', color: 'text-primary', bgColor: 'bg-primary/10' },
-  restoring: { label: 'Restoring', color: 'text-primary', bgColor: 'bg-primary/10' },
-  completed: { label: 'Completed', color: 'text-success', bgColor: 'bg-success/10' },
-  failed: { label: 'Failed', color: 'text-error', bgColor: 'bg-error/10' },
-  cancelled: { label: 'Cancelled', color: 'text-on-surface-variant', bgColor: 'bg-on-surface-variant/10' },
-}
-
-export function getStatusInfo(status: RestoreStatus) {
-  return STATUS_MAP[status] || STATUS_MAP.pending
-}
-
-const LOG_COLORS: Record<string, string> = {
-  info: 'text-on-surface',
-  warning: 'text-warning',
-  error: 'text-error',
-  debug: 'text-on-surface-variant',
-}
-
-export function getLogColor(level: LogLevel): string {
-  return LOG_COLORS[level] || 'text-on-surface'
-}
-
-export function formatDurationMs(ms: number | null): string {
-  if (!ms) return 'N/A'
-  if (ms < 1000) return `${ms}ms`
-  const seconds = Math.floor(ms / 1000)
-  if (seconds < 60) return `${seconds}s`
-  const minutes = Math.floor(seconds / 60)
-  return `${minutes}m ${seconds % 60}s`
-}
-
 // ─── API Calls ──────────────────────────────────────────────────────────────
 
 export interface PaginatedRestores {

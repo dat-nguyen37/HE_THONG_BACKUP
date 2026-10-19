@@ -1,196 +1,128 @@
 import { useState } from "react";
-import { Connection } from "../../../shared/types";
+import { Connection } from "../../../services/connectionsApi";
 import { RetentionConfig } from "../../../services/retentionApi";
-import { formatRelativeTime } from "../../../shared/utils/format";
-import {
-  useRetentions,
-  useToggleRetention,
-  useDeleteRetention,
-} from "../hooks/useFiles";
+import { useRetentions, useToggleRetention, useDeleteRetention } from "../hooks/useFiles";
 import RetentionFormModal from "./RetentionFormModal";
+import DataTable, { Column } from "../../../shared/components/DataTable";
+import Button, { IconButton } from "../../../shared/components/Button";
+import { Switch } from "../../../shared/components/Field";
+import { EmptyState } from "../../../shared/components/States";
+import { useConfirm } from "../../../shared/providers/ConfirmProvider";
+import { errorMessage, useToast } from "../../../shared/providers/ToastProvider";
+import { useCanWrite } from "../../../shared/hooks/useCanWrite";
+import { formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
+import { fileTypesLabel } from "../constants";
 
-interface Props {
-  connections: Connection[];
-}
-
-export default function RetentionTab({ connections }: Props) {
+export default function RetentionTab({ connections }: { connections: Connection[] }) {
   const retentionsQuery = useRetentions();
   const toggleMutation = useToggleRetention();
   const deleteMutation = useDeleteRetention();
-
-  const [showModal, setShowModal] = useState(false);
-  const [editingRetention, setEditingRetention] =
-    useState<RetentionConfig | null>(null);
-
-  const retentions = retentionsQuery.data ?? [];
-  const [retPage, setRetPage] = useState(1);
-  const retLimit = 10;
-  const retTotalPages = Math.max(1, Math.ceil(retentions.length / retLimit));
-  const paginatedRetentions = retentions.slice(
-    (retPage - 1) * retLimit,
-    retPage * retLimit
-  );
+  const confirm = useConfirm();
+  const toast = useToast();
+  const canWrite = useCanWrite();
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<RetentionConfig | null>(null);
 
   function openAdd() {
-    setEditingRetention(null);
-    setShowModal(true);
+    setEditing(null);
+    setFormOpen(true);
   }
 
-  function openEdit(config: RetentionConfig) {
-    setEditingRetention(config);
-    setShowModal(true);
+  async function handleDelete(r: RetentionConfig) {
+    const ok = await confirm({
+      title: "Xoá quy tắc lưu giữ?",
+      message: (
+        <>
+          Bản sao lưu của <b className="text-on-surface">{r.connectionName}</b> sẽ không còn tự xoá theo quy tắc <b className="text-on-surface">{r.name}</b>.
+        </>
+      ),
+      confirmLabel: "Xoá quy tắc",
+    });
+    if (!ok) return;
+    deleteMutation.mutate(r.id, {
+      onSuccess: () => toast.success(`Đã xoá quy tắc "${r.name}"`),
+      onError: (err) => toast.error(errorMessage(err, "Xoá thất bại")),
+    });
   }
+
+  const columns: Column<RetentionConfig>[] = [
+    {
+      key: "name",
+      header: "Quy tắc",
+      primary: true,
+      render: (r) => (
+        <div className="min-w-0">
+          <p className="text-on-surface truncate">{r.name}</p>
+          <p className="text-body-sm text-on-surface-variant truncate">{r.connectionName ?? "CSDL đã xoá"}</p>
+        </div>
+      ),
+    },
+    { key: "days", header: "Giữ", align: "right", render: (r) => `${r.retentionDays} ngày` },
+    { key: "types", header: "Áp dụng cho", render: (r) => <span className="text-body-sm font-mono text-on-surface-variant">{fileTypesLabel(r.fileTypes)}</span> },
+    {
+      key: "last",
+      header: "Lần chạy gần nhất",
+      render: (r) =>
+        r.lastRunAt ? (
+          <span className="text-body-sm" title={formatTimestamp(r.lastRunAt)}>
+            {formatRelativeTime(r.lastRunAt)} · xoá {r.lastDeletedCount} bản
+          </span>
+        ) : (
+          <span className="text-body-sm text-outline">Chưa chạy</span>
+        ),
+    },
+    {
+      key: "actions",
+      header: <span className="sr-only">Thao tác</span>,
+      align: "right",
+      hideOnMobile: !canWrite,
+      render: (r) =>
+        canWrite ? (
+          <div className="inline-flex items-center gap-1">
+            <Switch
+              checked={r.isActive}
+              ariaLabel={r.isActive ? `Tắt ${r.name}` : `Bật ${r.name}`}
+              onChange={() => toggleMutation.mutate(r.id, { onError: (err) => toast.error(errorMessage(err, "Không đổi được trạng thái")) })}
+            />
+            <IconButton
+              icon="edit"
+              label={`Sửa ${r.name}`}
+              size="sm"
+              onClick={() => {
+                setEditing(r);
+                setFormOpen(true);
+              }}
+            />
+            <IconButton icon="delete" label={`Xoá ${r.name}`} size="sm" variant="danger" onClick={() => handleDelete(r)} />
+          </div>
+        ) : (
+          <span className="text-body-sm text-on-surface-variant">{r.isActive ? "Đang bật" : "Đang tắt"}</span>
+        ),
+    },
+  ];
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-4">
-        <p className="text-on-surface-variant text-sm">
-          Tự động xóa file cũ hơn số ngày cấu hình
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-body-md text-on-surface-variant max-w-2xl">
+          Tự xoá bản sao lưu cũ để tiết kiệm dung lượng. Mỗi CSDL luôn giữ lại vài bản mới nhất (mặc định 3), kể cả khi đã quá hạn.
         </p>
-        <button
-          onClick={openAdd}
-          className="bg-primary text-on-primary px-4 py-2 rounded-lg font-label-md text-label-md flex items-center gap-1.5 active:scale-95 transition-all"
-        >
-          <span className="material-symbols-outlined text-[18px]">add</span>
-          Thêm quy tắc
-        </button>
+        {canWrite && (
+          <Button variant="primary" icon="add" onClick={openAdd} disabled={connections.length === 0}>
+            Thêm quy tắc
+          </Button>
+        )}
       </div>
-
-      {retentionsQuery.isPending ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-14 bg-surface-container-low border border-outline-variant rounded-lg animate-pulse"
-            />
-          ))}
-        </div>
-      ) : paginatedRetentions.length === 0 ? (
-        <div className="text-center py-16 bg-surface-container-low border border-outline-variant rounded-xl">
-          <span className="material-symbols-outlined text-6xl text-on-surface-variant/30 mb-4">
-            schedule
-          </span>
-          <h2 className="font-headline-lg text-headline-lg text-on-surface mb-2">
-            Chưa có quy tắc retention
-          </h2>
-          <p className="text-on-surface-variant">
-            Thêm quy tắc để tự động xóa file cũ.
-          </p>
-        </div>
-      ) : (
-        <>
-          <div className="bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-outline-variant text-on-surface-variant text-[11px] font-medium uppercase tracking-wider">
-                  <th className="text-left px-6 py-3">Tên</th>
-                  <th className="text-left px-6 py-3">Kết nối</th>
-                  <th className="text-left px-6 py-3">Giữ (ngày)</th>
-                  <th className="text-left px-6 py-3">Loại file</th>
-                  <th className="text-left px-6 py-3">Lần chạy cuối</th>
-                  <th className="text-left px-6 py-3">Kích hoạt</th>
-                  <th className="text-right px-6 py-3">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedRetentions.map((ret) => (
-                  <tr
-                    key={ret.id}
-                    className="border-b border-outline-variant last:border-b-0 hover:bg-surface-container-high transition-colors"
-                  >
-                    <td className="px-6 py-3.5 text-on-surface text-sm font-medium">
-                      {ret.name}
-                    </td>
-                    <td className="px-6 py-3.5 text-on-surface-variant text-sm">
-                      {ret.connectionName || "N/A"}
-                    </td>
-                    <td className="px-6 py-3.5 text-on-surface text-sm">
-                      {ret.retentionDays} ngày
-                    </td>
-                    <td className="px-6 py-3.5">
-                      <span className="text-xs px-2 py-1 rounded bg-surface-container-highest text-on-surface-variant">
-                        {ret.fileTypes.includes("*")
-                          ? "Tất cả"
-                          : ret.fileTypes.join(", ")}
-                      </span>
-                    </td>
-                    <td className="px-6 py-3.5 text-on-surface-variant text-sm">
-                      {ret.lastRunAt
-                        ? formatRelativeTime(ret.lastRunAt)
-                        : "Chưa chạy"}
-                    </td>
-                    <td className="px-6 py-3.5">
-                      <button
-                        onClick={() => toggleMutation.mutate(ret.id)}
-                        className={`w-10 h-5 rounded-full transition-colors ${ret.isActive ? "bg-primary" : "bg-surface-container-highest"}`}
-                      >
-                        <div
-                          className={`w-4 h-4 rounded-full bg-white transition-transform ${ret.isActive ? "translate-x-5" : "translate-x-0.5"}`}
-                        />
-                      </button>
-                    </td>
-                    <td className="px-6 py-3.5 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <button
-                          onClick={() => openEdit(ret)}
-                          className="material-symbols-outlined text-on-surface-variant hover:text-primary text-[18px] p-1 rounded transition-colors"
-                        >
-                          edit
-                        </button>
-                        <button
-                          onClick={() => {
-                            if (confirm("Xóa cấu hình retention này?"))
-                              deleteMutation.mutate(ret.id);
-                          }}
-                          className="material-symbols-outlined text-on-surface-variant hover:text-error text-[18px] p-1 rounded transition-colors"
-                        >
-                          delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Pagination */}
-          {retTotalPages > 1 && (
-            <div className="flex items-center justify-between mt-4 p-4 bg-surface-container-low border border-outline-variant rounded-xl">
-              <span className="text-on-surface-variant text-sm">
-                Page {retPage} of {retTotalPages}
-              </span>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setRetPage((p) => Math.max(1, p - 1))}
-                  disabled={retPage === 1}
-                  className="px-4 py-2 rounded-lg text-sm bg-surface-container-high text-on-surface-variant hover:text-on-surface disabled:opacity-50"
-                >
-                  ← Previous
-                </button>
-                <button
-                  onClick={() =>
-                    setRetPage((p) => Math.min(retTotalPages, p + 1))
-                  }
-                  disabled={retPage === retTotalPages}
-                  className="px-4 py-2 rounded-lg text-sm bg-surface-container-high text-on-surface-variant hover:text-on-surface disabled:opacity-50"
-                >
-                  Next →
-                </button>
-              </div>
-            </div>
-          )}
-        </>
-      )}
-
-      {/* Modal */}
-      {showModal && (
-        <RetentionFormModal
-          editingRetention={editingRetention}
-          connections={connections}
-          onClose={() => setShowModal(false)}
-        />
-      )}
+      <DataTable
+        columns={columns}
+        rows={retentionsQuery.data}
+        rowKey={(r) => r.id}
+        loading={retentionsQuery.isPending}
+        error={retentionsQuery.error}
+        onRetry={() => retentionsQuery.refetch()}
+        empty={<EmptyState compact icon="auto_delete" title="Chưa có quy tắc lưu giữ" description="Không có quy tắc nào → bản sao lưu được giữ mãi." />}
+      />
+      <RetentionFormModal open={formOpen} editing={editing} connections={connections} onClose={() => setFormOpen(false)} />
     </div>
   );
 }

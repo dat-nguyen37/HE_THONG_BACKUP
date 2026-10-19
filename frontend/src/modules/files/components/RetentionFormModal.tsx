@@ -1,165 +1,110 @@
-import { useState } from "react";
-import { Connection } from "../../../shared/types";
+import { FormEvent, useState } from "react";
+import { Connection } from "../../../services/connectionsApi";
 import { RetentionConfig } from "../../../services/retentionApi";
-import { FILE_TYPE_OPTIONS } from "../../../shared/types";
-import {
-  useCreateRetention,
-  useUpdateRetention,
-} from "../hooks/useFiles";
+import { useCreateRetention, useUpdateRetention } from "../hooks/useFiles";
+import Modal from "../../../shared/components/Modal";
+import Button from "../../../shared/components/Button";
+import { Checkbox, Field, Input, Select } from "../../../shared/components/Field";
+import { ErrorState } from "../../../shared/components/States";
+import { errorMessage, useToast } from "../../../shared/providers/ToastProvider";
+import { RETENTION_FILE_TYPES } from "../constants";
 
 interface Props {
-  editingRetention: RetentionConfig | null;
+  open: boolean;
+  editing: RetentionConfig | null;
   connections: Connection[];
   onClose: () => void;
 }
 
-export default function RetentionFormModal({
-  editingRetention,
-  connections,
-  onClose,
-}: Props) {
+export default function RetentionFormModal(props: Props) {
+  return props.open ? <RetentionForm key={props.editing?.id ?? "new"} {...props} /> : null;
+}
+
+function RetentionForm({ editing, connections, onClose }: Props) {
+  const toast = useToast();
   const createMutation = useCreateRetention();
   const updateMutation = useUpdateRetention();
-
-  const [form, setForm] = useState({
-    connectionId: editingRetention?.connectionId || connections[0]?.id || "",
-    name: editingRetention?.name || "",
-    retentionDays: editingRetention?.retentionDays || 30,
-    fileTypes: editingRetention?.fileTypes || ["*"],
-  });
+  const [connectionId, setConnectionId] = useState(editing?.connectionId ?? connections[0]?.id ?? "");
+  const [name, setName] = useState(editing?.name ?? "");
+  const [days, setDays] = useState(editing?.retentionDays ?? 30);
+  /** Rỗng = mọi loại file */
+  const [types, setTypes] = useState<string[]>((editing?.fileTypes ?? []).filter((t) => t !== "*"));
+  const [error, setError] = useState<string | null>(null);
 
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
-  function toggleFileType(fileType: string) {
-    setForm((prev) => {
-      const types = prev.fileTypes.includes(fileType)
-        ? prev.fileTypes.filter((t) => t !== fileType)
-        : [...prev.fileTypes, fileType];
-      return { ...prev, fileTypes: types.length > 0 ? types : ["*"] };
-    });
+  function toggleType(t: string) {
+    setTypes((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
   }
 
-  function handleSave() {
-    if (editingRetention) {
-      updateMutation.mutate(
-        {
-          id: editingRetention.id,
-          data: {
-            name: form.name,
-            retentionDays: form.retentionDays,
-            fileTypes: form.fileTypes,
-          },
-        },
-        { onSuccess: onClose }
-      );
-    } else {
-      createMutation.mutate(form, { onSuccess: onClose });
-    }
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const fileTypes = types.length ? types : ["*"];
+    const done = () => {
+      toast.success(editing ? `Đã cập nhật "${name}"` : `Đã thêm quy tắc "${name}"`);
+      onClose();
+    };
+    const onError = (err: unknown) => setError(errorMessage(err, "Lưu thất bại"));
+    if (editing) updateMutation.mutate({ id: editing.id, data: { name: name.trim(), retentionDays: days, fileTypes } }, { onSuccess: done, onError });
+    else createMutation.mutate({ connectionId, name: name.trim(), retentionDays: days, fileTypes }, { onSuccess: done, onError });
   }
+
+  const isValid = !!connectionId && !!name.trim() && days >= 1;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6 w-full max-w-lg mx-4 shadow-2xl">
-        <h2 className="font-headline-sm text-headline-sm text-on-surface mb-5">
-          {editingRetention ? "Edit Retention Rule" : "New Retention Rule"}
-        </h2>
-
-        <div className="space-y-4">
-          <div className="flex flex-col gap-1.5">
-            <label className="font-label-md text-label-md text-on-surface-variant">
-              Name
-            </label>
-            <input
-              type="text"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="e.g., Daily cleanup"
-              className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="font-label-md text-label-md text-on-surface-variant">
-              Connection
-            </label>
-            <select
-              value={form.connectionId}
-              onChange={(e) =>
-                setForm({ ...form, connectionId: e.target.value })
-              }
-              className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none"
-            >
-              <option value="">Select connection</option>
+    <Modal
+      open
+      onClose={onClose}
+      dismissible={!isSaving}
+      title={editing ? "Sửa quy tắc lưu giữ" : "Thêm quy tắc lưu giữ"}
+      description="Bản sao lưu cũ hơn số ngày cấu hình sẽ tự bị xoá khỏi MinIO. Mỗi CSDL luôn giữ lại vài bản mới nhất (mặc định 3)."
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={isSaving}>
+            Huỷ
+          </Button>
+          <Button variant="primary" type="submit" form="retention-form" loading={isSaving} disabled={!isValid}>
+            {editing ? "Lưu thay đổi" : "Thêm quy tắc"}
+          </Button>
+        </>
+      }
+    >
+      <form id="retention-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <Field label="CSDL" required hint={editing ? "Không đổi được CSDL của quy tắc đã tạo" : undefined}>
+          {(id) => (
+            <Select id={id} value={connectionId} disabled={!!editing} onChange={(e) => setConnectionId(e.target.value)}>
               {connections.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name} ({c.type})
+                  {c.name}
                 </option>
               ))}
-            </select>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="font-label-md text-label-md text-on-surface-variant">
-              Retention Days
-            </label>
-            <input
-              type="number"
-              value={form.retentionDays}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  retentionDays: parseInt(e.target.value) || 30,
-                })
-              }
-              min="1"
-              className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="font-label-md text-label-md text-on-surface-variant">
-              File Types
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {FILE_TYPE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => toggleFileType(opt.value)}
-                  className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
-                    form.fileTypes.includes(opt.value)
-                      ? "bg-primary text-on-primary"
-                      : "bg-surface-container-highest text-on-surface-variant hover:text-on-surface"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
+            </Select>
+          )}
+        </Field>
+        <div className="grid grid-cols-[1fr_8rem] gap-4">
+          <Field label="Tên quy tắc" required>
+            {(id) => <Input id={id} value={name} placeholder="VD: Giữ 30 ngày" onChange={(e) => setName(e.target.value)} />}
+          </Field>
+          <Field label="Giữ (ngày)" required>
+            {(id) => <Input id={id} type="number" min={1} max={3650} value={days || ""} onChange={(e) => setDays(parseInt(e.target.value) || 0)} />}
+          </Field>
         </div>
-
-        <div className="flex gap-3 mt-6">
-          <button
-            onClick={onClose}
-            className="flex-1 py-2.5 text-on-surface-variant hover:text-on-surface transition-colors active:scale-95"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={
-              isSaving || !form.connectionId || !form.name
-            }
-            className="flex-[2] py-2.5 bg-primary text-on-primary rounded-lg font-headline-sm active:scale-95 transition-all disabled:opacity-50"
-          >
-            {isSaving
-              ? "Saving..."
-              : editingRetention
-                ? "Update"
-                : "Create"}
-          </button>
-        </div>
-      </div>
-    </div>
+        <Field label="Áp dụng cho" hint="Không chọn = mọi loại file">
+          <div className="grid grid-cols-2 gap-2">
+            {RETENTION_FILE_TYPES.map((t) => (
+              <Checkbox
+                key={t.value}
+                checked={types.includes(t.value)}
+                onChange={() => toggleType(t.value)}
+                label={<span className="font-mono">{t.label}</span>}
+                description={t.hint}
+              />
+            ))}
+          </div>
+        </Field>
+        {error && <ErrorState variant="inline" title="Không lưu được" message={error} />}
+      </form>
+    </Modal>
   );
 }

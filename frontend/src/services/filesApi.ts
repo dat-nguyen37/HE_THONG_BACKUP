@@ -42,7 +42,7 @@ export interface FileDetail {
   type: string
   s3Key?: string
   s3Bucket?: string
-  s3Region?: string
+  checksum?: string | null
 }
 
 export interface StorageStats {
@@ -53,42 +53,6 @@ export interface StorageStats {
   capacityGB: number
   usedPercent: number
   byConnection: { connectionId: string; connectionName: string; connectionType: string; totalBackups: number; totalOriginalSize: number }[]
-}
-
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
-export function formatFileSize(bytes: number | null): string {
-  if (bytes === null || bytes === 0) return '0 B'
-  const k = 1024
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB']
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i]
-}
-
-export function formatRelativeTime(date: string | null): string {
-  if (!date) return 'N/A'
-  const d = new Date(date)
-  const now = new Date()
-  const diffMs = now.getTime() - d.getTime()
-  const diffMins = Math.floor(diffMs / 60000)
-  const diffHours = Math.floor(diffMins / 60)
-  const diffDays = Math.floor(diffHours / 24)
-  if (diffMins < 1) return 'Just now'
-  if (diffMins < 60) return `${diffMins}m ago`
-  if (diffHours < 24) return `${diffHours}h ago`
-  if (diffDays === 1) return 'Yesterday'
-  return d.toLocaleDateString()
-}
-
-const DB_TYPE_ICONS: Record<string, string> = {
-  postgresql: 'pets',
-  mysql: 'water_drop',
-  mongodb: 'eco',
-  mssql: 'storage',
-}
-
-export function getDbIcon(type: DatabaseType): string {
-  return DB_TYPE_ICONS[type] || 'database'
 }
 
 // ─── API Calls ──────────────────────────────────────────────────────────────

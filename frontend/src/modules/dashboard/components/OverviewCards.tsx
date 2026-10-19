@@ -52,7 +52,7 @@ export default function OverviewCards({ overview, health }: Props) {
         <span className={cn(overview.backupsLast24h > 0 && "text-on-surface")}>+{formatNumber(overview.backupsLast24h)}</span> trong 24 giờ
       </KpiCard>
       <KpiCard label="Dung lượng" icon="hard_drive" to="/files" value={formatFileSize(overview.totalStorageBytes)}>
-        Trên MinIO
+        Tổng các bản sao lưu
       </KpiCard>
     </div>
   );

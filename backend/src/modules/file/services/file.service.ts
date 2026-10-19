@@ -280,7 +280,7 @@ const fileService = {
       type: backup.type || 'manual',
       s3Key: backup.filePath?.startsWith('minio:') ? backup.filePath.replace('minio:', '') : undefined,
       s3Bucket: backup.filePath?.startsWith('minio:') ? BUCKET_NAME : undefined,
-      s3Region: backup.filePath?.startsWith('minio:') ? 'us-east-1' : undefined,
+      checksum: backup.checksum ?? null,
     };
   },
 };

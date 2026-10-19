@@ -25,7 +25,7 @@ export interface FileDetail extends BackupFile {
   type: string;
   s3Key?: string;
   s3Bucket?: string;
-  s3Region?: string;
+  checksum?: string | null;
 }
 
 export interface StorageStats {

@@ -1,47 +1,40 @@
 import { StorageStats } from "../../../services/filesApi";
-import { formatFileSize } from "../../../shared/utils/format";
+import Card from "../../../shared/components/Card";
+import { ProgressBar, Skeleton } from "../../../shared/components/States";
+import { formatFileSize, formatNumber } from "../../../shared/utils/format";
 
-interface Props {
-  stats: StorageStats | undefined;
-}
-
-export default function StorageStatsCard({ stats }: Props) {
-  if (!stats) return null;
+/** Dung lượng MinIO đã dùng so với hạn mức (STORAGE_CAPACITY_GB ở backend) */
+export default function StorageStatsCard({ stats }: { stats: StorageStats | undefined }) {
+  if (!stats) return <Skeleton className="h-[108px] w-full rounded-lg" />;
+  const pct = stats.usedPercent || 0;
+  const tone = pct >= 90 ? "error" : pct >= 75 ? "warning" : "primary";
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
-      <div className="lg:col-span-2 bg-surface-container-low border border-outline-variant rounded-xl p-5">
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-on-surface-variant text-xs uppercase tracking-wider font-medium">
-            Dung lượng đã dùng
+    <Card className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-5 items-center">
+      <div className="flex flex-col gap-3 min-w-0">
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <span className="text-headline-lg-mobile text-on-surface tabular-nums">{formatFileSize(stats.totalOriginalSize)}</span>
+          <span className="text-body-md text-on-surface-variant">
+            / {stats.capacityGB} GB đã dùng trên MinIO
           </span>
         </div>
-        <div className="flex items-end gap-3 mb-4">
-          <span className="font-headline-lg text-headline-lg text-on-surface">
-            {formatFileSize(stats.totalOriginalSize)}
-          </span>
-          <span className="text-on-surface-variant text-sm mb-1">
-            / {stats.capacityGB || 100} GB dung lượng
-          </span>
-        </div>
-        <div className="w-full bg-surface-container-highest h-2 rounded-full overflow-hidden mb-4">
-          <div
-            className="h-full bg-primary rounded-full"
-            style={{ width: `${stats.usedPercent || 0}%` }}
-          />
-        </div>
+        <ProgressBar value={pct} tone={tone} />
+        {pct >= 75 && (
+          <p className={tone === "error" ? "text-body-sm text-error" : "text-body-sm text-warning"}>
+            Sắp hết dung lượng ({pct}%). Giảm thời gian lưu giữ hoặc tăng hạn mức.
+          </p>
+        )}
       </div>
-      <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex flex-col items-center justify-center">
-        <span className="material-symbols-outlined text-primary text-4xl mb-3">
-          folder
-        </span>
-        <span className="text-on-surface-variant text-xs uppercase tracking-wider font-medium mb-1">
-          Tổng số file
-        </span>
-        <span className="font-headline-lg text-headline-lg text-on-surface">
-          {stats.totalBackups}
-        </span>
-      </div>
-    </div>
+      <dl className="flex gap-8 md:pl-6 md:border-l border-outline-variant">
+        <div>
+          <dt className="text-body-sm text-on-surface-variant">Bản sao lưu</dt>
+          <dd className="text-headline-md text-on-surface tabular-nums">{formatNumber(stats.totalBackups)}</dd>
+        </div>
+        <div>
+          <dt className="text-body-sm text-on-surface-variant">Đã dùng</dt>
+          <dd className="text-headline-md text-on-surface tabular-nums">{pct}%</dd>
+        </div>
+      </dl>
+    </Card>
   );
 }
