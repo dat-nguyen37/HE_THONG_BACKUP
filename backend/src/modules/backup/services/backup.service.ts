@@ -1,8 +1,8 @@
-import { spawn, execFileSync } from "child_process";
+import { spawn, execFileSync, ChildProcess } from "child_process";
 import path from "path";
 import fs from "fs";
-import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { s3Client, BUCKET_NAME } from "../../../config/minio";
+import { deleteMinIOFile } from "../../../config/minio";
+import { uploadFileToS3 } from "../../../utils/s3-file";
 import backupRepository from "../repositories/backup.repository";
 import connectionRepository from "../repositories/connection.repository";
 import encryptionService from "../../connection/services/encryption.service";
@@ -18,7 +18,6 @@ import {
   formatFileSize,
   formatDuration,
 } from "../../../utils/dump-command";
-import { calculateBufferChecksum } from "../../../utils/checksum";
 import { safeFileComponent } from "../../../utils/command-safety";
 import notificationService from "../../email/services/notification.service";
 import alertService from "../../alert/services/alert.service";
@@ -37,17 +36,23 @@ if (!fs.existsSync(BACKUP_DIR)) {
 }
 
 // Store active backups for progress tracking
-const activeBackups = new Map<
-  string,
-  {
-    status: string;
-    progress: number;
-    currentStage: string;
-    startedAt: number;
-    dumpSize: number | null;
-    totalSize: number | null;
+interface ActiveBackup {
+  status: string;
+  progress: number;
+  currentStage: string;
+  startedAt: number;
+  dumpSize: number | null;
+  totalSize: number | null;
+  cancelled: boolean;
+  proc: ChildProcess | null;
+}
+const activeBackups = new Map<string, ActiveBackup>();
+
+class BackupCancelledError extends Error {
+  constructor() {
+    super("Backup cancelled");
   }
->();
+}
 
 const backupService = {
   /**
@@ -132,14 +137,22 @@ const backupService = {
     const s3Key = `${connInfo.type}/${safeDbName}/${filename}`;
 
     // Initialize progress tracking
-    activeBackups.set(backupId, {
+    const progressInfo: ActiveBackup = {
       status: "dumping",
       progress: 0,
       currentStage: "Connecting to database...",
       startedAt: Date.now(),
       dumpSize: null,
       totalSize: null,
-    });
+      cancelled: false,
+      proc: null,
+    };
+    activeBackups.set(backupId, progressInfo);
+    const throwIfCancelled = () => {
+      if (progressInfo.cancelled) throw new BackupCancelledError();
+    };
+    // MongoDB: tempFilePath là thư mục dump, file upload là .tar.gz
+    const tarPath = `${tempFilePath}.tar.gz`;
 
     try {
       // Update status to dumping
@@ -152,11 +165,11 @@ const backupService = {
       });
       // Execute dump
       await backupService.executeCommand(command, args, backupId, env);
+      throwIfCancelled();
 
       // Get file size - for MongoDB it's a directory, need to tar.gz it first
       let uploadFilePath = tempFilePath;
       if (connInfo.type === "mongodb") {
-        const tarPath = `${tempFilePath}.tar.gz`;
         // mongodump --out=<path> creates <path>/<databaseName>/ directory
         // tempFilePath for MongoDB is already a directory path (no extension)
         const dumpDirName = path.basename(tempFilePath);
@@ -169,54 +182,28 @@ const backupService = {
       const fileSize = stats.size;
 
       // Update progress to uploading
-      const progressInfo = activeBackups.get(backupId);
-      if (progressInfo) {
-        progressInfo.status = "uploading";
-        progressInfo.progress = 70;
-        progressInfo.currentStage = "Uploading to MinIO...";
-        progressInfo.dumpSize = fileSize;
-      }
+      throwIfCancelled();
+      progressInfo.status = "uploading";
+      progressInfo.progress = 70;
+      progressInfo.currentStage = "Uploading to MinIO...";
+      progressInfo.dumpSize = fileSize;
 
       await backupRepository.updateStatus(backupId, "uploading", {
         progress: 70,
         fileSize,
       });
 
-      // Upload to MinIO
-      const fileBuffer = fs.readFileSync(uploadFilePath);
+      // Upload to MinIO (stream, tính SHA256 không nạp cả file vào RAM)
+      const { checksum } = await uploadFileToS3(uploadFilePath, s3Key);
+      console.log(`✅ Uploaded to MinIO: ${s3Key} (checksum ${checksum})`);
 
-      // Calculate SHA256 checksum
-      const checksum = calculateBufferChecksum(fileBuffer);
-      console.log(`🔐 Checksum: ${checksum}`);
-
-      await s3Client.send(
-        new PutObjectCommand({
-          Bucket: BUCKET_NAME,
-          Key: s3Key,
-          Body: fileBuffer,
-          ContentType: "application/octet-stream",
-        }),
-      );
-      console.log(`✅ Uploaded to MinIO: ${s3Key}`);
-
-      // Delete temp files
-      if (connInfo.type === "mongodb") {
-        // Delete tar.gz file
-        if (fs.existsSync(uploadFilePath)) {
-          fs.unlinkSync(uploadFilePath);
-          console.log(`🗑️ Deleted tar.gz: ${uploadFilePath}`);
-        }
-        // Delete dump directory (mongodump creates <outputPath>/<databaseName>/)
-        const dumpDirName = path.basename(tempFilePath);
-        const dumpDir = path.join(BACKUP_DIR, dumpDirName);
-        if (fs.existsSync(dumpDir)) {
-          fs.rmSync(dumpDir, { recursive: true, force: true });
-          console.log(`🗑️ Deleted dump dir: ${dumpDir}`);
-        }
-      } else {
-        fs.unlinkSync(tempFilePath);
-        console.log(`🗑️ Deleted temp file: ${tempFilePath}`);
+      // Bị huỷ trong lúc upload → xoá object vừa upload.
+      // Kiểm tra + đổi trạng thái trong cùng 1 tick để cancelBackup() không lọt vào giữa.
+      if (progressInfo.cancelled) {
+        await deleteMinIOFile(s3Key).catch(() => {});
+        throw new BackupCancelledError();
       }
+      progressInfo.status = "completed";
 
       // Complete
       await backupRepository.updateStatus(backupId, "completed", {
@@ -266,15 +253,23 @@ const backupService = {
         console.error("Retention execution failed:", retentionError);
       }
 
-      // Clean up progress tracking
-      activeBackups.delete(backupId);
     } catch (error: any) {
+      if (error instanceof BackupCancelledError) {
+        // Trạng thái "cancelled" đã được ghi bởi cancelBackup()
+        console.log(`⏹️ Backup ${backupId} cancelled`);
+        return;
+      }
+
       console.error("Backup failed:", error);
 
-      await backupRepository.updateStatus(backupId, "failed", {
-        errorMessage: error.message || "Backup failed",
-        errorStack: error.stack || null,
-      });
+      try {
+        await backupRepository.updateStatus(backupId, "failed", {
+          errorMessage: error.message || "Backup failed",
+          errorStack: error.stack || null,
+        });
+      } catch (dbError) {
+        console.error("Failed to record backup failure:", dbError);
+      }
 
       // Send failure notification
       try {
@@ -305,8 +300,11 @@ const backupService = {
       } catch (notifError) {
         console.error("Notification failed:", notifError);
       }
-
+    } finally {
       activeBackups.delete(backupId);
+      // Dọn file tạm cho mọi kết quả (thành công / lỗi / huỷ)
+      fs.rmSync(tempFilePath, { recursive: true, force: true });
+      fs.rmSync(tarPath, { force: true });
     }
   },
 
@@ -328,6 +326,10 @@ const backupService = {
         },
       });
 
+      // Lưu lại để cancelBackup() có thể kill tiến trình
+      const info = activeBackups.get(backupId);
+      if (info) info.proc = proc;
+
       let stderr = "";
 
       proc.stderr.on("data", (data) => {
@@ -345,7 +347,10 @@ const backupService = {
       });
 
       proc.on("close", (code) => {
-        if (code === 0) {
+        if (info && info.proc === proc) info.proc = null;
+        if (info?.cancelled) {
+          reject(new BackupCancelledError());
+        } else if (code === 0) {
           resolve();
         } else {
           reject(new Error(`Dump command failed with code ${code}: ${stderr}`));
@@ -379,8 +384,16 @@ const backupService = {
       );
     }
 
+    // Đánh dấu huỷ + kill tiến trình dump; executeBackup tự dọn file tạm
+    const info = activeBackups.get(backupId);
+    if (info?.status === "completed") {
+      throw new AppError("Backup already completed", 400, "INVALID_STATUS");
+    }
+    if (info) {
+      info.cancelled = true;
+      info.proc?.kill("SIGTERM");
+    }
     await backupRepository.updateStatus(backupId, "cancelled");
-    activeBackups.delete(backupId);
   },
 
   /**

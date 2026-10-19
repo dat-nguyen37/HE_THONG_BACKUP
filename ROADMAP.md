@@ -21,14 +21,14 @@
 - [x] **(Đã sửa cùng lỗi command injection — mật khẩu MySQL/PG/MSSQL qua env, Mongo/URI được che bằng `maskArgs`)** **Lộ mật khẩu DB trong log restore:** `restore.service.ts:417` chỉ che arg chứa chữ "password" → `-p<secret>`, `-P`, `--uri=mongodb://user:pass@` lưu vào `restore_logs` và trả qua API.
 - [x] **(Đã sửa: URI lưu/trả về không có mật khẩu, mật khẩu ghép lại khi kết nối; bản ghi cũ được bỏ mật khẩu ở lần sửa kế tiếp)** **MongoDB URI (kèm mật khẩu) lưu plaintext và trả về API** (`connection.service.ts:261`).
 - [ ] **Release compose dùng mật khẩu mặc định và public port:** Postgres `postgres/postgres` ở `5423`, MinIO `minioadmin` ở `9003/9004` (`deployment/release/release-docker-compose.yaml`). → Đưa vào env, bỏ `ports:` hoặc bind `127.0.0.1`, đổi mật khẩu.
-- [ ] **Huỷ backup/restore không dừng tiến trình**, job chạy xong ghi đè `cancelled` thành `completed`; huỷ restore khi đang tải vẫn ghi đè DB (`backup.service.ts:358`, `restore.service.ts:625`).
-- [ ] **Restore vẫn chạy khi safety snapshot lỗi**; chỉ PostgreSQL có snapshot, MySQL/Mongo/MSSQL chỉ log "đã tạo"; snapshot không upload, không lưu ID (`restore.service.ts:343-388`).
+- [x] **(Đã sửa: kill tiến trình, không ghi đè `cancelled`, không cho huỷ khi đang ghi DB đích)** **Huỷ backup/restore không dừng tiến trình**, job chạy xong ghi đè `cancelled` thành `completed`; huỷ restore khi đang tải vẫn ghi đè DB (`backup.service.ts:358`, `restore.service.ts:625`).
+- [x] **(Đã sửa: snapshot cho cả 4 loại DB, lưu thành Backup trên MinIO `safety-snapshots/…` + `safetySnapshotId`; snapshot lỗi → huỷ restore; DB đích chưa tồn tại → bỏ qua)** **Restore vẫn chạy khi safety snapshot lỗi**; chỉ PostgreSQL có snapshot, MySQL/Mongo/MSSQL chỉ log "đã tạo"; snapshot không upload, không lưu ID (`restore.service.ts:343-388`).
 - [x] **(Đã sửa)** ✔ **Retention tự động không xoá được gì:** `require("../config/minio")` sai đường dẫn (`file/services/retention-scheduler.service.ts:157`) → MinIO đầy dần.
 - [x] **(Đã sửa)** ✔ **Retention sau backup thủ công không chạy:** `require("./retention.service")` sai đường dẫn (`backup.service.ts:247`).
 - [ ] **FileSync làm phẳng thư mục → mất dữ liệu:** `a/x.txt` và `b/x.txt` cùng ghi vào `dest/x.txt`; với `delete_after_sync` cả 2 file nguồn bị xoá (`filesync-engine.service.ts:255, 361`).
 - [ ] **FileSync run kẹt `running` + rò kết nối SFTP/FTP** khi lỗi (`filesync-engine.service.ts:438`).
-- [ ] **Mongo restore dùng chung thư mục `extracted`** → có thể restore nhầm dump cũ của DB khác (`restore.service.ts:227, 258`).
-- [ ] **Dump > 2 GiB thất bại:** `readFileSync` + `PutObject` một lần (`backup.service.ts:180`, `scheduler.service.ts:221`); restore nạp cả file vào RAM ~3 lần. → Stream + `@aws-sdk/lib-storage`.
+- [x] **(Đã sửa: thư mục tạm riêng mỗi restore, dọn trong finally)** **Mongo restore dùng chung thư mục `extracted`** → có thể restore nhầm dump cũ của DB khác (`restore.service.ts:227, 258`).
+- [~] **(Backup/restore đã stream — giới hạn còn 5 GB/PutObject; CÒN: multipart `@aws-sdk/lib-storage` cho > 5 GB, FileSync vẫn buffer cả file)** **Dump > 2 GiB thất bại:** `readFileSync` + `PutObject` một lần (`backup.service.ts:180`, `scheduler.service.ts:221`); restore nạp cả file vào RAM ~3 lần. → Stream + `@aws-sdk/lib-storage`.
 - [x] **(Đã sửa)** **Xoá connection → lịch backup lỗi mỗi phút mãi mãi** (`scheduler.service.ts:133` truy cập `connection.uri` trước khi kiểm tra null).
 - [x] **(Đã sửa: thêm `.catch` + handler `unhandledRejection`)** **Promise không có `.catch` có thể làm sập server** (`backup.service.ts:84`, `restore.service.ts:94`, `ssh.service.ts:243`); `index.ts` không có handler `unhandledRejection`.
 - [ ] ✔ **Frontend: mọi lỗi 401 `UNAUTHORIZED` bị coi là hết phiên** — nhập sai mật khẩu khi đăng nhập hiện "Phiên đăng nhập đã hết hạn"; nhập sai mật khẩu cũ khi đổi mật khẩu bị đăng xuất (`frontend/src/services/api.ts:167`).
@@ -40,7 +40,7 @@
 - [ ] 2FA yếu: tắt 2FA không kiểm tra mật khẩu, backup code dùng `Math.random`, `/login/2fa` không giới hạn số lần thử
 - [ ] Không có rate limit đăng nhập; thông báo lỗi phân biệt "sai user" / "sai mật khẩu" → dò username, khoá được tài khoản admin
 - [ ] SSH không xác minh host key (MITM)
-- [ ] File tạm không xoá khi lỗi; khởi động lại không reset job kẹt `dumping/uploading/running`; SIGTERM không dừng hết scheduler *(phần SIGTERM đã sửa)*
+- [~] *(file tạm backup/restore đã dọn trong finally)* File tạm không xoá khi lỗi; khởi động lại không reset job kẹt `dumping/uploading/running`; SIGTERM không dừng hết scheduler *(phần SIGTERM đã sửa)*
 - [x] MySQL restore có thể crash vì EPIPE (`restore.service.ts:577`) — đã thêm handler lỗi stdin
 - [x] Path traversal file tạm qua `databaseName` / `backup.filename` — đã dùng `safeFileComponent` / `path.basename`
 - [ ] Cache SSH giữ client chết, tạo trùng khi gọi đồng thời; SSE log không đóng kênh SSH khi đóng trình duyệt (`ssh.controller.ts:229`) → cạn MaxSessions

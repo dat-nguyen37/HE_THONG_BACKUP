@@ -7,13 +7,11 @@ import { AppError } from "../../auth/types/auth.types";
 import { spawn, execFileSync } from "child_process";
 import path from "path";
 import fs from "fs";
-import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { s3Client, BUCKET_NAME } from "../../../config/minio";
+import { uploadFileToS3 } from "../../../utils/s3-file";
 import {
   buildDumpCommand,
   getDumpFileExtension,
 } from "../../../utils/dump-command";
-import { calculateBufferChecksum } from "../../../utils/checksum";
 import { safeFileComponent } from "../../../utils/command-safety";
 import notificationService from "../../email/services/notification.service";
 import filesyncJobService from "../../filesync/services/filesync-job.service";
@@ -144,6 +142,8 @@ const schedulerService = {
 
     // Khai báo backupId ngoài try để catch block có thể access và update status
     let backupId: string | null = null;
+    // Đường dẫn file/thư mục dump tạm — dọn trong finally
+    let tempFilePath: string | null = null;
 
     try {
       // 1. Decrypt password
@@ -175,7 +175,7 @@ const schedulerService = {
         connection.type === "mongodb"
           ? `${safeDbName}_${timestamp}.tar.gz`
           : `${safeDbName}_${timestamp}${getDumpFileExtension(connection.type)}`;
-      const tempFilePath =
+      tempFilePath =
         connection.type === "mongodb"
           ? path.join(BACKUP_DIR, `${safeDbName}_${timestamp}`)
           : path.join(BACKUP_DIR, filename);
@@ -220,36 +220,9 @@ const schedulerService = {
         fileSize,
       });
 
-      // Upload to MinIO
-      const fileBuffer = fs.readFileSync(uploadFilePath);
-
-      // Calculate SHA256 checksum
-      const checksum = calculateBufferChecksum(fileBuffer);
-      console.log(`🔐 Checksum: ${checksum}`);
-
-      await s3Client.send(
-        new PutObjectCommand({
-          Bucket: BUCKET_NAME,
-          Key: s3Key,
-          Body: fileBuffer,
-          ContentType: "application/octet-stream",
-        }),
-      );
-      console.log(`✅ Uploaded to MinIO: ${s3Key}`);
-
-      // Delete temp files
-      if (connection.type === "mongodb") {
-        if (fs.existsSync(uploadFilePath)) {
-          fs.unlinkSync(uploadFilePath);
-        }
-        const dumpDirName = path.basename(tempFilePath);
-        const dumpDir = path.join(BACKUP_DIR, dumpDirName);
-        if (fs.existsSync(dumpDir)) {
-          fs.rmSync(dumpDir, { recursive: true, force: true });
-        }
-      } else {
-        fs.unlinkSync(tempFilePath);
-      }
+      // Upload to MinIO (stream, tính SHA256 không nạp cả file vào RAM)
+      const { checksum } = await uploadFileToS3(uploadFilePath, s3Key);
+      console.log(`✅ Uploaded to MinIO: ${s3Key} (checksum ${checksum})`);
 
       // Complete - update backup record
       await backupRepository.updateStatus(backupId, "completed", {
@@ -311,6 +284,11 @@ const schedulerService = {
       );
     } finally {
       activeScheduledBackups.delete(scheduleId);
+      // Dọn file tạm cho mọi kết quả (thành công / lỗi)
+      if (tempFilePath) {
+        fs.rmSync(tempFilePath, { recursive: true, force: true });
+        fs.rmSync(`${tempFilePath}.tar.gz`, { force: true });
+      }
     }
   },
 
