@@ -2,7 +2,7 @@
  * SSH Server Management API Service
  */
 
-import { request } from './api'
+import { request, API_BASE } from './api'
 
 // ─── Types ──────────────────────────────────────────────────────────────
 
@@ -177,7 +177,7 @@ export const sshApi = {
   // SSE stream - returns EventSource URL
   getContainerLogsStreamUrl: (serverId: string, containerId: string, tail: number = 100) => {
     const token = sessionStorage.getItem('accessToken') || ''
-    return `${import.meta.env.VITE_API_BASE || 'http://localhost:8080/api'}/ssh/servers/${serverId}/containers/${containerId}/logs/stream?tail=${tail}&token=${token}`
+    return `${API_BASE}/ssh/servers/${serverId}/containers/${containerId}/logs/stream?tail=${tail}&token=${token}`
   },
 
   // ── Filesystem ───────────────────────────────────────────────────────

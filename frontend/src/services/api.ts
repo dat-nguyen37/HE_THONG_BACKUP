@@ -3,8 +3,10 @@
  * Handles token refresh and session expiry
  */
 
-const API_BASE =
-  `${import.meta.env.VITE_API_BASE}` || "http://localhost:8080/api";
+// Không đặt VITE_API_BASE: dev gọi thẳng backend local, production dùng cùng origin (nginx proxy /api)
+export const API_BASE: string =
+  import.meta.env.VITE_API_BASE ||
+  (import.meta.env.DEV ? "http://localhost:8080/api" : "/api");
 
 // ─── Error types ────────────────────────────────────────────────────────────
 
@@ -23,6 +25,20 @@ export class ApiError extends Error {
     this.name = "ApiError";
   }
 }
+
+const SESSION_EXPIRED_MESSAGE = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
+
+// Endpoint công khai (không dùng access token) → không refresh token
+const PUBLIC_ENDPOINTS = [
+  "/auth/login",
+  "/auth/login/2fa",
+  "/auth/reset-password",
+  "/auth/forgot-password",
+  "/auth/refresh",
+];
+
+// Endpoint kiểm tra mật khẩu/mã: lỗi UNAUTHORIZED ở đây là "sai thông tin", KHÔNG phải hết phiên
+const CREDENTIAL_ENDPOINTS = [...PUBLIC_ENDPOINTS, "/auth/change-password"];
 
 // ─── Session expiry callback ────────────────────────────────────────────────
 
@@ -52,15 +68,67 @@ function clearTokens() {
   sessionStorage.removeItem("refreshToken");
 }
 
+function expireSession(): never {
+  clearTokens();
+  onSessionExpired?.();
+  throw new ApiError(401, "SESSION_EXPIRED", SESSION_EXPIRED_MESSAGE);
+}
+
+// ─── Response parsing ───────────────────────────────────────────────────────
+
+interface ApiEnvelope {
+  success: boolean;
+  data?: any;
+  error?: ApiErrorData;
+}
+
+/**
+ * Đọc JSON an toàn: nginx trả HTML 502/504 khi backend đang khởi động lại,
+ * 204 không có body → không để SyntaxError lọt ra ngoài.
+ */
+async function parseResponse(response: Response): Promise<ApiEnvelope> {
+  const text = await response.text();
+  if (!text) {
+    return response.ok
+      ? { success: true }
+      : { success: false, error: { code: `HTTP_${response.status}`, message: `Lỗi máy chủ (HTTP ${response.status})` } };
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    return {
+      success: false,
+      error: {
+        code: response.status >= 500 ? "SERVER_UNAVAILABLE" : `HTTP_${response.status}`,
+        message:
+          response.status >= 500
+            ? "Máy chủ tạm thời không phản hồi. Vui lòng thử lại sau ít phút."
+            : `Phản hồi không hợp lệ từ máy chủ (HTTP ${response.status})`,
+      },
+    };
+  }
+}
+
 // ─── Silent token refresh ───────────────────────────────────────────────────
 
-let isRefreshing = false;
+class RefreshRejectedError extends Error {}
+
+// Dùng chung 1 lần refresh cho mọi request đang chờ (refresh token bị rotate sau mỗi lần dùng)
 let refreshPromise: Promise<string> | null = null;
 
-async function refreshAccessToken(): Promise<string> {
+function refreshAccessToken(): Promise<string> {
+  if (!refreshPromise) {
+    refreshPromise = doRefresh().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
+async function doRefresh(): Promise<string> {
   const refreshToken = getRefreshToken();
   if (!refreshToken) {
-    throw new Error("No refresh token");
+    throw new RefreshRejectedError("No refresh token");
   }
 
   const response = await fetch(`${API_BASE}/auth/refresh`, {
@@ -70,10 +138,14 @@ async function refreshAccessToken(): Promise<string> {
     credentials: "include",
   });
 
-  const json = await response.json();
+  const json = await parseResponse(response);
 
   if (!json.success) {
-    throw new Error("Refresh failed");
+    // Máy chủ lỗi tạm thời → không coi là hết phiên
+    if (response.status >= 500 || json.error?.code === "SERVER_UNAVAILABLE") {
+      throw new ApiError(response.status, json.error?.code || "SERVER_ERROR", json.error?.message || "Server error");
+    }
+    throw new RefreshRejectedError("Refresh failed");
   }
 
   const { accessToken, refreshToken: newRefreshToken } = json.data;
@@ -95,7 +167,9 @@ export async function request<T>(
 ): Promise<T> {
   const { method = "GET", body, headers = {} } = options;
 
-  let token = getAccessToken();
+  const token = getAccessToken();
+  const isPublicEndpoint = PUBLIC_ENDPOINTS.includes(endpoint);
+  const isCredentialEndpoint = CREDENTIAL_ENDPOINTS.includes(endpoint);
 
   const config: RequestInit = {
     method,
@@ -112,48 +186,31 @@ export async function request<T>(
   }
 
   let response = await fetch(`${API_BASE}${endpoint}`, config);
-  let json = await response.json();
+  let json = await parseResponse(response);
 
   // If token expired, try to refresh
   if (
     !json.success &&
     json.error?.code === "TOKEN_EXPIRED" &&
+    !isPublicEndpoint &&
     getRefreshToken()
   ) {
+    let newToken: string;
     try {
-      if (!isRefreshing) {
-        isRefreshing = true;
-        refreshPromise = refreshAccessToken();
-      }
-
-      const newToken = await refreshPromise!;
-      isRefreshing = false;
-      refreshPromise = null;
-
-      // Retry original request with new token
-      config.headers = {
-        ...(config.headers as Record<string, string>),
-        Authorization: `Bearer ${newToken}`,
-      };
-
-      response = await fetch(`${API_BASE}${endpoint}`, config);
-      json = await response.json();
+      newToken = await refreshAccessToken();
     } catch (refreshError) {
-      isRefreshing = false;
-      refreshPromise = null;
-      clearTokens();
-
-      // Notify session expired
-      if (onSessionExpired) {
-        onSessionExpired();
-      }
-
-      throw new ApiError(
-        401,
-        "SESSION_EXPIRED",
-        "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
-      );
+      if (refreshError instanceof RefreshRejectedError) expireSession();
+      throw refreshError;
     }
+
+    // Retry original request with new token
+    config.headers = {
+      ...(config.headers as Record<string, string>),
+      Authorization: `Bearer ${newToken}`,
+    };
+
+    response = await fetch(`${API_BASE}${endpoint}`, config);
+    json = await parseResponse(response);
   }
 
   // Handle other errors
@@ -163,26 +220,12 @@ export async function request<T>(
       message: "Request failed",
     };
 
-    // Session expired / invalid token
-    if (
-      err.code === "TOKEN_EXPIRED" ||
-      err.code === "INVALID_TOKEN" ||
-      err.code === "UNAUTHORIZED"
-    ) {
-      clearTokens();
-      if (onSessionExpired) {
-        onSessionExpired();
-      }
-      throw new ApiError(
-        401,
-        "SESSION_EXPIRED",
-        "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
-      );
-    }
-
-    // 2FA errors - don't trigger session expired
-    if (err.code === "2FA_ERROR") {
-      throw new ApiError(response.status, err.code, err.message);
+    // Token không còn hợp lệ → hết phiên (chỉ khi request có gửi token).
+    // UNAUTHORIZED ở endpoint đăng nhập/đổi mật khẩu nghĩa là sai mật khẩu → hiển thị đúng lỗi.
+    const isTokenFailure = err.code === "TOKEN_EXPIRED" || err.code === "INVALID_TOKEN";
+    const isUnauthorized = err.code === "UNAUTHORIZED" && !isCredentialEndpoint;
+    if (token && !isPublicEndpoint && (isTokenFailure || isUnauthorized)) {
+      expireSession();
     }
 
     throw new ApiError(response.status, err.code, err.message);

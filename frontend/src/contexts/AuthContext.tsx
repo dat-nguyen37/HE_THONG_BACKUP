@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react'
 import { authApi, User, ApiError, setSessionExpiredCallback } from '../services/api'
+import { queryClient } from '../shared/providers/QueryClientProvider'
 
 interface AuthContextType {
   user: User | null
@@ -27,6 +28,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSessionExpiredCallback(() => {
       setUser(null)
       setSessionExpired(true)
+      // Không giữ dữ liệu của phiên cũ cho người đăng nhập tiếp theo
+      queryClient.clear()
     })
   }, [])
 
@@ -119,6 +122,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null)
       sessionStorage.removeItem('accessToken')
       sessionStorage.removeItem('refreshToken')
+      // Không giữ dữ liệu của phiên cũ cho người đăng nhập tiếp theo
+      queryClient.clear()
     }
   }
 

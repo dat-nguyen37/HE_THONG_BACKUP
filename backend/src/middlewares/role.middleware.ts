@@ -30,7 +30,7 @@ export class RoleMiddleware {
           success: false,
           error: {
             code: 'FORBIDDEN',
-            message: 'You do not have permission to access this resource',
+            message: 'Bạn không có quyền thực hiện thao tác này (cần quyền admin)',
           },
         });
         return;
