@@ -49,6 +49,13 @@ function preloadPath(path: string) {
   PRELOAD_BY_PATH[path]?.forEach((p) => p.preload().catch(() => {}));
 }
 
+// Tải ngay chunk của trang đang mở — song song với bước kiểm tra phiên (/auth/me), không nối tiếp
+{
+  const path = window.location.pathname === "/" ? "/dashboard" : window.location.pathname;
+  const key = Object.keys(PRELOAD_BY_PATH).find((k) => path === k || path.startsWith(k + "/"));
+  if (key) preloadPath(key);
+}
+
 /** Sau khi trang đầu hiện xong, tải nền các trang còn lại lúc trình duyệt rảnh → bấm menu là mở ngay */
 function usePreloadIdle() {
   useEffect(() => {

@@ -12,14 +12,22 @@
           if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark')
         } catch (e) {}
         // Ẩn icon tới khi font Material Symbols sẵn sàng (không lộ chữ "progress_activity", "dashboard"...)
+        // Chỉ kiểm tra sau sự kiện load: lúc đó stylesheet font đã khai báo @font-face.
         var root = document.documentElement
+        var shown = false
+        function showIcons() {
+          if (shown) return
+          shown = true
+          root.classList.remove('icons-pending')
+        }
         root.classList.add('icons-pending')
         if (document.fonts && document.fonts.load) {
-          document.fonts.load('20px "Material Symbols Outlined"').then(function (f) {
-            if (f.length) root.classList.remove('icons-pending')
+          window.addEventListener('load', function () {
+            document.fonts.load('20px "Material Symbols Outlined"', 'home').then(showIcons, showIcons)
           })
+          setTimeout(showIcons, 5000) // mạng chậm/chặn font: không giấu icon mãi
         } else {
-          root.classList.remove('icons-pending')
+          showIcons()
         }
       })()
     </script>

@@ -160,3 +160,4 @@
 **Files Created/Modified**
 - backend: `modules/dashboard/{repositories,services,controllers,routes,types}/*`
 - frontend: `modules/dashboard/**`, `services/dashboardApi.ts`, `shared/components/Charts.tsx`, `shared/hooks/useCountUp.ts`
+- [2026-10-19T00:00:00+07:00] - Health summary - done - `healthCheckService.getHealthSummary` đọc `connections.status` / `ssh_servers.status` trong DB, `lastCheckedAt` lấy từ cache theo user; không còn kết nối thử CSDL/SSH trong request Tổng quan. Cache `healthCache` đổi từ biến toàn cục sang `Map<userId, …>`

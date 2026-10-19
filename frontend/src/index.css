@@ -193,15 +193,22 @@ body {
   animation: spin 0.7s linear infinite;
 }
 
-/* ── Skeleton có ánh chạy ── */
+/* ── Skeleton có ánh chạy — ánh sáng là ::after chạy bằng transform (GPU), không vẽ lại mỗi khung hình ── */
 .skeleton {
+  position: relative;
+  overflow: hidden;
   background-color: rgb(var(--c-surface-container-high));
-  background-image: linear-gradient(90deg, transparent 0, rgb(var(--c-surface-bright) / 0.55) 50%, transparent 100%);
-  background-size: 200% 100%;
-  background-repeat: no-repeat;
-  animation: shimmer 1.4s ease-in-out infinite;
 }
-:root[data-theme='dark'] .skeleton {
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(90deg, transparent 0, rgb(var(--c-surface-bright) / 0.55) 50%, transparent 100%);
+  animation: shimmer 1.4s ease-in-out infinite;
+  will-change: transform;
+}
+:root[data-theme='dark'] .skeleton::after {
   background-image: linear-gradient(90deg, transparent 0, rgb(255 255 255 / 0.05) 50%, transparent 100%);
 }
 
@@ -222,8 +229,7 @@ body {
   to { transform: rotate(360deg); }
 }
 @keyframes shimmer {
-  0% { background-position: 150% 0; }
-  100% { background-position: -50% 0; }
+  100% { transform: translateX(100%); }
 }
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(8px); }

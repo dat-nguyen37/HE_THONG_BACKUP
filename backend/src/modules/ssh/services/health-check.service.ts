@@ -25,16 +25,14 @@ export interface HealthCheckResult {
   checkedAt: Date
 }
 
-let healthCache: HealthCheckResult | null = null
-let lastCheckTime: Date | null = null
+/** Cache theo từng user (trước đây dùng chung một biến → user này nhận kết quả của user khác) */
+const healthCache = new Map<string, HealthCheckResult>()
 
 const healthCheckService = {
   async getHealthStatus(userId: string): Promise<HealthCheckResult> {
-    if (healthCache && lastCheckTime) {
-      const age = Date.now() - lastCheckTime.getTime()
-      if (age < 5 * 60 * 1000) {
-        return healthCache
-      }
+    const cached = healthCache.get(userId)
+    if (cached && Date.now() - cached.checkedAt.getTime() < 5 * 60 * 1000) {
+      return cached
     }
     return this.runHealthCheck(userId)
   },
@@ -53,8 +51,7 @@ const healthCheckService = {
       checkedAt,
     }
 
-    healthCache = result
-    lastCheckTime = checkedAt
+    healthCache.set(userId, result)
 
     return result
   },
@@ -166,20 +163,28 @@ const healthCheckService = {
     return results
   },
 
+  /**
+   * Tóm tắt cho Tổng quan: đọc trạng thái đã lưu trong DB (scheduler 30 phút / nút Kiểm tra cập nhật).
+   * Không kiểm tra trực tiếp trong request — trước đây mỗi lần mở Tổng quan (cache hết hạn) phải chờ
+   * kết nối thử mọi CSDL + máy SSH, làm chậm cả các API khác.
+   */
   async getHealthSummary(userId: string) {
-    const health = await this.getHealthStatus(userId)
+    const [connections, servers] = await Promise.all([
+      sshRepository.findUserConnections(userId),
+      sshRepository.findAllByUser(userId),
+    ])
 
-    const dbConnected = health.dbConnections.filter(c => c.status === 'connected').length
-    const sshConnected = health.sshServers.filter(s => s.status === 'connected').length
+    const dbConnected = connections.filter((c: any) => c.status === 'connected').length
+    const sshConnected = servers.filter((s: any) => s.status === 'connected').length
 
     return {
-      dbTotal: health.dbConnections.length,
+      dbTotal: connections.length,
       dbConnected,
-      dbDisconnected: health.dbConnections.length - dbConnected,
-      sshTotal: health.sshServers.length,
+      dbDisconnected: connections.length - dbConnected,
+      sshTotal: servers.length,
       sshConnected,
-      sshDisconnected: health.sshServers.length - sshConnected,
-      lastCheckedAt: health.checkedAt,
+      sshDisconnected: servers.length - sshConnected,
+      lastCheckedAt: healthCache.get(userId)?.checkedAt ?? null,
     }
   },
 }
