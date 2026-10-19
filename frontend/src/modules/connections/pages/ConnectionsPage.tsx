@@ -9,6 +9,8 @@ import Button from "../../../shared/components/Button";
 import { Input } from "../../../shared/components/Field";
 import { EmptyState, ErrorState, Skeleton } from "../../../shared/components/States";
 import { useCanWrite } from "../../../shared/hooks/useCanWrite";
+import StatStrip from "../../../shared/components/StatStrip";
+import { getDbTypeConfig } from "../../../shared/types";
 
 export default function ConnectionsPage() {
   const connectionsQuery = useConnections();
@@ -29,6 +31,8 @@ export default function ConnectionsPage() {
   );
 
   const connectedCount = (connections ?? []).filter((c) => c.status === "connected").length;
+  const brokenCount = (connections ?? []).filter((c) => c.status === "disconnected" || c.status === "error").length;
+  const types = Array.from(new Set((connections ?? []).map((c) => c.type)));
 
   function openAdd() {
     setEditing(null);
@@ -59,7 +63,7 @@ export default function ConnectionsPage() {
     );
   } else if (connections.length === 0) {
     body = (
-      <div className="bg-surface-container-low border border-outline-variant rounded-lg">
+      <div className="bg-surface-container-low border border-outline-variant rounded-lg shadow-card">
         <EmptyState
           icon="database"
           title="Chưa có kết nối CSDL"
@@ -116,6 +120,24 @@ export default function ConnectionsPage() {
             </>
           }
         />
+        {(!connections || connections.length > 0) && (
+          <StatStrip
+            items={
+              connections && [
+                { label: "Tổng kết nối", icon: "database", value: connections.length },
+                { label: "Đang hoạt động", icon: "check_circle", tone: "success", value: connectedCount },
+                { label: "Mất kết nối / lỗi", icon: "error", tone: brokenCount > 0 ? "error" : "neutral", value: brokenCount },
+                {
+                  label: "Loại CSDL",
+                  icon: "category",
+                  tone: "tertiary",
+                  value: types.length,
+                  hint: types.map((t) => getDbTypeConfig(t).label).join(", "),
+                },
+              ]
+            }
+          />
+        )}
         {body}
       </div>
 

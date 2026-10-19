@@ -4,6 +4,8 @@ import StatusBadge from "../../../shared/components/StatusBadge";
 import DbTypeTag from "../../../shared/components/DbTypeTag";
 import { IconButton } from "../../../shared/components/Button";
 import { formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
+import { getDbTypeConfig } from "../../../shared/types";
+import Icon from "../../../shared/components/Icon";
 
 interface Props {
   connection: Connection;
@@ -22,14 +24,22 @@ export default function ConnectionCard({ connection, onEdit, canEdit }: Props) {
       tabIndex={0}
       onClick={() => navigate(`/connections/${connection.id}`)}
       onKeyDown={(e) => e.key === "Enter" && navigate(`/connections/${connection.id}`)}
-      className="group bg-surface-container-low border border-outline-variant rounded-lg p-4 flex flex-col gap-3 min-w-0 cursor-pointer hover:bg-surface-container transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+      className="group bg-surface-container-low border border-outline-variant rounded-lg shadow-card p-4 flex flex-col gap-3 min-w-0 cursor-pointer transition-all duration-200 hover:shadow-card-hover hover:-translate-y-0.5 hover:border-outline/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="text-headline-sm text-on-surface truncate" title={connection.name}>
-            {connection.name}
-          </h3>
-          <DbTypeTag type={connection.type} />
+        <div className="flex items-center gap-3 min-w-0">
+          <span
+            className="h-10 w-10 rounded-lg flex items-center justify-center shrink-0"
+            style={{ backgroundColor: `${getDbTypeConfig(connection.type).color}1f`, color: getDbTypeConfig(connection.type).color }}
+          >
+            <Icon name="database" size={22} />
+          </span>
+          <div className="min-w-0">
+            <h3 className="text-headline-sm text-on-surface truncate" title={connection.name}>
+              {connection.name}
+            </h3>
+            <DbTypeTag type={connection.type} />
+          </div>
         </div>
         {canEdit && (
           <IconButton

@@ -54,7 +54,7 @@ function DirectoryRow({ dir, open, onToggle }: { dir: ConnectionTree; open: bool
   }
 
   return (
-    <li className="bg-surface-container-low border border-outline-variant rounded-lg overflow-hidden">
+    <li className="bg-surface-container-low border border-outline-variant rounded-lg shadow-card overflow-hidden">
       <div className="flex items-center gap-3 px-4 py-3">
         <button type="button" onClick={onToggle} aria-expanded={open} className="flex flex-1 items-center gap-3 min-w-0 text-left">
           <Icon name={open ? "folder_open" : "folder"} size={20} className={open ? "text-primary" : "text-on-surface-variant"} />

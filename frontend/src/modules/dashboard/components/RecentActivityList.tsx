@@ -1,24 +1,37 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import type { RecentActivity } from "../../../services/dashboardApi";
 import { formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
 import Card, { CardHeader } from "../../../shared/components/Card";
 import StatusBadge from "../../../shared/components/StatusBadge";
 import DbTypeTag from "../../../shared/components/DbTypeTag";
 import Icon from "../../../shared/components/Icon";
-import { EmptyState, SkeletonRows } from "../../../shared/components/States";
-import { Link } from "react-router-dom";
+import { getStatusMeta } from "../../../shared/constants/status";
+import { EmptyState, ErrorState, SkeletonRows } from "../../../shared/components/States";
+import { cn } from "../../../shared/utils/cn";
 
 interface Props {
   activities: RecentActivity[] | undefined;
+  isError?: boolean;
+  onRetry?: () => void;
 }
 
-export default function RecentActivityList({ activities }: Props) {
+const TILE: Record<string, string> = {
+  success: "bg-success/10 text-success",
+  error: "bg-error/10 text-error",
+  running: "bg-primary/10 text-primary",
+  pending: "bg-primary/10 text-primary",
+  warning: "bg-warning/10 text-warning",
+  neutral: "bg-surface-container-high text-on-surface-variant",
+};
+
+export default function RecentActivityList({ activities, isError, onRetry }: Props) {
   const navigate = useNavigate();
 
   return (
-    <Card flush className="overflow-hidden">
+    <Card flush className="overflow-hidden flex flex-col">
       <CardHeader
-        className="px-5 pt-4 pb-3"
+        className="px-5 pt-5 pb-3"
+        icon="history"
         title="Hoạt động gần đây"
         actions={
           <Link to="/backups" className="text-body-sm text-primary hover:underline">
@@ -26,33 +39,40 @@ export default function RecentActivityList({ activities }: Props) {
           </Link>
         }
       />
-      {!activities ? (
-        <SkeletonRows rows={5} />
+      {isError && !activities ? (
+        <div className="px-5 pb-5">
+          <ErrorState variant="inline" title="Không tải được hoạt động" onRetry={onRetry} />
+        </div>
+      ) : !activities ? (
+        <SkeletonRows rows={5} className="border-t border-outline-variant" />
       ) : activities.length === 0 ? (
         <EmptyState compact icon="history" title="Chưa có hoạt động nào" />
       ) : (
-        <ul className="border-t border-outline-variant">
+        <ul className="border-t border-outline-variant stagger">
           {activities.map((a) => {
             const to = a.type === "backup" ? `/backups/${a.id}` : `/restores/${a.id}`;
             const time = a.startedAt ?? a.completedAt;
+            const tone = getStatusMeta(a.status).tone;
             return (
               <li key={`${a.type}-${a.id}`} className="border-b border-outline-variant last:border-b-0">
                 <button
                   type="button"
                   onClick={() => navigate(to)}
-                  className="w-full text-left flex items-center gap-3 px-5 py-3 hover:bg-surface-container transition-colors duration-150"
+                  className="group w-full text-left flex items-center gap-3 px-5 py-3 hover:bg-surface-container transition-colors duration-150"
                 >
-                  <Icon
-                    name={a.type === "backup" ? "backup" : "settings_backup_restore"}
-                    size={20}
-                    className="text-on-surface-variant shrink-0"
-                  />
+                  <span className={cn("h-9 w-9 rounded-lg flex items-center justify-center shrink-0", TILE[tone])}>
+                    <Icon name={a.type === "backup" ? "backup" : "settings_backup_restore"} size={18} />
+                  </span>
                   <div className="flex-1 min-w-0">
                     <p className="text-body-md text-on-surface truncate">
-                      {a.type === "backup" ? "Sao lưu" : "Khôi phục"} <span className="font-medium">{a.connectionName}</span>
+                      {a.type === "backup" ? "Sao lưu" : "Khôi phục"} <span className="font-semibold">{a.connectionName}</span>
                     </p>
                     <div className="flex items-center gap-2 min-w-0">
-                      <DbTypeTag type={a.connectionType} />
+                      {a.type === "backup" ? (
+                        <DbTypeTag type={a.connectionType} />
+                      ) : (
+                        <span className="text-body-sm text-on-surface-variant truncate">→ {a.connectionType}</span>
+                      )}
                       {a.errorMessage && (
                         <span className="text-body-sm text-error truncate" title={a.errorMessage}>
                           · {a.errorMessage}

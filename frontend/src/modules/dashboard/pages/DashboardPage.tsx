@@ -1,88 +1,118 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
 import DashboardLayout from "../../../shared/components/DashboardLayout";
+import { useAuth } from "../../../contexts/AuthContext";
+import { useCanWrite } from "../../../shared/hooks/useCanWrite";
 import {
   useDashboardOverview,
+  useDashboardInsights,
   useRecentActivity,
   useStorageByConnection,
-  useStorageByTime,
   useHealthSummary,
 } from "../hooks/useDashboard";
-import OverviewCards, { OverviewCardsSkeleton } from "../components/OverviewCards";
+import KpiCards from "../components/KpiCards";
 import GettingStarted from "../components/GettingStarted";
+import BackupTrendChart, { RangeKey } from "../components/BackupTrendChart";
+import BackupOutcomeCard from "../components/BackupOutcomeCard";
 import StorageByConnectionChart from "../components/StorageByConnectionChart";
-import StorageByTimeChart from "../components/StorageByTimeChart";
+import UpcomingSchedules from "../components/UpcomingSchedules";
+import SystemHealthCard from "../components/SystemHealthCard";
+import QuickActions from "../components/QuickActions";
 import RecentActivityList from "../components/RecentActivityList";
-import { ErrorState } from "../../../shared/components/States";
-import Icon from "../../../shared/components/Icon";
-import { formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
 
+const RANGE_KEY = "infrahub-dashboard-range";
+
+function readRange(): RangeKey {
+  try {
+    const v = localStorage.getItem(RANGE_KEY);
+    if (v === "7" || v === "14" || v === "30") return v;
+  } catch {
+    // storage bị chặn
+  }
+  return "14";
+}
+
+/**
+ * Tổng quan. Mỗi khối có query, skeleton và lỗi riêng — khối nào xong trước hiện trước,
+ * không chờ cả trang.
+ */
 export default function DashboardPage() {
+  const { user } = useAuth();
+  const canWrite = useCanWrite();
+  const [range, setRangeState] = useState<RangeKey>(readRange);
+
   const overviewQuery = useDashboardOverview();
+  const insightsQuery = useDashboardInsights(Number(range));
   const activityQuery = useRecentActivity(6);
-  const storageByConnectionQuery = useStorageByConnection();
-  const storageByTimeQuery = useStorageByTime(7);
+  const storageQuery = useStorageByConnection();
   const healthQuery = useHealthSummary();
 
-  const queries = [overviewQuery, activityQuery, storageByConnectionQuery, storageByTimeQuery, healthQuery];
+  const queries = [overviewQuery, insightsQuery, activityQuery, storageQuery, healthQuery];
   const isRefreshing = queries.some((q) => q.isFetching);
 
   function handleRefresh() {
     queries.forEach((q) => q.refetch());
   }
 
-  const overview = overviewQuery.data;
-  const health = healthQuery.data;
-  // Chưa có gì để theo dõi (không CSDL, không máy chủ) → màn hướng dẫn
-  const isEmpty = !!overview && overview.totalConnections === 0 && (health?.sshTotal ?? 0) === 0;
-
-  let content;
-  if (overviewQuery.isError && !overview) {
-    content = (
-      <ErrorState
-        message={overviewQuery.error instanceof Error ? overviewQuery.error.message : undefined}
-        onRetry={handleRefresh}
-        retrying={isRefreshing}
-      />
-    );
-  } else if (!overview) {
-    content = <OverviewCardsSkeleton />;
-  } else if (isEmpty) {
-    content = <GettingStarted />;
-  } else {
-    content = (
-      <div className="flex flex-col gap-4 sm:gap-6">
-        <div className="flex flex-col gap-2">
-          <OverviewCards overview={overview} health={health} />
-          {health?.lastCheckedAt && (
-            <p className="text-body-sm text-outline flex items-center gap-1.5" title={formatTimestamp(health.lastCheckedAt)}>
-              <Icon name="schedule" size={16} />
-              Kiểm tra kết nối lần cuối {formatRelativeTime(health.lastCheckedAt)}
-            </p>
-          )}
-        </div>
-
-        {overview.totalConnections === 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3">
-            <p className="text-body-md text-on-surface-variant">Chưa có kết nối CSDL nào để sao lưu.</p>
-            <Link to="/connections" className="text-body-md text-primary hover:underline">
-              Thêm kết nối
-            </Link>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-          <StorageByTimeChart data={storageByTimeQuery.data} />
-          <StorageByConnectionChart data={storageByConnectionQuery.data} />
-        </div>
-
-        <RecentActivityList activities={activityQuery.data} />
-      </div>
-    );
+  function setRange(r: RangeKey) {
+    setRangeState(r);
+    try {
+      localStorage.setItem(RANGE_KEY, r);
+    } catch {
+      // bỏ qua
+    }
   }
 
+  const overview = overviewQuery.data;
+  const health = healthQuery.data;
+  const insights = insightsQuery.data;
+  // Chưa có gì để theo dõi (không CSDL, không máy chủ) → màn hướng dẫn
+  const isEmpty = !!overview && !!health && overview.totalConnections === 0 && health.sshTotal === 0;
+
+  const today = new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+
   return (
-    <DashboardLayout title="Tổng quan" onRefresh={handleRefresh} isRefreshing={isRefreshing}>
-      {content}
+    <DashboardLayout
+      title="Tổng quan"
+      subtitle={user ? `Xin chào, ${user.username} · ${today}` : today}
+      onRefresh={handleRefresh}
+      isRefreshing={isRefreshing}
+    >
+      {isEmpty ? (
+        <GettingStarted />
+      ) : (
+        <div className="flex flex-col gap-4 sm:gap-6">
+          <KpiCards overview={overview} insights={insights} />
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 stagger [&>*]:h-full">
+            <div className="lg:col-span-2 min-w-0 [&>*]:h-full">
+              <BackupTrendChart
+                data={insights?.trend}
+                range={range}
+                onRangeChange={setRange}
+                isError={insightsQuery.isError}
+                onRetry={() => insightsQuery.refetch()}
+                isFetching={insightsQuery.isPlaceholderData}
+              />
+            </div>
+            <BackupOutcomeCard insights={insights} isError={insightsQuery.isError} onRetry={() => insightsQuery.refetch()} />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 stagger [&>*]:h-full">
+            <SystemHealthCard health={health} sync={insights?.sync} isError={healthQuery.isError} onRetry={() => healthQuery.refetch()} />
+            <UpcomingSchedules schedules={insights?.schedules} isError={insightsQuery.isError} onRetry={() => insightsQuery.refetch()} />
+            <div className="md:col-span-2 lg:col-span-1 min-w-0 [&>*]:h-full">
+              <StorageByConnectionChart data={storageQuery.data} isError={storageQuery.isError} onRetry={() => storageQuery.refetch()} />
+            </div>
+          </div>
+
+          <div className={canWrite ? "grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 [&>*]:h-full" : undefined}>
+            <div className="lg:col-span-2 min-w-0 [&>*]:h-full">
+              <RecentActivityList activities={activityQuery.data} isError={activityQuery.isError} onRetry={() => activityQuery.refetch()} />
+            </div>
+            {canWrite && <QuickActions />}
+          </div>
+        </div>
+      )}
     </DashboardLayout>
   );
 }

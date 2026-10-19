@@ -1,12 +1,21 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
   dashboardApi,
   DashboardOverview,
   RecentActivity,
   StorageByConnection,
-  StorageByTime,
   ConnectionHealthSummary,
+  DashboardInsights,
 } from '../../../services/dashboardApi'
+
+/** Xu hướng sao lưu, tỉ lệ thành công, lịch sắp chạy, đồng bộ — đổi khoảng ngày giữ dữ liệu cũ tới khi có mới */
+export function useDashboardInsights(days: number) {
+  return useQuery<DashboardInsights>({
+    queryKey: ['dashboard', 'insights', days],
+    queryFn: () => dashboardApi.getInsights(days),
+    placeholderData: keepPreviousData,
+  })
+}
 
 export function useDashboardOverview() {
   return useQuery<DashboardOverview>({
@@ -29,12 +38,6 @@ export function useStorageByConnection() {
   })
 }
 
-export function useStorageByTime(days = 7) {
-  return useQuery<StorageByTime[]>({
-    queryKey: ['dashboard', 'storage-by-time', days],
-    queryFn: () => dashboardApi.getStorageByTime(days),
-  })
-}
 
 export function useHealthSummary() {
   return useQuery<ConnectionHealthSummary>({

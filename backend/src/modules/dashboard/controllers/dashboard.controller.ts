@@ -50,6 +50,16 @@ export class DashboardController {
     } catch (error) { this.handleError(res, error); }
   };
 
+  getInsights = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.userId;
+      if (!userId) { res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } }); return; }
+      const days = parseInt(req.query.days as string) || 14;
+      const data = await dashboardService.getInsights(userId, days);
+      res.status(200).json({ success: true, data } as ApiResponse);
+    } catch (error) { this.handleError(res, error); }
+  };
+
   private handleError(res: Response, error: any): void {
     console.error('Dashboard error:', error);
     if (error instanceof AppError) { res.status(error.statusCode).json({ success: false, error: { code: error.code, message: error.message } }); return; }

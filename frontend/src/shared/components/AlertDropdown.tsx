@@ -61,7 +61,7 @@ export default function AlertDropdown() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-[min(380px,calc(100vw-2rem))] bg-surface-container border border-outline-variant rounded-lg shadow-xl shadow-black/40 z-50 overflow-hidden">
+        <div className="absolute right-0 top-full mt-2 w-[min(380px,calc(100vw-2rem))] bg-surface-raised border border-outline-variant rounded-lg shadow-pop z-50 overflow-hidden origin-top-right animate-scale-in">
           <div className="flex items-center justify-between gap-2 px-4 h-12 border-b border-outline-variant">
             <p className="text-label-lg text-on-surface">Cảnh báo</p>
             {unread > 0 && (

@@ -50,7 +50,7 @@ export default function FilesPage() {
               ))}
             </div>
           ) : dirs.directories.length === 0 ? (
-            <div className="bg-surface-container-low border border-outline-variant rounded-lg">
+            <div className="bg-surface-container-low border border-outline-variant rounded-lg shadow-card">
               <EmptyState icon="folder_off" title="Chưa có bản sao lưu nào trên MinIO" description="Bản sao lưu hoàn thành sẽ xuất hiện ở đây, nhóm theo CSDL." />
             </div>
           ) : (

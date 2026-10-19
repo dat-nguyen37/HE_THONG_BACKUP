@@ -14,6 +14,7 @@ import { errorMessage, useToast } from "../../../shared/providers/ToastProvider"
 import { useCanWrite } from "../../../shared/hooks/useCanWrite";
 import { formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
 import { AUTH_TYPE_LABEL } from "../constants";
+import StatStrip from "../../../shared/components/StatStrip";
 
 export default function ServersPage() {
   const navigate = useNavigate();
@@ -61,7 +62,7 @@ export default function ServersPage() {
     );
   } else if (servers.length === 0) {
     body = (
-      <div className="bg-surface-container-low border border-outline-variant rounded-lg">
+      <div className="bg-surface-container-low border border-outline-variant rounded-lg shadow-card">
         <EmptyState
           icon="dns"
           title="Chưa có máy chủ SSH"
@@ -86,11 +87,13 @@ export default function ServersPage() {
             tabIndex={0}
             onClick={() => navigate(`/servers/${s.id}`)}
             onKeyDown={(e) => e.key === "Enter" && navigate(`/servers/${s.id}`)}
-            className="group bg-surface-container-low border border-outline-variant rounded-lg p-4 flex flex-col gap-3 min-w-0 cursor-pointer hover:bg-surface-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            className="group bg-surface-container-low border border-outline-variant rounded-lg shadow-card p-4 flex flex-col gap-3 min-w-0 cursor-pointer transition-all duration-200 hover:shadow-card-hover hover:-translate-y-0.5 hover:border-outline/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <Icon name="dns" size={20} className="text-on-surface-variant shrink-0" />
+                <span className={"h-9 w-9 rounded-lg flex items-center justify-center shrink-0 " + (s.status === "connected" ? "bg-success/10 text-success" : s.status === "error" ? "bg-error/10 text-error" : "bg-surface-container-high text-on-surface-variant")}>
+                  <Icon name="dns" size={20} />
+                </span>
                 <h3 className="text-headline-sm text-on-surface truncate" title={s.name}>
                   {s.name}
                 </h3>
@@ -143,6 +146,23 @@ export default function ServersPage() {
             )
           }
         />
+        {(!servers || servers.length > 0) && (
+          <StatStrip
+            items={
+              servers && [
+                { label: "Tổng máy chủ", icon: "dns", value: servers.length },
+                { label: "Kết nối được", icon: "check_circle", tone: "success", value: servers.filter((x) => x.status === "connected").length },
+                {
+                  label: "Lỗi / mất kết nối",
+                  icon: "error",
+                  tone: servers.some((x) => x.status !== "connected") ? "error" : "neutral",
+                  value: servers.filter((x) => x.status !== "connected").length,
+                },
+                { label: "Xác thực bằng key", icon: "key", tone: "tertiary", value: servers.filter((x) => x.auth_type !== "password").length },
+              ]
+            }
+          />
+        )}
         {body}
       </div>
       <ServerFormModal open={formOpen} editing={editing} onClose={() => setFormOpen(false)} />

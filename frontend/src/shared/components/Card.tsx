@@ -13,9 +13,9 @@ export default function Card({ flush, interactive, className, children, ...rest 
   return (
     <div
       className={cn(
-        'bg-surface-container-low border border-outline-variant rounded-lg min-w-0',
+        'bg-surface-container-low border border-outline-variant rounded-lg shadow-card min-w-0',
         !flush && 'p-5',
-        interactive && 'hover:bg-surface-container transition-colors duration-150 cursor-pointer',
+        interactive && 'transition-all duration-200 cursor-pointer hover:shadow-card-hover hover:-translate-y-0.5 hover:border-outline/30',
         className,
       )}
       {...rest}
@@ -35,9 +35,13 @@ export interface CardHeaderProps {
 
 export function CardHeader({ title, description, icon, actions, className }: CardHeaderProps) {
   return (
-    <div className={cn('flex items-start justify-between gap-3', className)}>
-      <div className="flex items-start gap-2.5 min-w-0">
-        {icon && <Icon name={icon} size={20} className="text-on-surface-variant mt-0.5" />}
+    <div className={cn('flex flex-wrap items-start justify-between gap-3', className)}>
+      <div className="flex items-start gap-2.5 min-w-[min(100%,12rem)] flex-1">
+        {icon && (
+          <span className="h-8 w-8 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <Icon name={icon} size={18} />
+          </span>
+        )}
         <div className="min-w-0">
           <h3 className="text-headline-sm text-on-surface">{title}</h3>
           {description && <p className="text-body-sm text-on-surface-variant mt-0.5">{description}</p>}

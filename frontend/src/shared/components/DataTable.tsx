@@ -121,7 +121,7 @@ export default function DataTable<T>({ columns, rows, rowKey, onRowClick, loadin
   }
 
   return (
-    <div className={cn('bg-surface-container-low border border-outline-variant rounded-lg overflow-hidden min-w-0', className)}>
+    <div className={cn('bg-surface-container-low border border-outline-variant rounded-lg shadow-card overflow-hidden min-w-0', className)}>
       {body}
       {footer && rows && rows.length > 0 && <div className="border-t border-outline-variant">{footer}</div>}
     </div>

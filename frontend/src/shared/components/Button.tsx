@@ -2,6 +2,11 @@ import { ButtonHTMLAttributes, forwardRef } from 'react'
 import { cn } from '../utils/cn'
 import Icon from './Icon'
 
+/** Vòng xoay trong nút — CSS thuần, kế thừa màu chữ */
+function ButtonSpinner({ size }: { size: number }) {
+  return <span aria-hidden="true" className="spinner" style={{ width: size - 4, height: size - 4, margin: 2 }} />
+}
+
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
@@ -16,9 +21,10 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: 'bg-primary-container text-on-primary-container hover:bg-primary-container/90',
+  primary:
+    'bg-primary-container text-on-primary-container shadow-sm shadow-primary-container/30 hover:bg-primary-container/90 hover:shadow-md hover:shadow-primary-container/30',
   secondary:
-    'bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-container-highest',
+    'bg-surface-raised text-on-surface border border-outline-variant shadow-card hover:bg-surface-container hover:border-outline/40',
   ghost: 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface',
   danger: 'bg-error-container text-on-error-container hover:bg-error-container/80',
 }
@@ -44,7 +50,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex items-center justify-center rounded-md whitespace-nowrap transition-colors duration-150 active:scale-[0.98]',
+        'inline-flex items-center justify-center rounded-md whitespace-nowrap transition-all duration-150 active:scale-[0.97]',
         'disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100',
         focusRing,
         VARIANT[variant],
@@ -54,7 +60,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
       )}
       {...rest}
     >
-      {loading ? <Icon name="progress_activity" size={iconSize} spin /> : icon && <Icon name={icon} size={iconSize} />}
+      {loading ? <ButtonSpinner size={iconSize} /> : icon && <Icon name={icon} size={iconSize} />}
       {children}
     </button>
   )
@@ -65,7 +71,7 @@ export default Button
 /** Class của Button để áp cho <Link> (tránh lồng <button> trong <a>) */
 export function buttonClass(variant: ButtonVariant = 'secondary', size: ButtonSize = 'md', className?: string): string {
   return cn(
-    'inline-flex items-center justify-center rounded-md whitespace-nowrap transition-colors duration-150',
+    'inline-flex items-center justify-center rounded-md whitespace-nowrap transition-all duration-150 active:scale-[0.97]',
     focusRing,
     VARIANT[variant],
     SIZE[size],
@@ -111,7 +117,7 @@ export function IconButton({
       )}
       {...rest}
     >
-      <Icon name={loading ? 'progress_activity' : icon} size={size === 'sm' ? 18 : 20} spin={loading} />
+      {loading ? <ButtonSpinner size={size === 'sm' ? 18 : 20} /> : <Icon name={icon} size={size === 'sm' ? 18 : 20} />}
     </button>
   )
 }

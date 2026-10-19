@@ -32,12 +32,6 @@ export interface StorageByConnection {
   backupCount: number
 }
 
-export interface StorageByTime {
-  date: string
-  totalSize: number
-  backupCount: number
-}
-
 export interface ConnectionHealthSummary {
   dbTotal: number
   dbConnected: number
@@ -48,7 +42,30 @@ export interface ConnectionHealthSummary {
   lastCheckedAt: string | null
 }
 
+export interface BackupTrendPoint {
+  /** YYYY-MM-DD theo giờ Việt Nam */
+  date: string
+  completed: number
+  failed: number
+  totalSize: number
+}
+
+export interface DashboardInsights {
+  days: number
+  trend: BackupTrendPoint[]
+  backups: { completed: number; failed: number; cancelled: number; running: number; successRate: number | null; avgDurationMs: number | null }
+  restores: { completed: number; failed: number; total: number }
+  schedules: { total: number; active: number; failing: number; upcoming: { id: string; name: string; type: 'db' | 'file'; nextRunAt: string }[] }
+  sync: { jobsTotal: number; jobsActive: number; runsCompleted: number; runsFailed: number; runsPartial: number; filesSynced: number }
+  storage: { usedBytes: number; capacityBytes: number }
+}
+
 export const dashboardApi = {
+  getInsights: async (days = 14) => {
+    const res = await request<{ success: boolean; data: DashboardInsights }>(`/dashboard/insights?days=${days}`, { method: 'GET' })
+    return res.data
+  },
+
   getOverview: async () => {
     const res = await request<{ success: boolean; data: DashboardOverview }>('/dashboard/overview', { method: 'GET' })
     return res.data
@@ -64,10 +81,6 @@ export const dashboardApi = {
     return res.data
   },
 
-  getStorageByTime: async (days = 7) => {
-    const res = await request<{ success: boolean; data: StorageByTime[] }>(`/dashboard/storage-by-time?days=${days}`, { method: 'GET' })
-    return res.data
-  },
 
   getHealthSummary: async () => {
     const res = await request<{ success: boolean; data: ConnectionHealthSummary }>('/dashboard/health', { method: 'GET' })

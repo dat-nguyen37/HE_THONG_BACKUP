@@ -13,6 +13,7 @@ export const createDashboardRoutes = (): Router => {
   router.get('/storage-by-connection', controller.getStorageByConnection);
   router.get('/storage-by-time', controller.getStorageByTime);
   router.get('/health', controller.getHealthSummary);
+  router.get('/insights', controller.getInsights);
 
   return router;
 };

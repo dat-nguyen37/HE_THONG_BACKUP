@@ -1,4 +1,4 @@
-import { ReactNode } from 'react'
+import { CSSProperties, ReactNode } from 'react'
 import { cn } from '../utils/cn'
 import Button from './Button'
 import Icon from './Icon'
@@ -16,7 +16,9 @@ export interface EmptyStateProps {
 export function EmptyState({ icon = 'inbox', title, description, action, className, compact }: EmptyStateProps) {
   return (
     <div className={cn('flex flex-col items-center justify-center text-center gap-2', compact ? 'py-8 px-4' : 'py-14 px-6', className)}>
-      <Icon name={icon} size={compact ? 36 : 48} className="text-outline mb-1" />
+      <span className={cn('rounded-full bg-surface-container flex items-center justify-center mb-1 text-outline', compact ? 'h-14 w-14' : 'h-16 w-16')}>
+        <Icon name={icon} size={compact ? 28 : 32} />
+      </span>
       <p className="text-headline-sm text-on-surface">{title}</p>
       {description && <p className="text-body-md text-on-surface-variant max-w-md">{description}</p>}
       {action && <div className="mt-3">{action}</div>}
@@ -53,7 +55,9 @@ export function ErrorState({ title = 'Không tải được dữ liệu', messag
   }
   return (
     <div role="alert" className={cn('flex flex-col items-center justify-center text-center gap-2 py-12 px-6', className)}>
-      <Icon name="cloud_off" size={44} className="text-error mb-1" />
+      <span className="h-16 w-16 rounded-full bg-error/10 text-error flex items-center justify-center mb-1">
+        <Icon name="cloud_off" size={32} />
+      </span>
       <p className="text-headline-sm text-on-surface">{title}</p>
       {message && <p className="text-body-md text-on-surface-variant max-w-md break-words">{message}</p>}
       {onRetry && (
@@ -65,8 +69,8 @@ export function ErrorState({ title = 'Không tải được dữ liệu', messag
   )
 }
 
-export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden="true" className={cn('bg-surface-container-high animate-pulse rounded', className)} />
+export function Skeleton({ className, style }: { className?: string; style?: CSSProperties }) {
+  return <div aria-hidden="true" className={cn('skeleton rounded', className)} style={style} />
 }
 
 /** N hàng skeleton cho bảng/danh sách */
@@ -75,30 +79,31 @@ export function SkeletonRows({ rows = 5, className }: { rows?: number; className
     <div className={cn('flex flex-col', className)} aria-busy="true" aria-label="Đang tải">
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="flex items-center gap-4 h-12 px-4 border-t border-outline-variant first:border-t-0">
-          <Skeleton className="h-4 w-1/4" />
-          <Skeleton className="h-4 w-1/6" />
-          <Skeleton className="h-4 flex-1" />
-          <Skeleton className="h-4 w-16" />
+          <Skeleton className="h-3.5 w-1/4" />
+          <Skeleton className="h-3.5 w-1/6" />
+          <Skeleton className="h-3.5 flex-1" />
+          <Skeleton className="h-5 w-16 rounded-full" />
         </div>
       ))}
     </div>
   )
 }
 
+/** Vòng xoay CSS — không dùng font icon (font chưa tải sẽ lộ chữ tên icon) */
 export function Spinner({ size = 20, className, label = 'Đang tải' }: { size?: number; className?: string; label?: string }) {
   return (
     <span role="status" aria-label={label} className={cn('inline-flex text-primary', className)}>
-      <Icon name="progress_activity" size={size} spin />
+      <span className="spinner" style={{ width: size, height: size, borderWidth: Math.max(2, Math.round(size / 10)) }} />
     </span>
   )
 }
 
-/** Toàn vùng đang tải (lần đầu, chưa có skeleton riêng) */
-export function LoadingBlock({ text = 'Đang tải...', className }: { text?: string; className?: string }) {
+/** Vùng đang tải khi chưa có skeleton riêng — chỉ dùng trong một khối, không thay cả trang */
+export function LoadingBlock({ text, className }: { text?: string; className?: string }) {
   return (
-    <div className={cn('flex flex-col items-center justify-center gap-3 py-16 text-on-surface-variant', className)}>
-      <Spinner size={28} />
-      <span className="text-body-md">{text}</span>
+    <div className={cn('flex flex-col items-center justify-center gap-3 py-12 text-on-surface-variant', className)}>
+      <Spinner size={24} />
+      {text && <span className="text-body-sm">{text}</span>}
     </div>
   )
 }
@@ -130,7 +135,7 @@ export function ProgressBar({ value, showValue, label, tone = 'primary', classNa
         aria-valuemax={100}
         className="h-1.5 w-full rounded-full bg-surface-container-highest overflow-hidden"
       >
-        <div className={cn('h-full rounded-full transition-[width] duration-300', fill)} style={{ width: `${pct}%` }} />
+        <div className={cn('h-full rounded-full transition-[width] duration-500 ease-out', fill)} style={{ width: `${pct}%` }} />
       </div>
     </div>
   )

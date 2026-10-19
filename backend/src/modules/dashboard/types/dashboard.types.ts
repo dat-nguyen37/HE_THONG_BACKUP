@@ -60,3 +60,28 @@ export interface Alert {
   isRead: boolean
   createdAt: string
 }
+
+export interface BackupTrendPoint {
+  /** YYYY-MM-DD theo giờ Việt Nam */
+  date: string
+  completed: number
+  failed: number
+  totalSize: number
+}
+
+export interface UpcomingSchedule {
+  id: string
+  name: string
+  type: 'db' | 'file'
+  nextRunAt: string
+}
+
+export interface DashboardInsights {
+  days: number
+  trend: BackupTrendPoint[]
+  backups: { completed: number; failed: number; cancelled: number; running: number; successRate: number | null; avgDurationMs: number | null }
+  restores: { completed: number; failed: number; total: number }
+  schedules: { total: number; active: number; failing: number; upcoming: UpcomingSchedule[] }
+  sync: { jobsTotal: number; jobsActive: number; runsCompleted: number; runsFailed: number; runsPartial: number; filesSynced: number }
+  storage: { usedBytes: number; capacityBytes: number }
+}

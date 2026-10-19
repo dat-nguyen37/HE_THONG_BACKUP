@@ -91,7 +91,7 @@ export default function SyncJobsTab() {
           ))}
         </div>
       ) : jobs.length === 0 ? (
-        <div className="bg-surface-container-low border border-outline-variant rounded-lg">
+        <div className="bg-surface-container-low border border-outline-variant rounded-lg shadow-card">
           <EmptyState
             icon="sync_alt"
             title="Chưa có công việc đồng bộ"
@@ -109,7 +109,7 @@ export default function SyncJobsTab() {
       ) : (
         <ul className="flex flex-col gap-3">
           {jobs.map((job) => (
-            <li key={job.id} className="bg-surface-container-low border border-outline-variant rounded-lg p-4 flex flex-col gap-3 min-w-0">
+            <li key={job.id} className="bg-surface-container-low border border-outline-variant rounded-lg shadow-card p-4 flex flex-col gap-3 min-w-0">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2">

@@ -160,7 +160,13 @@ Bảng màu B "Graphite + xanh dương" (người dùng chọn qua trang so sán
 - [x] Thêm UI cho tính năng backend đã có: đổi mật khẩu, sửa máy chủ SSH, log container trực tiếp, nút Sửa kết nối, private key SFTP cho kho lưu trữ đích
 - [x] Ẩn nút ghi/xoá với tài khoản Viewer (`useCanWrite`)
 - [ ] Kiểm tra thực tế các màn cần máy SSH thật (bảng container, ổ đĩa, log trực tiếp) — mới typecheck
-- [ ] Giao diện sáng (phương án C) — token đã sẵn, chỉ cần thêm khối biến `[data-theme="light"]` + nút chuyển
+- [x] Giao diện sáng làm mặc định (phương án C), giữ theme tối qua nút chuyển ở header
+- [x] Lazy-load từng trang + layout route `AppShell` (sidebar không vẽ lại), tải trước chunk khi rê menu / lúc rảnh
+- [x] Bỏ màn chờ "Đang kiểm tra phiên đăng nhập…" và spinner bằng font icon (lộ chữ `progress_activity` khi font chưa tải); màn chờ `#boot` trong `index.html`
+- [x] Tổng quan: mỗi khối tải độc lập; thêm biểu đồ cột thành công/thất bại theo ngày (7/14/30), vòng tỉ lệ thành công, dung lượng theo CSDL (vòng), lịch sắp chạy, tình trạng hệ thống (CSDL/SSH/đồng bộ), thao tác nhanh — API mới `GET /api/dashboard/insights?days=`
+- [x] Chuyển động: nội dung trang fade-up, modal scale/slide, skeleton ánh chạy, số KPI chạy lên, biểu đồ mọc dần, card nổi khi hover
+- [x] Dải thống kê (`StatStrip`) ở Kết nối CSDL, Máy chủ SSH
+- [ ] Dải thống kê/biểu đồ nhỏ cho Khôi phục, Cảnh báo, Kho lưu trữ (cần API đếm theo trạng thái)
 
 ### Phát hiện khi làm lại giao diện
 - [x] Lịch chạy chỉ hiện tối đa 3 lịch (page size cứng) — đã sửa

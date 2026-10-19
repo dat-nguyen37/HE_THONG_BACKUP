@@ -812,3 +812,21 @@
 **Lý do:** Một nguồn màu → đổi theme hoặc tinh chỉnh không phải sửa component; nút chính nổi rõ; component chung giảm 18 modal tự viết và 19 `confirm()`/`alert()`.
 
 **File liên quan:** `frontend/src/index.css`, `frontend/tailwind.config.js`, `frontend/src/shared/**`, `DESIGN.md`.
+
+---
+
+## Giao diện: theme sáng mặc định, lazy-load trang, biểu đồ tự viết (2026-10-19)
+
+**Bối cảnh:** Sau đợt làm lại theo phương án B (tối), người dùng không thích nền đen, thấy giao diện sơ sài (Tổng quan ít biểu đồ), mở trang thấy "chữ quay vòng" và cả trang chờ một API.
+Nguyên nhân chữ quay vòng: spinner là icon font `progress_activity` — font chưa tải thì trình duyệt hiện chữ đó và xoay. Toàn trang chờ: mỗi trang tự bọc `ProtectedRoute` + layout, kiểm tra phiên hiện spinner toàn màn; Tổng quan chờ `overview` mới vẽ các khối khác.
+
+**Quyết định:**
+- Theme sáng (phương án C) là mặc định; theme tối giữ lại dưới `:root[data-theme='dark']`, chuyển bằng nút ở header (`useTheme`, `localStorage['infrahub-theme']`). Thêm token `surface-raised`, `scrim`, bóng `shadow-card / card-hover / pop`; bo góc tăng (md 8, lg 12, xl 16); logo gradient `.brand-mark`.
+- Layout route `AppShell` thay `ProtectedRoute`: kiểm tra phiên, sidebar cố định, `Suspense` cho nội dung. Trang import bằng `React.lazy` (mỗi trang một chunk), tải trước khi rê menu và lúc trình duyệt rảnh. `LoginPage` để trong bundle chính.
+- Spinner bằng CSS; font icon `display=block` + `html.icons-pending` ẩn icon tới khi font sẵn sàng.
+- Tổng quan: endpoint mới `GET /api/dashboard/insights?days=7|14|30` (xu hướng theo ngày giờ VN, tỉ lệ thành công, thời gian TB, khôi phục, lịch sắp chạy, đồng bộ, dung lượng/sức chứa); mỗi khối dùng query và skeleton riêng.
+- Biểu đồ SVG/HTML tự viết (`shared/components/Charts.tsx`) — không thêm recharts/chart.js.
+
+**Lý do:** Nền sáng hợp công cụ nội bộ dùng ban ngày và đúng ý người dùng; vẫn giữ tối cho ai cần. Layout route + lazy giảm bundle đầu và bỏ hẳn màn chờ toàn trang. Biểu đồ cần ít loại (cột chồng, vòng, đường nhỏ) — tự viết ~250 dòng nhẹ hơn nhiều so với thư viện ~100 kB.
+
+**File liên quan:** `frontend/index.html`, `frontend/src/index.css`, `frontend/tailwind.config.js`, `frontend/src/App.tsx`, `frontend/src/shared/components/{AppShell,DashboardLayout,Charts,StatStrip,States}.tsx`, `frontend/src/shared/hooks/{useTheme,useCountUp}.ts`, `frontend/src/modules/dashboard/**`, `backend/src/modules/dashboard/**`.

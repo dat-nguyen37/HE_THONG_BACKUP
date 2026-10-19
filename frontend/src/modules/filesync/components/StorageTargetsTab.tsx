@@ -83,7 +83,7 @@ export default function StorageTargetsTab() {
           ))}
         </div>
       ) : sources.length === 0 ? (
-        <div className="bg-surface-container-low border border-outline-variant rounded-lg">
+        <div className="bg-surface-container-low border border-outline-variant rounded-lg shadow-card">
           <EmptyState
             icon="hard_drive"
             title="Chưa có kho lưu trữ đích"
@@ -105,7 +105,7 @@ export default function StorageTargetsTab() {
             const tone = src.last_test_status === "success" ? "success" : src.last_test_status === "failed" ? "error" : "neutral";
             const toneLabel = src.last_test_status === "success" ? "Kết nối được" : src.last_test_status === "failed" ? "Lỗi kết nối" : "Chưa kiểm tra";
             return (
-              <div key={src.id} className="bg-surface-container-low border border-outline-variant rounded-lg p-4 flex flex-col gap-3 min-w-0">
+              <div key={src.id} className="bg-surface-container-low border border-outline-variant rounded-lg shadow-card p-4 flex flex-col gap-3 min-w-0">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Icon name={typeMeta?.icon ?? "storage"} size={20} className="text-on-surface-variant shrink-0" />

@@ -147,3 +147,16 @@
 ### Pagination:
 - Backend: `GET /api/alerts?page=1&limit=10&severity=error`
 - Frontend: LogsPage với pagination controls
+
+## Dashboard insights + giao diện sáng - Added 2026-10-19
+
+**Trạng thái:** done
+
+**Changes**
+- [2026-10-19T00:00:00+07:00] - API insights - done - `GET /api/dashboard/insights?days=` (1–90, mặc định 14): xu hướng sao lưu theo ngày giờ VN (completed/failed/size), đếm theo trạng thái + tỉ lệ thành công + thời gian TB, khôi phục, lịch (tổng/bật/lỗi + 5 lịch sắp chạy), đồng bộ file (tác vụ, lần chạy, số file), dung lượng/sức chứa (`STORAGE_CAPACITY_GB`)
+- [2026-10-19T00:00:00+07:00] - Trang Tổng quan - done - KPI (count-up, sparkline), biểu đồ cột chồng 7/14/30 ngày có tooltip, vòng kết quả, tình trạng hệ thống, lịch sắp chạy, dung lượng theo CSDL (vòng), hoạt động gần đây, thao tác nhanh; mỗi khối tải/lỗi độc lập
+- [2026-10-19T00:00:00+07:00] - Bỏ phần cũ - done - `OverviewCards`, `StorageByTimeChart`, hook/API `storage-by-time` phía frontend (endpoint backend vẫn giữ)
+
+**Files Created/Modified**
+- backend: `modules/dashboard/{repositories,services,controllers,routes,types}/*`
+- frontend: `modules/dashboard/**`, `services/dashboardApi.ts`, `shared/components/Charts.tsx`, `shared/hooks/useCountUp.ts`

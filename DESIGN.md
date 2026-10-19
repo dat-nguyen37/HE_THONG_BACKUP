@@ -1,7 +1,6 @@
 # DESIGN.md — Quy tắc giao diện InfraHub (Ecotel Web Backup Manager)
 
-> Nguồn sự thật duy nhất cho giao diện. Viết dựa trên giao diện **đang chạy** (dark, token kiểu Material 3 "Obsidian" trong `frontend/tailwind.config.js`) và chỉ ra những gì cần chuẩn hoá khi thiết kế lại.
-> Bản cũ của file này mô tả palette xanh/xám nền sáng, **không khớp code** — đã thay thế. Bản xuất từ Stitch trước đây nằm trong lịch sử git (`design-exports/`).
+> Nguồn sự thật duy nhất cho giao diện. Khớp với code hiện tại: token trong `frontend/src/index.css`, Tailwind trong `frontend/tailwind.config.js`, component trong `frontend/src/shared/`.
 
 ---
 
@@ -16,9 +15,9 @@
 2. **An toàn trước thao tác nguy hiểm** — restore, xoá, ghi đè phải có xác nhận tương xứng mức rủi ro.
 3. **Mật độ thông tin cao nhưng dễ quét** — bảng gọn, số liệu căn phải, nhãn ngắn.
 4. **Nhất quán** — một vấn đề, một component. Không tự viết lại modal/nút/badge trong từng module.
-5. **Tối giản trang trí** — không gradient, glow, glassmorphism trong màn hình làm việc (chỉ chấp nhận ở trang Auth).
+5. **Trang trí có chừng mực** — gradient chỉ ở logo (`.brand-mark`), avatar và nền trang Auth; màn hình làm việc dùng card trắng, bóng nhẹ, icon trong ô màu nhạt.
 
-**Chế độ màu:** Dark là mặc định và duy nhất hiện tại. Token phải khai báo qua CSS variables để có thể thêm Light theme sau mà không sửa component.
+**Chế độ màu:** **Sáng là mặc định** (phương án C, chốt 2026-10-19 sau khi người dùng không thích nền đen). **Tối** (phương án B) bật bằng nút mặt trăng ở header → `html[data-theme="dark"]`, lưu `localStorage['infrahub-theme']`; script trong `index.html` đặt theme trước khi vẽ để không nháy màu. Hook: `shared/hooks/useTheme.ts`.
 
 ---
 
@@ -30,41 +29,51 @@
 - Nền trạng thái dùng biến thể `-container` hoặc màu chính với độ mờ `/10`–`/15`; chữ dùng màu chính.
 - Không truyền đạt trạng thái chỉ bằng màu — luôn kèm icon hoặc chữ.
 
-### 2.2 Bảng token — phương án B "Graphite + xanh dương" (chốt 2026-10-19)
+### 2.2 Bảng token (sáng mặc định · tối khi `data-theme="dark"`)
 
-Giữ tên token M3 (đã có ~1000 chỗ dùng), giá trị khai báo bằng biến CSS `--c-*` trong `src/index.css`; `tailwind.config.js` chỉ trỏ tới biến (`rgb(var(--c-x) / <alpha-value>)`) nên dùng được `/10`, `/20`. Thêm theme sáng sau này = thêm một khối biến, không sửa component.
+Giữ tên token M3, giá trị khai báo bằng biến CSS `--c-*` trong `src/index.css` (`:root` = sáng, `:root[data-theme='dark']` = tối); `tailwind.config.js` chỉ trỏ tới biến (`rgb(var(--c-x) / <alpha-value>)`) nên dùng được `/10`, `/20`. Đổi giá trị = sửa một chỗ.
 
-| Nhóm | Token Tailwind | Giá trị | Dùng cho |
-|---|---|---|---|
-| Nền | `background` / `surface` | `#0d0f12` | Nền trang |
-| | `surface-container-lowest` | `#090b0e` | Input, vùng code/log |
-| | `surface-container-low` | `#14171c` | Sidebar, card, bảng |
-| | `surface-container` | `#1b1f25` | Modal, dropdown, header bảng, hàng hover |
-| | `surface-container-high` | `#222730` | Hàng được chọn, mục menu active, toast |
-| | `surface-container-highest` | `#2a2f38` | Chip, nền thanh tiến trình, badge trung tính |
-| Chữ | `on-surface` | `#e6e8eb` | Chữ chính |
-| | `on-surface-variant` | `#9aa3ae` | Chữ phụ, nhãn, header bảng |
-| | `outline` | `#6b7480` | Placeholder, chữ vô hiệu, icon phụ |
-| Viền | `outline-variant` | `#2a3039` | Viền card, input, đường kẻ bảng |
-| Nhấn | `primary` | `#6ea0ff` | Link, icon active, focus ring, trạng thái *đang chạy* (chữ) |
-| | `primary-container` / `on-primary-container` | `#2f6fef` / `#ffffff` | **Nền nút chính**, thanh tiến trình |
-| | `secondary` = `info` | `#5fb7ea` | Thông tin |
-| | `tertiary` | `#f0a868` | Điểm nhấn hiếm |
-| Trạng thái | `success` / `success-container` | `#3ecf8e` / `#0f2e1f` | Hoàn thành, kết nối OK |
-| | `warning` / `warning-container` | `#e8a93a` / `#33260a` | Cảnh báo, lâu chưa backup |
-| | `error` / `error-container` / `on-error-container` | `#f2555a` / `#3a1517` / `#ff9a9d` | Thất bại; nút nguy hiểm = `error-container` + `on-error-container` |
+| Nhóm | Token Tailwind | Sáng | Tối | Dùng cho |
+|---|---|---|---|---|
+| Nền | `background` | `#f4f6fa` | `#0f1217` | Nền trang |
+| | `surface-container-low` | `#ffffff` | `#16191f` | Sidebar, card, bảng |
+| | `surface-raised` | `#ffffff` | `#1e2229` | Modal, dropdown, toast |
+| | `surface-container-lowest` | `#ffffff` | `#0b0d11` | Input |
+| | `surface-container` | `#f5f7fb` | `#1d2128` | Hàng hover, header bảng, vùng phụ trong card |
+| | `surface-container-high` | `#edf0f6` | `#242932` | Skeleton, mục được chọn |
+| | `surface-container-highest` | `#e2e7ef` | `#2c313a` | Track thanh tiến trình, badge trung tính |
+| | `scrim` | `#0f172a` | `#000` | Nền mờ sau modal/drawer (`bg-scrim/50`) |
+| Chữ | `on-surface` | `#101828` | `#e6e8eb` | Chữ chính |
+| | `on-surface-variant` | `#576275` | `#9aa3ae` | Chữ phụ, nhãn |
+| | `outline` | `#858fa1` | `#6b7480` | Placeholder, icon phụ |
+| Viền | `outline-variant` | `#e4e8ef` | `#2c323b` | Viền card, input, kẻ bảng |
+| Nhấn | `primary` | `#2762de` | `#6ea0ff` | Link, icon active, chữ "đang chạy" |
+| | `primary-container` | `#2f6fef` | `#2f6fef` | **Nền nút chính** (chữ trắng), cột biểu đồ |
+| | `secondary` / `info` | `#0891b2` / `#0284c7` | `#5fb7ea` | Thông tin, đồng bộ file |
+| | `tertiary` | `#7c4dff` | `#a78bfa` | Điểm nhấn biểu đồ, dung lượng, gradient logo |
+| Trạng thái | `success` | `#16a34a` | `#3ecf8e` | Hoàn thành, kết nối OK |
+| | `warning` | `#d97706` | `#e8a93a` | Cảnh báo |
+| | `error` / `error-container` | `#dc2626` / `#fee2e2` | `#f2555a` / `#3a1517` | Thất bại; nút nguy hiểm = `error-container` + `on-error-container` |
 
 > Nút chính dùng `bg-primary-container text-on-primary-container` (component `Button variant="primary"`), **không** dùng `bg-primary` — `primary` là màu chữ/icon.
 
-Màu loại CSDL: chỉ ở `DB_TYPE_CONFIG` (`shared/types`) và chỉ hiển thị qua `<DbTypeTag>` (ô vuông 8px + tên).
+**Bóng:** `shadow-card` (card, nút phụ), `shadow-card-hover` (card bấm được khi hover), `shadow-pop` (modal, dropdown, toast). Ở theme tối `shadow-card` = không bóng — phân tầng bằng màu surface.
+
+**Ô icon màu:** icon đại diện đặt trong ô `h-9/h-10 rounded-lg bg-<tone>/10 text-<tone>` (KPI, StatStrip, CardHeader `icon`, hàng hoạt động).
+
+Màu loại CSDL: chỉ ở `DB_TYPE_CONFIG` (`shared/types`), hiển thị qua `<DbTypeTag>` hoặc ô icon nền `color + 1f` (thẻ kết nối).
 
 ### 2.3 Cách khai báo
 
 ```css
 /* src/index.css */
 :root {
-  --c-background: 13 15 18;   /* #0d0f12 — dạng "R G B" để dùng /alpha */
-  --c-success: 62 207 142;
+  --c-background: 244 246 250;   /* #f4f6fa — dạng "R G B" để dùng /alpha */
+  --c-success: 22 163 74;
+  /* ... */
+}
+:root[data-theme='dark'] {
+  --c-background: 15 18 23;
   /* ... */
 }
 ```
@@ -113,19 +122,17 @@ colors: { background: "rgb(var(--c-background) / <alpha-value>)", success: "rgb(
 - Card: `p-5`; khoảng cách giữa các card/section: `gap-4` (dày) hoặc `gap-6` (thoáng).
 - Trong form: nhãn → input `gap-1.5`; giữa các field `gap-4`.
 
-**Bo góc — sửa lại thang hiện tại** (đang có `lg`=4px < `md`=6px và `full`=12px làm avatar/dot không tròn):
+**Bo góc:**
 
-| Token | Giá trị mới | Dùng cho |
+| Token | Giá trị | Dùng cho |
 |---|---|---|
-| `rounded-sm` | 4px | Badge, chip, checkbox |
-| `rounded` / `rounded-md` | 6px | Input, nút |
-| `rounded-lg` | 8px | Card, bảng, dropdown |
-| `rounded-xl` | 12px | Modal, panel lớn |
-| `rounded-full` | 9999px | Avatar, chấm trạng thái, pill đếm |
+| `rounded-sm` | 4px | Checkbox, chip nhỏ |
+| `rounded` / `rounded-md` | 8px | Input, nút |
+| `rounded-lg` | 12px | Card, bảng, dropdown, ô icon |
+| `rounded-xl` | 16px | Modal, panel lớn |
+| `rounded-full` | 9999px | Badge trạng thái (pill), avatar, chấm |
 
-> Đổi thang này sẽ đổi diện mạo toàn bộ trang — làm trong cùng đợt redesign, kiểm tra từng màn.
-
-**Độ sâu:** trên nền tối, phân tầng bằng **màu surface + viền `outline-variant`**, không dùng bóng. Chỉ modal/dropdown dùng `shadow-xl shadow-black/40`.
+**Độ sâu:** theme sáng = card trắng + viền `outline-variant` + `shadow-card`; theme tối = màu surface + viền. Modal/dropdown/toast dùng `bg-surface-raised shadow-pop`.
 
 ---
 
@@ -285,9 +292,23 @@ Góc dưới phải (mobile: dưới giữa), tối đa 3, tự ẩn 4s (lỗi: 
 
 ## 9. Chuyển động
 
-- Thời lượng: 150ms (hover/màu), 200ms (modal/drawer/dropdown), 300ms tối đa.
-- Easing `ease-out` khi xuất hiện, `ease-in` khi biến mất.
-- Chỉ dùng chuyển động để báo trạng thái (đang chạy, đang tải). Tôn trọng `prefers-reduced-motion`.
+- Thời lượng: 150ms (hover/màu), 180–240ms (modal/drawer/dropdown), 400ms (nội dung trang xuất hiện), tối đa ~1s cho biểu đồ.
+- Easing `cubic-bezier(0.2, 0.7, 0.2, 1)` khi xuất hiện.
+- Có sẵn (Tailwind `animate-*` + `index.css`): `fade-up` (nội dung trang — `<main>` của DashboardLayout), `fade-in`, `scale-in` (modal desktop, dropdown), `slide-up` (modal mobile), `grow-y`/`grow-x` (cột/thanh biểu đồ), `ping-soft` (chấm cảnh báo), class `.stagger` (con xuất hiện lần lượt), `.skeleton` (ánh chạy), `.spinner` (vòng xoay CSS).
+- Animation có `transform` dùng fill-mode `backwards` — sau khi chạy xong không giữ `transform`, tránh làm hỏng phần tử `position: fixed` bên trong.
+- Card bấm được: `hover:-translate-y-0.5 hover:shadow-card-hover`. Số KPI chạy lên bằng `useCountUp`.
+- Tôn trọng `prefers-reduced-motion` (đã tắt toàn cục trong `index.css`).
+
+### 9.1 Tải trang (không có màn chờ toàn trang)
+- Trang cần đăng nhập nằm trong layout route `AppShell` (`shared/components/AppShell.tsx`): sidebar vẽ một lần, nội dung `React.lazy` + `<Suspense fallback={<PageSkeleton/>}>`. Đang kiểm tra phiên → sidebar thật + skeleton nội dung, không spinner chữ.
+- Rê chuột/focus mục menu → tải trước chunk trang (`onNavIntent`); khi trình duyệt rảnh tải nền mọi trang (`usePreloadIdle` trong `App.tsx`).
+- **Mỗi khối một query, một skeleton, một lỗi riêng** — không chặn cả trang vì một API chậm (Tổng quan là mẫu). Trang chi tiết chờ bản ghi chính là được phép.
+- Không dùng icon font cho spinner: `<Spinner>` / `.spinner` là CSS. Font icon nạp `display=block` và `html.icons-pending` ẩn icon tới khi font sẵn sàng → không lộ chữ "progress_activity".
+- `index.html` có màn chờ `#boot` (logo, không chữ) cho lúc JS chưa tải xong.
+
+### 9.2 Biểu đồ
+- SVG/HTML tự viết trong `shared/components/Charts.tsx` (`Donut`, `Sparkline`, `Legend`) — không thêm thư viện biểu đồ. Cột chồng theo ngày: `modules/dashboard/components/BackupTrendChart.tsx` (tooltip khi rê chuột).
+- Màu lấy từ biến: `rgb(var(--c-success))`… — tự đổi theo theme.
 
 ## 10. Responsive
 

@@ -84,7 +84,7 @@ export default function AlertsPage() {
           }}
         />
 
-        <div className="bg-surface-container-low border border-outline-variant rounded-lg overflow-hidden">
+        <div className="bg-surface-container-low border border-outline-variant rounded-lg shadow-card overflow-hidden">
           {alertsQuery.isPending ? (
             <SkeletonRows rows={6} />
           ) : alertsQuery.isError && !data ? (

@@ -1,17 +1,45 @@
 <!DOCTYPE html>
-<html lang="vi" class="dark">
+<html lang="vi">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // Đặt theme trước khi vẽ trang → không nháy màu (khớp shared/hooks/useTheme.ts)
+      ;(function () {
+        try {
+          var t = localStorage.getItem('infrahub-theme')
+          if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark')
+        } catch (e) {}
+        // Ẩn icon tới khi font Material Symbols sẵn sàng (không lộ chữ "progress_activity", "dashboard"...)
+        var root = document.documentElement
+        root.classList.add('icons-pending')
+        if (document.fonts && document.fonts.load) {
+          document.fonts.load('20px "Material Symbols Outlined"').then(function (f) {
+            if (f.length) root.classList.remove('icons-pending')
+          })
+        } else {
+          root.classList.remove('icons-pending')
+        }
+      })()
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <!-- display=block: chưa tải xong font icon thì ẩn, không hiện chữ tên icon -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
     <title>InfraHub</title>
+    <style>
+      /* Màn chờ trước khi JS tải xong — React thay thế khi mount */
+      #boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #f4f6fa; }
+      [data-theme='dark'] #boot { background: #0f1217; }
+      #boot .mark { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #2f6fef, #7c4dff); box-shadow: 0 8px 24px rgb(47 111 239 / 0.35); animation: boot 1.2s ease-in-out infinite; }
+      @keyframes boot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.88); opacity: 0.7; } }
+      @media (prefers-reduced-motion: reduce) { #boot .mark { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="boot" aria-label="Đang tải InfraHub"><div class="mark"></div></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

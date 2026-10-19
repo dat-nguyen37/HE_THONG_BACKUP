@@ -2,54 +2,119 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Token màu — phương án B "Graphite + xanh dương" (DESIGN.md §2). Dạng "R G B" để dùng được /alpha */
+/*
+ * Token màu (DESIGN.md §2). Dạng "R G B" để dùng được /alpha.
+ * Mặc định: phương án C "Sáng" · data-theme="dark": phương án B "Graphite + xanh dương".
+ * html[data-theme] được đặt bởi script trong index.html (trước khi React chạy) → không nháy màu.
+ */
 :root {
+  color-scheme: light;
+  --c-background: 244 246 250; /* #f4f6fa */
+  --c-on-background: 16 24 40; /* #101828 */
+  --c-surface: 255 255 255;
+  --c-surface-dim: 236 239 244; /* #eceff4 */
+  --c-surface-bright: 255 255 255;
+  --c-surface-raised: 255 255 255; /* modal, dropdown, toast */
+  --c-surface-container-lowest: 255 255 255; /* ô nhập */
+  --c-surface-container-low: 255 255 255; /* card, sidebar */
+  --c-surface-container: 245 247 251; /* #f5f7fb — hover hàng, nền phụ */
+  --c-surface-container-high: 237 240 246; /* #edf0f6 */
+  --c-surface-container-highest: 226 231 239; /* #e2e7ef — track tiến độ */
+  --c-surface-variant: 226 231 239;
+  --c-on-surface: 16 24 40; /* #101828 */
+  --c-on-surface-variant: 87 98 117; /* #576275 */
+  --c-outline: 133 143 161; /* #858fa1 */
+  --c-outline-variant: 228 232 239; /* #e4e8ef */
+  --c-inverse-surface: 31 41 55; /* #1f2937 */
+  --c-inverse-on-surface: 243 244 246;
+  --c-primary: 39 98 222; /* #2762de — chữ/icon/link */
+  --c-on-primary: 255 255 255;
+  --c-primary-container: 47 111 239; /* #2f6fef — nền nút chính */
+  --c-on-primary-container: 255 255 255;
+  --c-inverse-primary: 110 160 255;
+  --c-surface-tint: 47 111 239;
+  --c-secondary: 8 145 178; /* #0891b2 */
+  --c-on-secondary: 255 255 255;
+  --c-secondary-container: 224 244 249;
+  --c-on-secondary-container: 14 85 104;
+  --c-tertiary: 124 77 255; /* #7c4dff — điểm nhấn biểu đồ */
+  --c-on-tertiary: 255 255 255;
+  --c-tertiary-container: 238 232 255;
+  --c-on-tertiary-container: 76 40 176;
+  --c-success: 22 163 74; /* #16a34a */
+  --c-on-success: 255 255 255;
+  --c-success-container: 220 252 231;
+  --c-on-success-container: 22 101 52;
+  --c-warning: 217 119 6; /* #d97706 */
+  --c-on-warning: 255 255 255;
+  --c-warning-container: 254 243 199;
+  --c-on-warning-container: 146 64 14;
+  --c-info: 2 132 199; /* #0284c7 */
+  --c-info-container: 224 242 254;
+  --c-error: 220 38 38; /* #dc2626 */
+  --c-on-error: 255 255 255;
+  --c-error-container: 254 226 226;
+  --c-on-error-container: 185 28 28;
+  --c-scrim: 15 23 42; /* nền mờ sau modal */
+
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+  --shadow-card-hover: 0 4px 12px rgb(16 24 40 / 0.08), 0 2px 4px rgb(16 24 40 / 0.04);
+  --shadow-pop: 0 12px 32px rgb(16 24 40 / 0.14), 0 4px 8px rgb(16 24 40 / 0.06);
+}
+
+:root[data-theme='dark'] {
   color-scheme: dark;
-  --c-background: 13 15 18; /* #0d0f12 */
-  --c-on-background: 230 232 235; /* #e6e8eb */
-  --c-surface: 13 15 18; /* #0d0f12 */
-  --c-surface-dim: 13 15 18; /* #0d0f12 */
-  --c-surface-bright: 49 55 66; /* #313742 */
-  --c-surface-container-lowest: 9 11 14; /* #090b0e */
-  --c-surface-container-low: 20 23 28; /* #14171c */
-  --c-surface-container: 27 31 37; /* #1b1f25 */
-  --c-surface-container-high: 34 39 48; /* #222730 */
-  --c-surface-container-highest: 42 47 56; /* #2a2f38 */
-  --c-surface-variant: 42 47 56; /* #2a2f38 */
-  --c-on-surface: 230 232 235; /* #e6e8eb */
-  --c-on-surface-variant: 154 163 174; /* #9aa3ae */
-  --c-outline: 107 116 128; /* #6b7480 */
-  --c-outline-variant: 42 48 57; /* #2a3039 */
-  --c-inverse-surface: 230 232 235; /* #e6e8eb */
-  --c-inverse-on-surface: 27 31 37; /* #1b1f25 */
-  --c-primary: 110 160 255; /* #6ea0ff */
-  --c-on-primary: 11 21 48; /* #0b1530 */
-  --c-primary-container: 47 111 239; /* #2f6fef */
-  --c-on-primary-container: 255 255 255; /* #ffffff */
-  --c-inverse-primary: 47 111 239; /* #2f6fef */
-  --c-surface-tint: 110 160 255; /* #6ea0ff */
-  --c-secondary: 95 183 234; /* #5fb7ea */
-  --c-on-secondary: 6 32 46; /* #06202e */
-  --c-secondary-container: 18 50 71; /* #123247 */
-  --c-on-secondary-container: 191 227 247; /* #bfe3f7 */
-  --c-tertiary: 240 168 104; /* #f0a868 */
-  --c-on-tertiary: 46 22 0; /* #2e1600 */
-  --c-tertiary-container: 58 36 16; /* #3a2410 */
-  --c-on-tertiary-container: 255 217 184; /* #ffd9b8 */
-  --c-success: 62 207 142; /* #3ecf8e */
-  --c-on-success: 4 33 15; /* #04210f */
-  --c-success-container: 15 46 31; /* #0f2e1f */
-  --c-on-success-container: 156 237 196; /* #9cedc4 */
-  --c-warning: 232 169 58; /* #e8a93a */
-  --c-on-warning: 43 28 0; /* #2b1c00 */
-  --c-warning-container: 51 38 10; /* #33260a */
-  --c-on-warning-container: 247 217 160; /* #f7d9a0 */
-  --c-info: 95 183 234; /* #5fb7ea */
-  --c-info-container: 18 50 71; /* #123247 */
-  --c-error: 242 85 90; /* #f2555a */
-  --c-on-error: 255 255 255; /* #ffffff */
-  --c-error-container: 58 21 23; /* #3a1517 */
-  --c-on-error-container: 255 154 157; /* #ff9a9d */
+  --c-background: 15 18 23; /* #0f1217 */
+  --c-on-background: 230 232 235;
+  --c-surface: 15 18 23;
+  --c-surface-dim: 15 18 23;
+  --c-surface-bright: 49 55 66;
+  --c-surface-raised: 30 34 41; /* #1e2229 */
+  --c-surface-container-lowest: 11 13 17;
+  --c-surface-container-low: 22 25 31; /* #16191f */
+  --c-surface-container: 29 33 40;
+  --c-surface-container-high: 36 41 50;
+  --c-surface-container-highest: 44 49 58;
+  --c-surface-variant: 44 49 58;
+  --c-on-surface: 230 232 235;
+  --c-on-surface-variant: 154 163 174;
+  --c-outline: 107 116 128;
+  --c-outline-variant: 44 50 59;
+  --c-inverse-surface: 230 232 235;
+  --c-inverse-on-surface: 27 31 37;
+  --c-primary: 110 160 255;
+  --c-on-primary: 11 21 48;
+  --c-primary-container: 47 111 239;
+  --c-on-primary-container: 255 255 255;
+  --c-inverse-primary: 47 111 239;
+  --c-surface-tint: 110 160 255;
+  --c-secondary: 95 183 234;
+  --c-on-secondary: 6 32 46;
+  --c-secondary-container: 18 50 71;
+  --c-on-secondary-container: 191 227 247;
+  --c-tertiary: 167 139 250;
+  --c-on-tertiary: 30 16 70;
+  --c-tertiary-container: 46 32 92;
+  --c-on-tertiary-container: 221 211 255;
+  --c-success: 62 207 142;
+  --c-on-success: 4 33 15;
+  --c-success-container: 15 46 31;
+  --c-on-success-container: 156 237 196;
+  --c-warning: 232 169 58;
+  --c-on-warning: 43 28 0;
+  --c-warning-container: 51 38 10;
+  --c-on-warning-container: 247 217 160;
+  --c-info: 95 183 234;
+  --c-info-container: 18 50 71;
+  --c-error: 242 85 90;
+  --c-on-error: 255 255 255;
+  --c-error-container: 58 21 23;
+  --c-on-error-container: 255 154 157;
+  --c-scrim: 0 0 0;
+
+  --shadow-card: 0 0 0 0 transparent;
+  --shadow-card-hover: 0 4px 16px rgb(0 0 0 / 0.35);
+  --shadow-pop: 0 16px 40px rgb(0 0 0 / 0.5);
 }
 
 body {
@@ -57,84 +122,166 @@ body {
   color: rgb(var(--c-on-surface));
   font-family: 'Inter', sans-serif;
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv11', 'ss01';
 }
 
-/* Custom modern thin scrollbar */
+/* Scrollbar mảnh, theo màu theme */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  scrollbar-color: rgb(var(--c-outline) / 0.35) transparent;
 }
-
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.35);
-}
-
+::-webkit-scrollbar-track,
 ::-webkit-scrollbar-corner {
   background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--c-outline) / 0.35);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--c-outline) / 0.55);
+  background-clip: content-box;
 }
 
 .material-symbols-outlined {
   font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
   vertical-align: middle;
+  /* Font chưa tải xong → không để lộ chữ tên icon ("progress_activity"...) */
+  overflow: hidden;
+  display: inline-block;
+  width: 1em;
+  max-width: 1em;
 }
 
-/* ── Chỉ dùng cho trang Auth (ngoại lệ trang trí duy nhất — DESIGN.md §1) ── */
+.icons-pending .material-symbols-outlined {
+  visibility: hidden;
+}
+
+/* ── Trang Auth ── */
 .glass-panel {
-  background: rgb(var(--c-surface-container-low) / 0.85);
-  backdrop-filter: blur(12px);
+  background: rgb(var(--c-surface-raised) / 0.88);
+  backdrop-filter: blur(14px);
   border: 1px solid rgb(var(--c-outline-variant));
 }
 
 .mesh-gradient {
   background-color: rgb(var(--c-background));
   background-image:
-    radial-gradient(at 0% 0%, rgb(var(--c-primary-container) / 0.10) 0px, transparent 50%),
-    radial-gradient(at 100% 100%, rgb(var(--c-primary-container) / 0.06) 0px, transparent 50%);
+    radial-gradient(at 0% 0%, rgb(var(--c-primary-container) / 0.16) 0px, transparent 45%),
+    radial-gradient(at 100% 0%, rgb(var(--c-tertiary) / 0.10) 0px, transparent 40%),
+    radial-gradient(at 100% 100%, rgb(var(--c-secondary) / 0.12) 0px, transparent 45%);
 }
 
+/* Logo: khối màu chuyển xanh dương → tím */
+.brand-mark {
+  background-image: linear-gradient(135deg, rgb(var(--c-primary-container)), rgb(var(--c-tertiary)));
+  color: #fff;
+}
+
+/* ── Spinner (CSS thuần, không phụ thuộc font icon) ── */
+.spinner {
+  display: inline-block;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.7s linear infinite;
+}
+
+/* ── Skeleton có ánh chạy ── */
+.skeleton {
+  background-color: rgb(var(--c-surface-container-high));
+  background-image: linear-gradient(90deg, transparent 0, rgb(var(--c-surface-bright) / 0.55) 50%, transparent 100%);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+:root[data-theme='dark'] .skeleton {
+  background-image: linear-gradient(90deg, transparent 0, rgb(255 255 255 / 0.05) 50%, transparent 100%);
+}
+
+/* Con của .stagger xuất hiện lần lượt */
+.stagger > * {
+  animation: fade-up 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.stagger > *:nth-child(1) { animation-delay: 0ms; }
+.stagger > *:nth-child(2) { animation-delay: 50ms; }
+.stagger > *:nth-child(3) { animation-delay: 100ms; }
+.stagger > *:nth-child(4) { animation-delay: 150ms; }
+.stagger > *:nth-child(5) { animation-delay: 200ms; }
+.stagger > *:nth-child(6) { animation-delay: 250ms; }
+.stagger > *:nth-child(n + 7) { animation-delay: 300ms; }
+
 /* ── Keyframes ── */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes shimmer {
+  0% { background-position: 150% 0; }
+  100% { background-position: -50% 0; }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes scale-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes slide-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes grow-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
   20%, 40%, 60%, 80% { transform: translateX(4px); }
 }
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+@keyframes ping-soft {
+  0% { transform: scale(1); opacity: 0.6; }
+  80%, 100% { transform: scale(2.4); opacity: 0; }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 
 .animate-shake {
   animation: shake 0.4s ease-in-out;
 }
-
 .status-pulse {
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .5; }
-}
-
-@keyframes toast-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
 }

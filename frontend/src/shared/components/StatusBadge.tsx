@@ -6,7 +6,7 @@ import Icon from './Icon'
 export interface BadgeProps {
   tone?: StatusTone
   children: ReactNode
-  /** Mặc định hiện chấm màu; truyền tên icon để thay */
+  /** Mặc định hiện chấm màu; truyền tên icon để thay ('spinner' = vòng xoay) */
   icon?: string
   className?: string
   title?: string
@@ -18,10 +18,12 @@ export function Badge({ tone = 'neutral', children, icon, className, title }: Ba
   return (
     <span
       title={title}
-      className={cn('inline-flex items-center gap-1.5 h-6 px-2 rounded-sm text-label-md whitespace-nowrap', c.text, c.bg, className)}
+      className={cn('inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-label-md whitespace-nowrap', c.text, c.bg, className)}
     >
-      {icon ? (
-        <Icon name={icon} size={14} spin={icon === 'progress_activity'} />
+      {icon === 'spinner' ? (
+        <span aria-hidden="true" className="spinner h-3 w-3" />
+      ) : icon ? (
+        <Icon name={icon} size={14} />
       ) : (
         <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', c.dot, tone === 'pending' && 'status-pulse')} />
       )}
@@ -42,7 +44,7 @@ export interface StatusBadgeProps {
 export default function StatusBadge({ status, label, className, title }: StatusBadgeProps) {
   const meta = getStatusMeta(status)
   return (
-    <Badge tone={meta.tone} icon={meta.tone === 'running' ? 'progress_activity' : undefined} className={className} title={title}>
+    <Badge tone={meta.tone} icon={meta.tone === 'running' ? 'spinner' : undefined} className={className} title={title}>
       {label ?? meta.label}
     </Badge>
   )

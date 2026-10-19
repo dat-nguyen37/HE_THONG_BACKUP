@@ -79,7 +79,7 @@ export default function Modal({ open, onClose, title, description, size = 'md', 
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
-      <div className="absolute inset-0 bg-black/60" onClick={dismissible ? onClose : undefined} aria-hidden="true" />
+      <div className="absolute inset-0 bg-scrim/50 backdrop-blur-[2px] animate-fade-in" onClick={dismissible ? onClose : undefined} aria-hidden="true" />
       <div
         ref={panelRef}
         role="dialog"
@@ -88,8 +88,8 @@ export default function Modal({ open, onClose, title, description, size = 'md', 
         tabIndex={-1}
         className={cn(
           'relative w-full max-h-[92vh] sm:max-h-[88vh] flex flex-col outline-none',
-          'bg-surface-container border border-outline-variant shadow-xl shadow-black/40',
-          'rounded-t-xl sm:rounded-xl',
+          'bg-surface-raised border border-outline-variant shadow-pop',
+          'rounded-t-xl sm:rounded-xl animate-slide-up sm:animate-scale-in',
           SIZE[size],
           className,
         )}

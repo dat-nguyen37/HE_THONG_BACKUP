@@ -39,7 +39,7 @@ export default function Stepper({ steps, current, failed, className }: StepperPr
                 {state === 'done' ? (
                   <Icon name="check" size={16} />
                 ) : state === 'active' ? (
-                  <Icon name="progress_activity" size={16} spin />
+                  <span aria-hidden="true" className="spinner h-3.5 w-3.5" />
                 ) : state === 'failed' ? (
                   <Icon name="close" size={16} />
                 ) : (

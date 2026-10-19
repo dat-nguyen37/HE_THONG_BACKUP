@@ -4,7 +4,7 @@ export default {
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
-  darkMode: "class",
+  darkMode: ["selector", '[data-theme="dark"]'],
   theme: {
     extend: {
       // Màu khai báo bằng biến CSS trong src/index.css (:root) — đổi theme chỉ cần đổi biến
@@ -14,6 +14,8 @@ export default {
         "surface": "rgb(var(--c-surface) / <alpha-value>)",
         "surface-dim": "rgb(var(--c-surface-dim) / <alpha-value>)",
         "surface-bright": "rgb(var(--c-surface-bright) / <alpha-value>)",
+        "surface-raised": "rgb(var(--c-surface-raised) / <alpha-value>)",
+        "scrim": "rgb(var(--c-scrim) / <alpha-value>)",
         "surface-container-lowest": "rgb(var(--c-surface-container-lowest) / <alpha-value>)",
         "surface-container-low": "rgb(var(--c-surface-container-low) / <alpha-value>)",
         "surface-container": "rgb(var(--c-surface-container) / <alpha-value>)",
@@ -55,12 +57,26 @@ export default {
         "error-container": "rgb(var(--c-error-container) / <alpha-value>)",
         "on-error-container": "rgb(var(--c-on-error-container) / <alpha-value>)",
       },
+      boxShadow: {
+        card: "var(--shadow-card)",
+        "card-hover": "var(--shadow-card-hover)",
+        pop: "var(--shadow-pop)",
+      },
+      animation: {
+        "fade-up": "fade-up 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards",
+        "fade-in": "fade-in 0.2s ease-out both",
+        "scale-in": "scale-in 0.18s cubic-bezier(0.2, 0.7, 0.2, 1) backwards",
+        "slide-up": "slide-up 0.24s cubic-bezier(0.2, 0.7, 0.2, 1) backwards",
+        "grow-y": "grow-y 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both",
+        "grow-x": "grow-x 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both",
+        "ping-soft": "ping-soft 1.6s cubic-bezier(0, 0, 0.2, 1) infinite",
+      },
       borderRadius: {
         sm: "4px",       // badge, chip, checkbox
-        DEFAULT: "6px",  // input, nút
-        md: "6px",
-        lg: "8px",       // card, bảng, dropdown
-        xl: "12px",      // modal, panel lớn
+        DEFAULT: "8px",  // input, nút
+        md: "8px",
+        lg: "12px",      // card, bảng, dropdown
+        xl: "16px",      // modal, panel lớn
         full: "9999px",  // avatar, chấm trạng thái, pill
       },
       spacing: {
