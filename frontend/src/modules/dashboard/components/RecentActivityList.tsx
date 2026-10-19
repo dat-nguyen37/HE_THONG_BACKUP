@@ -1,78 +1,77 @@
+import { useNavigate } from "react-router-dom";
+import type { RecentActivity } from "../../../services/dashboardApi";
+import { formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
+import Card, { CardHeader } from "../../../shared/components/Card";
+import StatusBadge from "../../../shared/components/StatusBadge";
+import DbTypeTag from "../../../shared/components/DbTypeTag";
+import Icon from "../../../shared/components/Icon";
+import { EmptyState, SkeletonRows } from "../../../shared/components/States";
 import { Link } from "react-router-dom";
-import { RecentActivity } from "../../../shared/types";
-import { formatRelativeTime } from "../../../shared/utils/format";
-import { getActivityIcon } from "../constants";
-import SectionSkeleton from "./SectionSkeleton";
 
 interface Props {
-  activities: RecentActivity[];
-  isFetching: boolean;
+  activities: RecentActivity[] | undefined;
 }
 
-export default function RecentActivityList({ activities, isFetching }: Props) {
-  if (isFetching) return <SectionSkeleton />;
+export default function RecentActivityList({ activities }: Props) {
+  const navigate = useNavigate();
 
   return (
-    <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="font-headline-sm text-headline-sm text-on-surface">
-          Hoạt động gần đây
-        </h3>
-        <Link
-          to="/backups"
-          className="text-primary text-sm hover:underline"
-        >
-          Xem tất cả nhật ký
-        </Link>
-      </div>
-      {activities.length === 0 ? (
-        <p className="text-on-surface-variant text-sm text-center py-4">
-          Chưa có hoạt động nào
-        </p>
+    <Card flush className="overflow-hidden">
+      <CardHeader
+        className="px-5 pt-4 pb-3"
+        title="Hoạt động gần đây"
+        actions={
+          <Link to="/backups" className="text-body-sm text-primary hover:underline">
+            Lịch sử sao lưu
+          </Link>
+        }
+      />
+      {!activities ? (
+        <SkeletonRows rows={5} />
+      ) : activities.length === 0 ? (
+        <EmptyState compact icon="history" title="Chưa có hoạt động nào" />
       ) : (
-        <div className="space-y-3">
-          {activities.map((activity) => {
-            const iconInfo = getActivityIcon(activity.type, activity.status);
+        <ul className="border-t border-outline-variant">
+          {activities.map((a) => {
+            const to = a.type === "backup" ? `/backups/${a.id}` : `/restores/${a.id}`;
+            const time = a.startedAt ?? a.completedAt;
             return (
-              <div
-                key={activity.id}
-                className="flex items-center gap-3 p-3 bg-surface-container-lowest rounded-lg border border-outline-variant"
-              >
-                <div
-                  className={`w-10 h-10 rounded-lg flex items-center justify-center ${iconInfo.bg}`}
+              <li key={`${a.type}-${a.id}`} className="border-b border-outline-variant last:border-b-0">
+                <button
+                  type="button"
+                  onClick={() => navigate(to)}
+                  className="w-full text-left flex items-center gap-3 px-5 py-3 hover:bg-surface-container transition-colors duration-150"
                 >
-                  <span
-                    className={`material-symbols-outlined ${iconInfo.color}`}
-                  >
-                    {iconInfo.icon}
-                  </span>
-                </div>
-                <div className="flex-1">
-                  <p className="text-on-surface text-sm font-medium capitalize">
-                    {activity.type === "backup" ? "Sao lưu" : "Khôi phục"}{" "}
-                    {activity.status === "completed"
-                      ? "thành công"
-                      : activity.status === "failed"
-                        ? "thất bại"
-                        : activity.status}
-                  </p>
-                  <p className="text-on-surface-variant text-xs">
-                    {activity.connectionName}
-                    {activity.errorMessage && (
-                      <span className="text-error ml-1">
-                        • {activity.errorMessage}
-                      </span>
-                    )}
-                  </p>
-                </div>
-                <span className="text-on-surface-variant text-xs">
-                  {formatRelativeTime(activity.startedAt)}
-                </span>
-              </div>
+                  <Icon
+                    name={a.type === "backup" ? "backup" : "settings_backup_restore"}
+                    size={20}
+                    className="text-on-surface-variant shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-body-md text-on-surface truncate">
+                      {a.type === "backup" ? "Sao lưu" : "Khôi phục"} <span className="font-medium">{a.connectionName}</span>
+                    </p>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <DbTypeTag type={a.connectionType} />
+                      {a.errorMessage && (
+                        <span className="text-body-sm text-error truncate" title={a.errorMessage}>
+                          · {a.errorMessage}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    <StatusBadge status={a.status} />
+                    <span className="text-body-sm text-outline" title={formatTimestamp(time)}>
+                      {formatRelativeTime(time)}
+                    </span>
+                  </div>
+                </button>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-    </div>
+    </Card>
   );
 }

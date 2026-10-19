@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import DashboardLayout from "../../../shared/components/DashboardLayout";
 import {
   useDashboardOverview,
@@ -6,83 +7,82 @@ import {
   useStorageByTime,
   useHealthSummary,
 } from "../hooks/useDashboard";
-import OverviewCardsSkeleton from "../components/OverviewCardsSkeleton";
-import EmptyState from "../components/EmptyState";
-import OverviewCards from "../components/OverviewCards";
-import HealthCheckInfo from "../components/HealthCheckInfo";
+import OverviewCards, { OverviewCardsSkeleton } from "../components/OverviewCards";
+import GettingStarted from "../components/GettingStarted";
 import StorageByConnectionChart from "../components/StorageByConnectionChart";
 import StorageByTimeChart from "../components/StorageByTimeChart";
 import RecentActivityList from "../components/RecentActivityList";
+import { ErrorState } from "../../../shared/components/States";
+import Icon from "../../../shared/components/Icon";
+import { formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
 
 export default function DashboardPage() {
   const overviewQuery = useDashboardOverview();
-  const activityQuery = useRecentActivity(5);
+  const activityQuery = useRecentActivity(6);
   const storageByConnectionQuery = useStorageByConnection();
   const storageByTimeQuery = useStorageByTime(7);
   const healthQuery = useHealthSummary();
 
-  const isRefreshing = overviewQuery.isFetching || activityQuery.isFetching;
+  const queries = [overviewQuery, activityQuery, storageByConnectionQuery, storageByTimeQuery, healthQuery];
+  const isRefreshing = queries.some((q) => q.isFetching);
 
   function handleRefresh() {
-    overviewQuery.refetch();
-    activityQuery.refetch();
-    storageByConnectionQuery.refetch();
-    storageByTimeQuery.refetch();
-    healthQuery.refetch();
+    queries.forEach((q) => q.refetch());
   }
 
-  // Chỉ show skeleton khi CHƯA có data (chưa fetch lần đầu)
-  const hasData = overviewQuery.data && overviewQuery.data.totalConnections > 0;
-  const showSkeleton = overviewQuery.isPending;
+  const overview = overviewQuery.data;
+  const health = healthQuery.data;
+  // Chưa có gì để theo dõi (không CSDL, không máy chủ) → màn hướng dẫn
+  const isEmpty = !!overview && overview.totalConnections === 0 && (health?.sshTotal ?? 0) === 0;
+
+  let content;
+  if (overviewQuery.isError && !overview) {
+    content = (
+      <ErrorState
+        message={overviewQuery.error instanceof Error ? overviewQuery.error.message : undefined}
+        onRetry={handleRefresh}
+        retrying={isRefreshing}
+      />
+    );
+  } else if (!overview) {
+    content = <OverviewCardsSkeleton />;
+  } else if (isEmpty) {
+    content = <GettingStarted />;
+  } else {
+    content = (
+      <div className="flex flex-col gap-4 sm:gap-6">
+        <div className="flex flex-col gap-2">
+          <OverviewCards overview={overview} health={health} />
+          {health?.lastCheckedAt && (
+            <p className="text-body-sm text-outline flex items-center gap-1.5" title={formatTimestamp(health.lastCheckedAt)}>
+              <Icon name="schedule" size={16} />
+              Kiểm tra kết nối lần cuối {formatRelativeTime(health.lastCheckedAt)}
+            </p>
+          )}
+        </div>
+
+        {overview.totalConnections === 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3">
+            <p className="text-body-md text-on-surface-variant">Chưa có kết nối CSDL nào để sao lưu.</p>
+            <Link to="/connections" className="text-body-md text-primary hover:underline">
+              Thêm kết nối
+            </Link>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+          <StorageByTimeChart data={storageByTimeQuery.data} />
+          <StorageByConnectionChart data={storageByConnectionQuery.data} />
+        </div>
+
+        <RecentActivityList activities={activityQuery.data} />
+      </div>
+    );
+  }
 
   return (
     <DashboardLayout title="Tổng quan" onRefresh={handleRefresh} isRefreshing={isRefreshing}>
-      {showSkeleton ? (
-        /* Initial Loading - chưa có data */
-        <div className="space-y-6">
-          <OverviewCardsSkeleton />
-          <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
-            <div className="animate-pulse space-y-4">
-              <div className="h-4 bg-surface-container-highest rounded w-1/3" />
-              <div className="space-y-2">
-                <div className="h-3 bg-surface-container-highest rounded w-full" />
-                <div className="h-3 bg-surface-container-highest rounded w-2/3" />
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : !hasData ? (
-        <EmptyState />
-      ) : (
-        /* Dashboard with Data */
-        <div className="space-y-6">
-          <OverviewCards
-            overview={overviewQuery.data}
-            health={healthQuery.data}
-            isFetching={overviewQuery.isFetching}
-          />
-
-          <HealthCheckInfo
-            health={healthQuery.data}
-            isFetching={healthQuery.isFetching}
-          />
-
-          <StorageByConnectionChart
-            data={storageByConnectionQuery.data ?? []}
-            isFetching={storageByConnectionQuery.isFetching}
-          />
-
-          <StorageByTimeChart
-            data={storageByTimeQuery.data ?? []}
-            isFetching={storageByTimeQuery.isFetching}
-          />
-
-          <RecentActivityList
-            activities={activityQuery.data ?? []}
-            isFetching={activityQuery.isFetching}
-          />
-        </div>
-      )}
+      {content}
     </DashboardLayout>
   );
 }

@@ -1,195 +1,130 @@
-import { useState, useEffect, useRef } from 'react'
-import { alertsApi } from '../../services/alertsApi'
-import type { Alert } from '../types'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useAlerts, useDismissAlert, useMarkAllAsRead, useMarkAsRead, useUnreadCount } from '../../modules/logs/hooks/useAlerts'
+import { formatRelativeTime } from '../utils/format'
+import { cn } from '../utils/cn'
+import Icon from './Icon'
+import { IconButton } from './Button'
+import { EmptyState, Spinner } from './States'
 
-interface AlertDropdownProps {
-  unreadCount: number
-  onCountChange: (count: number) => void
+export const SEVERITY_META: Record<string, { icon: string; className: string; label: string }> = {
+  error: { icon: 'error', className: 'text-error', label: 'Lỗi' },
+  warning: { icon: 'warning', className: 'text-warning', label: 'Cảnh báo' },
+  info: { icon: 'info', className: 'text-info', label: 'Thông tin' },
 }
 
-export default function AlertDropdown({ unreadCount, onCountChange }: AlertDropdownProps) {
-  const [isOpen, setIsOpen] = useState(false)
-  const [alerts, setAlerts] = useState<Alert[]>([])
-  const [isLoading, setIsLoading] = useState(false)
-  const dropdownRef = useRef<HTMLDivElement>(null)
+/** Chuông ở header: xem nhanh 10 cảnh báo mới nhất, đầy đủ ở trang /alerts */
+export default function AlertDropdown() {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const unreadQuery = useUnreadCount()
+  const alertsQuery = useAlerts({ limit: 10 }, { enabled: open })
+  const markAsRead = useMarkAsRead()
+  const markAll = useMarkAllAsRead()
+  const dismiss = useDismissAlert()
+
+  const unread = unreadQuery.data ?? 0
+  const alerts = alertsQuery.data?.alerts ?? []
 
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false)
-      }
+    if (!open) return
+    function onDown(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
     }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
-
-  useEffect(() => {
-    if (isOpen) {
-      loadAlerts()
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setOpen(false)
     }
-  }, [isOpen])
-
-  async function loadAlerts() {
-    setIsLoading(true)
-    try {
-      const result = await alertsApi.getAll({ limit: 20 })
-      setAlerts(result.alerts)
-    } catch (err) {
-      console.error('Failed to load alerts:', err)
-    } finally {
-      setIsLoading(false)
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
     }
-  }
-
-  async function handleMarkAsRead(id: string) {
-    try {
-      await alertsApi.markAsRead(id)
-      setAlerts(prev => prev.map(a => a.id === id ? { ...a, isRead: true } : a))
-      onCountChange(Math.max(0, unreadCount - 1))
-    } catch (err) {
-      console.error('Failed to mark as read:', err)
-    }
-  }
-
-  async function handleMarkAllAsRead() {
-    try {
-      await alertsApi.markAllAsRead()
-      setAlerts(prev => prev.map(a => ({ ...a, isRead: true })))
-      onCountChange(0)
-    } catch (err) {
-      console.error('Failed to mark all as read:', err)
-    }
-  }
-
-  async function handleDismiss(id: string) {
-    try {
-      await alertsApi.dismiss(id)
-      setAlerts(prev => prev.filter(a => a.id !== id))
-      if (!alerts.find(a => a.id === id)?.isRead) {
-        onCountChange(Math.max(0, unreadCount - 1))
-      }
-    } catch (err) {
-      console.error('Failed to dismiss:', err)
-    }
-  }
-
-  function getSeverityIcon(severity: string) {
-    switch (severity) {
-      case 'error': return 'error'
-      case 'warning': return 'warning'
-      case 'info': return 'info'
-      default: return 'notifications'
-    }
-  }
-
-  function getSeverityColor(severity: string) {
-    switch (severity) {
-      case 'error': return 'text-error'
-      case 'warning': return 'text-warning'
-      case 'info': return 'text-primary'
-      default: return 'text-outline'
-    }
-  }
-
-  function formatTime(dateString: string) {
-    const date = new Date(dateString)
-    const now = new Date()
-    const diffMs = now.getTime() - date.getTime()
-    const diffMins = Math.floor(diffMs / 60000)
-    const diffHours = Math.floor(diffMins / 60)
-    const diffDays = Math.floor(diffHours / 24)
-
-    if (diffMins < 1) return 'Just now'
-    if (diffMins < 60) return `${diffMins}m ago`
-    if (diffHours < 24) return `${diffHours}h ago`
-    if (diffDays === 1) return 'Yesterday'
-    return date.toLocaleDateString()
-  }
+  }, [open])
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="relative" ref={ref}>
       <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="relative material-symbols-outlined text-on-surface-variant hover:text-primary transition-colors p-2 rounded-lg hover:bg-surface-container-high"
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label={unread > 0 ? `Cảnh báo, ${unread} chưa đọc` : 'Cảnh báo'}
+        aria-expanded={open}
+        title="Cảnh báo"
+        className="relative h-9 w-9 inline-flex items-center justify-center rounded-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
       >
-        notifications
-        {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 w-5 h-5 bg-error text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-            {unreadCount > 9 ? '9+' : unreadCount}
+        <Icon name="notifications" size={20} filled={open} />
+        {unread > 0 && (
+          <span className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-error text-on-error text-[10px] font-semibold leading-4 text-center tabular-nums">
+            {unread > 9 ? '9+' : unread}
           </span>
         )}
       </button>
 
-      {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-96 bg-surface-container-low border border-outline-variant rounded-xl shadow-xl z-50 overflow-hidden">
-          {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-outline-variant">
-            <h3 className="font-label-lg text-label-lg text-on-surface">Notifications</h3>
-            {unreadCount > 0 && (
+      {open && (
+        <div className="absolute right-0 top-full mt-2 w-[min(380px,calc(100vw-2rem))] bg-surface-container border border-outline-variant rounded-lg shadow-xl shadow-black/40 z-50 overflow-hidden">
+          <div className="flex items-center justify-between gap-2 px-4 h-12 border-b border-outline-variant">
+            <p className="text-label-lg text-on-surface">Cảnh báo</p>
+            {unread > 0 && (
               <button
-                onClick={handleMarkAllAsRead}
-                className="text-primary text-sm hover:underline"
+                type="button"
+                onClick={() => markAll.mutate()}
+                disabled={markAll.isPending}
+                className="text-body-sm text-primary hover:underline disabled:opacity-50"
               >
-                Mark all as read
+                Đánh dấu đã đọc tất cả
               </button>
             )}
           </div>
 
-          {/* Alerts List */}
-          <div className="max-h-96 overflow-y-auto">
-            {isLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <svg className="spinner" viewBox="0 0 50 50"><circle className="path" cx="25" cy="25" fill="none" r="20" strokeWidth="5" /></svg>
+          <div className="max-h-[420px] overflow-y-auto">
+            {alertsQuery.isLoading ? (
+              <div className="flex justify-center py-10">
+                <Spinner />
               </div>
             ) : alerts.length === 0 ? (
-              <div className="py-8 text-center text-on-surface-variant text-sm">
-                No notifications
-              </div>
+              <EmptyState compact icon="notifications_off" title="Không có cảnh báo" />
             ) : (
-              alerts.map(alert => (
-                <div
-                  key={alert.id}
-                  className={`px-4 py-3 border-b border-outline-variant last:border-b-0 hover:bg-surface-container-high transition-colors ${
-                    !alert.isRead ? 'bg-surface-container-highest/50' : ''
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <span className={`material-symbols-outlined text-[20px] mt-0.5 ${getSeverityColor(alert.severity)}`}>
-                      {getSeverityIcon(alert.severity)}
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="text-on-surface text-sm font-medium truncate">{alert.title}</p>
-                        {!alert.isRead && (
-                          <span className="w-2 h-2 bg-primary rounded-full flex-shrink-0" />
-                        )}
-                      </div>
-                      <p className="text-on-surface-variant text-xs mt-0.5 line-clamp-2">{alert.message}</p>
-                      <p className="text-on-surface-variant/60 text-[10px] mt-1">{formatTime(alert.createdAt)}</p>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      {!alert.isRead && (
-                        <button
-                          onClick={() => handleMarkAsRead(alert.id)}
-                          className="p-1 text-on-surface-variant hover:text-primary transition-colors"
-                          title="Mark as read"
-                        >
-                          <span className="material-symbols-outlined text-[16px]">mark_email_read</span>
-                        </button>
+              <ul>
+                {alerts.map((a) => {
+                  const sev = SEVERITY_META[a.severity] ?? { icon: 'notifications', className: 'text-outline', label: '' }
+                  return (
+                    <li
+                      key={a.id}
+                      className={cn(
+                        'group flex items-start gap-3 px-4 py-3 border-b border-outline-variant last:border-b-0',
+                        !a.isRead && 'bg-surface-container-high/50',
                       )}
-                      <button
-                        onClick={() => handleDismiss(alert.id)}
-                        className="p-1 text-on-surface-variant hover:text-error transition-colors"
-                        title="Dismiss"
-                      >
-                        <span className="material-symbols-outlined text-[16px]">close</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))
+                    >
+                      <Icon name={sev.icon} size={20} className={cn('mt-0.5', sev.className)} />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="text-body-md text-on-surface font-medium truncate">{a.title}</p>
+                          {!a.isRead && <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" aria-label="Chưa đọc" />}
+                        </div>
+                        <p className="text-body-sm text-on-surface-variant line-clamp-2">{a.message}</p>
+                        <p className="text-body-sm text-outline mt-0.5" title={a.createdAt}>
+                          {formatRelativeTime(a.createdAt)}
+                        </p>
+                      </div>
+                      <div className="flex flex-col gap-0.5 opacity-70 group-hover:opacity-100">
+                        {!a.isRead && <IconButton icon="done" label="Đánh dấu đã đọc" size="sm" onClick={() => markAsRead.mutate(a.id)} />}
+                        <IconButton icon="close" label="Ẩn cảnh báo" size="sm" onClick={() => dismiss.mutate(a.id)} />
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
             )}
           </div>
+
+          <Link
+            to="/alerts"
+            onClick={() => setOpen(false)}
+            className="flex items-center justify-center gap-1 h-11 border-t border-outline-variant text-body-md text-primary hover:bg-surface-container-high"
+          >
+            Xem tất cả
+            <Icon name="arrow_forward" size={16} />
+          </Link>
         </div>
       )}
     </div>

@@ -1,90 +1,68 @@
-import { StorageByConnection } from "../../../shared/types";
-import { formatFileSize as formatBytes } from "../../../shared/utils/format";
-import { DB_TYPE_COLORS } from "../constants";
-import SectionSkeleton from "./SectionSkeleton";
+import { Link } from "react-router-dom";
+import type { StorageByConnection } from "../../../services/dashboardApi";
+import { formatFileSize } from "../../../shared/utils/format";
+import { getDbTypeConfig } from "../../../shared/types";
+import Card, { CardHeader } from "../../../shared/components/Card";
+import { EmptyState, Skeleton } from "../../../shared/components/States";
 
 interface Props {
-  data: StorageByConnection[];
-  isFetching: boolean;
+  data: StorageByConnection[] | undefined;
 }
 
-export default function StorageByConnectionChart({ data, isFetching }: Props) {
-  if (isFetching) return <SectionSkeleton />;
-  if (data.length === 0) return null;
+const MAX_ROWS = 6;
 
-  const maxStorage = Math.max(...data.map((s) => s.totalSize), 1);
-  const totalStorage = data.reduce((sum, s) => sum + s.totalSize, 0);
+export default function StorageByConnectionChart({ data }: Props) {
+  const sorted = [...(data ?? [])].sort((a, b) => b.totalSize - a.totalSize);
+  const total = sorted.reduce((s, d) => s + d.totalSize, 0);
+  const max = Math.max(...sorted.map((d) => d.totalSize), 1);
 
   return (
-    <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="font-headline-sm text-headline-sm text-on-surface">
-          Dung lượng theo Database
-        </h3>
-        <span className="text-on-surface-variant text-sm">
-          Tổng: {formatBytes(totalStorage)}
-        </span>
-      </div>
-
-      {/* Bar Chart */}
-      <div className="space-y-4">
-        {data.map((item) => {
-          const percentage =
-            maxStorage > 0 ? (item.totalSize / maxStorage) * 100 : 0;
-          const color = DB_TYPE_COLORS[item.connectionType] || "#666";
-
-          return (
-            <div key={item.connectionId} className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div
-                    className="w-3 h-3 rounded-full"
-                    style={{ backgroundColor: color }}
-                  />
-                  <span className="text-on-surface text-sm font-medium">
-                    {item.connectionName}
+    <Card className="flex flex-col gap-4">
+      <CardHeader
+        title="Dung lượng theo CSDL"
+        description={data ? `Tổng ${formatFileSize(total)}` : undefined}
+        actions={
+          sorted.length > MAX_ROWS ? (
+            <Link to="/files" className="text-body-sm text-primary hover:underline">
+              Xem tất cả
+            </Link>
+          ) : undefined
+        }
+      />
+      {!data ? (
+        <div className="flex flex-col gap-4">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-8 w-full" />
+          ))}
+        </div>
+      ) : sorted.length === 0 ? (
+        <EmptyState compact icon="hard_drive" title="Chưa có dữ liệu lưu trữ" />
+      ) : (
+        <ul className="flex flex-col gap-3.5">
+          {sorted.slice(0, MAX_ROWS).map((d) => {
+            const cfg = getDbTypeConfig(d.connectionType);
+            return (
+              <li key={d.connectionId} className="flex flex-col gap-1.5 min-w-0">
+                <div className="flex items-center justify-between gap-3 text-body-md">
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span className="h-2 w-2 rounded-sm shrink-0" style={{ backgroundColor: cfg.color }} aria-hidden="true" />
+                    <span className="text-on-surface truncate" title={`${d.connectionName} (${cfg.label})`}>
+                      {d.connectionName}
+                    </span>
+                  </span>
+                  <span className="text-on-surface tabular-nums shrink-0">
+                    {formatFileSize(d.totalSize)}
+                    <span className="text-on-surface-variant text-body-sm ml-2">{d.backupCount} bản</span>
                   </span>
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-on-surface-variant text-xs">
-                    {item.backupCount} backups
-                  </span>
-                  <span className="text-on-surface font-medium text-sm min-w-[80px] text-right">
-                    {formatBytes(item.totalSize)}
-                  </span>
+                <div className="h-1.5 rounded-full bg-surface-container-highest overflow-hidden">
+                  <div className="h-full rounded-full bg-primary-container" style={{ width: `${Math.max((d.totalSize / max) * 100, 1)}%` }} />
                 </div>
-              </div>
-              {/* Progress Bar */}
-              <div className="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden">
-                <div
-                  className="h-full rounded-full transition-all duration-500"
-                  style={{
-                    width: `${Math.max(percentage, 2)}%`,
-                    backgroundColor: color,
-                  }}
-                />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Legend */}
-      <div className="flex flex-wrap gap-4 mt-4 pt-4 border-t border-outline-variant">
-        {data.map((item) => (
-          <div key={item.connectionId} className="flex items-center gap-1.5">
-            <div
-              className="w-2.5 h-2.5 rounded-full"
-              style={{
-                backgroundColor: DB_TYPE_COLORS[item.connectionType] || "#666",
-              }}
-            />
-            <span className="text-on-surface-variant text-xs">
-              {item.connectionName}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
   );
 }

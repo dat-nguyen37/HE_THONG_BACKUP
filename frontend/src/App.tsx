@@ -92,7 +92,7 @@ function App() {
         }
       />
       <Route
-        path="/restore"
+        path="/restores"
         element={
           <ProtectedRoute>
             <RestorePage />
@@ -116,7 +116,7 @@ function App() {
         }
       />
       <Route
-        path="/logs"
+        path="/alerts"
         element={
           <ProtectedRoute>
             <LogsPage />
@@ -140,11 +140,13 @@ function App() {
         }
       />
 
-      {/* FileSync route - redirect to merged page */}
-      <Route path="/filesync" element={<Navigate to="/backups" replace />} />
+      {/* Đường dẫn cũ → mới */}
+      <Route path="/filesync" element={<Navigate to="/backups?tab=files" replace />} />
+      <Route path="/restore" element={<Navigate to="/restores" replace />} />
+      <Route path="/logs" element={<Navigate to="/alerts" replace />} />
 
-      {/* Redirect root to login */}
-      <Route path="*" element={<Navigate to="/login" replace />} />
+      {/* Còn lại → dashboard (ProtectedRoute tự chuyển về /login nếu chưa đăng nhập) */}
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </QueryClientProvider>
   );

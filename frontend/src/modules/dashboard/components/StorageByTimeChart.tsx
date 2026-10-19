@@ -1,57 +1,52 @@
-import { StorageByTime } from "../../../shared/types";
-import { formatFileSize as formatBytes } from "../../../shared/utils/format";
-import SectionSkeleton from "./SectionSkeleton";
+import type { StorageByTime } from "../../../services/dashboardApi";
+import { formatDate, formatFileSize, formatWeekdayShort } from "../../../shared/utils/format";
+import Card, { CardHeader } from "../../../shared/components/Card";
+import { EmptyState, Skeleton } from "../../../shared/components/States";
 
 interface Props {
-  data: StorageByTime[];
-  isFetching: boolean;
+  data: StorageByTime[] | undefined;
 }
 
-export default function StorageByTimeChart({ data, isFetching }: Props) {
-  if (isFetching) return <SectionSkeleton />;
-  if (data.length === 0) return null;
-
-  const maxVal = Math.max(...data.map((s) => s.totalSize), 1);
+/** Cột theo ngày, tỉ lệ tuyến tính với ngày lớn nhất (không bóp méo bằng căn bậc hai) */
+export default function StorageByTimeChart({ data }: Props) {
+  const total = data?.reduce((s, d) => s + d.totalSize, 0) ?? 0;
+  const count = data?.reduce((s, d) => s + d.backupCount, 0) ?? 0;
+  const max = Math.max(...(data ?? []).map((d) => d.totalSize), 1);
 
   return (
-    <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5">
-      <h3 className="font-headline-sm text-headline-sm text-on-surface mb-4">
-        Dung lượng theo thời gian (7 ngày)
-      </h3>
-      <div className="flex gap-3 h-40">
-        {data.map((item, index) => {
-          const ratio =
-            maxVal > 0 ? Math.sqrt(item.totalSize) / Math.sqrt(maxVal) : 0;
-          const heightPct = Math.max(
-            ratio * 100,
-            item.totalSize > 0 ? 4 : 2,
-          );
-
-          return (
-            <div
-              key={index}
-              className="flex-1 flex flex-col items-center gap-1.5 h-full group"
-            >
-              <span className="text-[10px] text-on-surface-variant font-medium">
-                {formatBytes(item.totalSize)}
-              </span>
-
-              <div className="w-full flex-1 rounded-lg bg-surface-container-highest overflow-hidden flex items-end relative">
-                <div
-                  className="w-full bg-primary rounded-t-md transition-all duration-500 group-hover:bg-primary/80"
-                  style={{ height: `${heightPct}%` }}
-                />
+    <Card className="flex flex-col gap-4">
+      <CardHeader
+        title="Sao lưu 7 ngày qua"
+        description={data ? `${count} bản · ${formatFileSize(total)}` : undefined}
+      />
+      {!data ? (
+        <Skeleton className="h-44 w-full" />
+      ) : count === 0 ? (
+        <EmptyState compact icon="bar_chart" title="Chưa có bản sao lưu nào trong 7 ngày" />
+      ) : (
+        <div className="flex items-stretch gap-2 h-44" role="list">
+          {data.map((d) => {
+            const pct = d.totalSize > 0 ? Math.max((d.totalSize / max) * 100, 3) : 0;
+            return (
+              <div
+                key={d.date}
+                role="listitem"
+                className="flex-1 min-w-0 flex flex-col items-center gap-1.5"
+                title={`${formatDate(d.date)}: ${d.backupCount} bản · ${formatFileSize(d.totalSize)}`}
+              >
+                <span className="text-label-sm text-on-surface-variant tabular-nums h-3.5">{d.backupCount > 0 ? d.backupCount : ""}</span>
+                <div className="w-full max-w-[44px] flex-1 flex items-end border-b border-outline-variant">
+                  <div
+                    className="w-full rounded-t-sm bg-primary-container hover:bg-primary transition-colors duration-150"
+                    style={{ height: `${pct}%` }}
+                  />
+                </div>
+                <span className="text-label-md text-on-surface-variant">{formatWeekdayShort(d.date)}</span>
               </div>
-
-              <span className="text-[10px] text-on-surface-variant">
-                {new Date(item.date).toLocaleDateString("en", {
-                  weekday: "short",
-                })}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+            );
+          })}
+        </div>
+      )}
+    </Card>
   );
 }

@@ -50,7 +50,7 @@ export default function RestoreDetailPage() {
             {restoreQuery.error?.message || "Restore not found"}
           </p>
           <button
-            onClick={() => navigate("/restore")}
+            onClick={() => navigate("/restores")}
             className="text-primary hover:underline"
           >
             Back to restores
@@ -66,7 +66,7 @@ export default function RestoreDetailPage() {
     <DashboardLayout title={`Restore - ${restore.targetDatabaseName}`}>
       <div className="">
         <button
-          onClick={() => navigate("/restore")}
+          onClick={() => navigate("/restores")}
           className="flex items-center gap-2 text-on-surface-variant hover:text-on-surface mb-6 transition-colors"
         >
           <span className="material-symbols-outlined">arrow_back</span> Back to

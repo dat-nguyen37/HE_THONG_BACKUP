@@ -62,6 +62,17 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
 
 export default Button
 
+/** Class của Button để áp cho <Link> (tránh lồng <button> trong <a>) */
+export function buttonClass(variant: ButtonVariant = 'secondary', size: ButtonSize = 'md', className?: string): string {
+  return cn(
+    'inline-flex items-center justify-center rounded-md whitespace-nowrap transition-colors duration-150',
+    focusRing,
+    VARIANT[variant],
+    SIZE[size],
+    className,
+  )
+}
+
 export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   icon: string
   /** Bắt buộc — dùng cho aria-label và tooltip */

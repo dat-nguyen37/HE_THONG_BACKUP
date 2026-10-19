@@ -8,10 +8,12 @@ export interface AlertParams {
   severity?: string;
 }
 
-export function useAlerts(params: AlertParams) {
+export function useAlerts(params: AlertParams, options?: { enabled?: boolean }) {
   return useQuery<PaginatedAlerts>({
     queryKey: ["alerts", params],
     queryFn: () => alertsApi.getAll(params),
+    enabled: options?.enabled ?? true,
+    placeholderData: (prev) => prev,
   });
 }
 
