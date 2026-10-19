@@ -59,6 +59,80 @@ async function listFilesRecursive(
   return results;
 }
 
+/** Chuẩn hoá đường dẫn: dấu "/" , bỏ "/" thừa cuối */
+function normalizeDir(p: string | null | undefined): string {
+  const n = (p || "/").replace(/\\/g, "/").replace(/\/+$/, "");
+  return n === "" ? "/" : n;
+}
+
+/** Đường dẫn file tương đối so với thư mục nguồn (giữ cấu trúc thư mục con) */
+export function relativeToSource(filePath: string, sourceDir: string): string {
+  const base = normalizeDir(sourceDir);
+  const full = filePath.replace(/\\/g, "/");
+  const rel = base === "/" ? full : full.startsWith(base + "/") ? full.slice(base.length) : full;
+  return rel.replace(/^\/+/, "");
+}
+
+export function joinRemote(dir: string | null | undefined, rel: string): string {
+  const d = normalizeDir(dir);
+  if (!dir) return rel;
+  return d === "/" ? `/${rel}` : `${d}/${rel}`;
+}
+
+/**
+ * Khớp tên file với 1 pattern loại file:
+ * "*" tất cả · ".sql" / "*.sql" / "sql" theo đuôi · pattern có * ? → glob
+ */
+export function matchesFileType(fileName: string, pattern: string): boolean {
+  const name = fileName.toLowerCase();
+  const p = pattern.trim().toLowerCase();
+  if (!p || p === "*") return true;
+  if (p.startsWith("*.") && !p.slice(2).includes("*") && !p.includes("?")) return name.endsWith(p.slice(1));
+  if (p.startsWith(".")) return name.endsWith(p);
+  if (p.includes("*") || p.includes("?")) {
+    const re = new RegExp(
+      "^" + p.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$",
+    );
+    return re.test(name);
+  }
+  return name.endsWith(`.${p}`);
+}
+
+/** Tên mới khi trùng: a.txt → a_<ts>.txt, README → README_<ts> */
+export function renameWithTimestamp(fileName: string, timestamp: string): string {
+  const dot = fileName.lastIndexOf(".");
+  if (dot <= 0) return `${fileName}_${timestamp}`;
+  return `${fileName.slice(0, dot)}_${timestamp}${fileName.slice(dot)}`;
+}
+
+/** Tạo thư mục cha ở đích nếu cần (S3 không có thư mục thật) */
+async function ensureDestDir(
+  connector: any,
+  destType: string,
+  dir: string,
+  created: Set<string>,
+): Promise<void> {
+  const d = normalizeDir(dir);
+  if (destType === "s3" || d === "/" || created.has(d)) return;
+
+  if (destType === "ftp") {
+    await connector.mkdir(d); // ensureDir của basic-ftp tạo đệ quy
+  } else {
+    // SFTP mkdir không đệ quy → tạo từng cấp
+    const parts = d.split("/").filter(Boolean);
+    let current = d.startsWith("/") ? "" : ".";
+    for (const part of parts) {
+      current = current === "." ? part : `${current}/${part}`;
+      if (created.has(current)) continue;
+      if (!(await connector.exists(current))) {
+        await connector.mkdir(current);
+      }
+      created.add(current);
+    }
+  }
+  created.add(d);
+}
+
 function formatFileSize(bytes: number): string {
   if (bytes === 0) return "0 B";
   const k = 1024;
@@ -74,6 +148,11 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
   const fileRecords: any[] = [];
   let filteredFilesCount = 0;
   let run: any = null;
+  let sourceConnector: any = null;
+  let destConnector: any = null;
+  // Dữ liệu cũ có thể thiếu file_types → coi như lấy tất cả
+  const fileTypes: string[] =
+    Array.isArray(job.file_types) && job.file_types.length > 0 ? job.file_types : ["*"];
 
   const addLog = (msg: string) => {
     logs.push(msg);
@@ -105,7 +184,6 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
     // Bước 1: Lấy nguồn
     addLog("");
     addLog("📋 BƯỚC 1: Lấy thông tin nguồn");
-    console.log("job", job);
     const source = await filesyncSourceRepository.findById(
       job.source_id,
       userId,
@@ -131,7 +209,7 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
     // Bước 3: Kết nối nguồn
     addLog("");
     addLog("🔌 BƯỚC 3: Kết nối nguồn");
-    const sourceConnector = createSourceConnector(source as any);
+    sourceConnector = createSourceConnector(source as any);
 
     try {
       await sourceConnector.connect();
@@ -160,19 +238,13 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
 
     // Bước 5: Lọc theo kiểu file (chỉ lọc file, giữ nguyên thư mục)
     addLog("");
-    addLog(`🔍 BƯỚC 5: Lọc theo kiểu file: ${job.file_types.join(", ")}`);
+    addLog(`🔍 BƯỚC 5: Lọc theo kiểu file: ${fileTypes.join(", ")}`);
     let filteredFiles = files;
-    if (job.file_types && !job.file_types.includes("*")) {
+    if (!fileTypes.includes("*")) {
       filteredFiles = files.filter((f: any) => {
         // Luôn giữ thư mục
         if (f.isDirectory) return true;
-        return job.file_types.some((pattern: string) => {
-          if (pattern === "*") return true;
-          if (pattern.startsWith(".")) {
-            return f.name.toLowerCase().endsWith(pattern.toLowerCase());
-          }
-          return f.name.toLowerCase().includes(pattern.toLowerCase());
-        });
+        return fileTypes.some((pattern: string) => matchesFileType(f.name, pattern));
       });
       addLog(`  ✅ Sau khi lọc: ${filteredFiles.length} file/thư mục`);
     } else {
@@ -190,7 +262,7 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
     addLog("");
     addLog("🔌 BƯỚC 6: Kết nối đích");
     addLog(`  📁 Đường dẫn đích: ${job.dest_path}`);
-    const destConnector = createSourceConnector(dest as any);
+    destConnector = createSourceConnector(dest as any);
 
     try {
       await destConnector.connect();
@@ -233,6 +305,8 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
     let successCount = 0;
     let failCount = 0;
     const syncedFiles: any[] = []; // Lưu file đã sync thành công
+    const createdDirs = new Set<string>();
+    const sourceRoot = job.source_path || "/";
 
     for (let i = 0; i < filteredFiles.length; i++) {
       const file = filteredFiles[i];
@@ -252,9 +326,10 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
         `📄 [${fileIndex}/${filteredFiles.length}] Đang sao chép: ${file.name}`,
       );
 
-      let destPath = job.dest_path
-        ? `${job.dest_path.replace(/\/$/, "")}/${file.name}`
-        : file.name;
+      // Giữ cấu trúc thư mục con: <source>/a/x.txt → <dest>/a/x.txt
+      // (trước đây làm phẳng → a/x.txt và b/x.txt ghi đè nhau)
+      const relPath = relativeToSource(file.path || file.name, sourceRoot);
+      let destPath = joinRemote(job.dest_path, relPath);
 
       try {
         // Kiểm tra file trùng tên
@@ -268,20 +343,14 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
                 `  ⏭️ [${fileIndex}/${filteredFiles.length}] Bỏ qua (file đã tồn tại): ${file.name}`,
               );
               continue;
-            case "rename":
+            case "rename": {
               const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-              const ext = file.name.substring(file.name.lastIndexOf("."));
-              const baseName = file.name.substring(
-                0,
-                file.name.lastIndexOf("."),
-              );
-              destPath = job.dest_path
-                ? `${job.dest_path.replace(/\/$/, "")}/${baseName}_${timestamp}${ext}`
-                : `${baseName}_${timestamp}${ext}`;
-              addLog(
-                `    📝 Đổi tên: ${file.name} → ${baseName}_${timestamp}${ext}`,
-              );
+              const newName = renameWithTimestamp(file.name, timestamp);
+              const relDir = relPath.includes("/") ? relPath.slice(0, relPath.lastIndexOf("/") + 1) : "";
+              destPath = joinRemote(job.dest_path, `${relDir}${newName}`);
+              addLog(`    📝 Đổi tên: ${file.name} → ${newName}`);
               break;
+            }
             case "overwrite":
             default:
               addLog(`    🔄 Ghi đè file cũ`);
@@ -308,7 +377,11 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
 
         addLog(`    ✅ Đã tải từ nguồn: ${formatFileSize(fileBuffer.length)}`);
 
-        // Tải lên đích
+        // Tạo thư mục con ở đích nếu cần, rồi tải lên
+        const destDir = destPath.includes("/") ? destPath.slice(0, destPath.lastIndexOf("/")) : "";
+        if (destDir) {
+          await ensureDestDir(destConnector, dest.type, destDir, createdDirs);
+        }
         await destConnector.uploadFile(destPath, fileBuffer);
         addLog(`    ✅ Đã tải lên đích: ${destPath}`);
 
@@ -375,22 +448,6 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
       addLog(`  📊 Đã xóa ${deletedCount}/${syncedFiles.length} file từ nguồn`);
     }
 
-    // Bước 8: Ngắt kết nối nguồn và đích
-    addLog("");
-    addLog("🔌 BƯỚC 8: Ngắt kết nối");
-    try {
-      await sourceConnector.disconnect();
-      addLog("  ✅ Đã ngắt kết nối nguồn");
-    } catch (err: any) {
-      addLog(`  ⚠️ Cảnh báo: Lỗi ngắt kết nối nguồn - ${err.message}`);
-    }
-    try {
-      await destConnector.disconnect();
-      addLog("  ✅ Đã ngắt kết nối đích");
-    } catch (err: any) {
-      addLog(`  ⚠️ Cảnh báo: Lỗi ngắt kết nối đích - ${err.message}`);
-    }
-
     const duration = Date.now() - startTime;
     addLog("");
     addLog("═══════════════════════════════════════════════");
@@ -444,7 +501,29 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
     addLog(`  Thời gian: ${duration}ms`);
     addLog("═══════════════════════════════════════════════");
 
+    // Chốt trạng thái run (trước đây run kẹt "running" mãi khi lỗi)
+    if (run) {
+      try {
+        if (fileRecords.length > 0) {
+          await filesyncRunRepository.saveFiles(fileRecords);
+        }
+        await filesyncRunRepository.update(run.id, {
+          status: "failed",
+          completedAt: new Date(),
+          totalFiles: filteredFilesCount,
+          successFiles: 0,
+          failedFiles: filteredFilesCount,
+          duration,
+          logs: JSON.stringify(logs),
+          errors: JSON.stringify([...errors, err.message]),
+        });
+      } catch (saveErr: any) {
+        console.error("Lỗi khi lưu kết quả FileSyncRun vào DB:", saveErr);
+      }
+    }
+
     return {
+      runId: run?.id,
       jobId: job.id,
       status: "failed",
       totalFiles: filteredFilesCount,
@@ -454,6 +533,16 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
       logs,
       duration,
     };
+  } finally {
+    // Luôn ngắt kết nối (trước đây rò kết nối SFTP/FTP khi lỗi giữa chừng)
+    for (const [label, connector] of [["nguồn", sourceConnector], ["đích", destConnector]] as const) {
+      if (!connector) continue;
+      try {
+        await connector.disconnect();
+      } catch (err: any) {
+        console.error(`⚠️ Lỗi ngắt kết nối ${label}:`, err.message);
+      }
+    }
   }
 }
 

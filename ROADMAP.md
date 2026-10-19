@@ -25,8 +25,8 @@
 - [x] **(Đã sửa: snapshot cho cả 4 loại DB, lưu thành Backup trên MinIO `safety-snapshots/…` + `safetySnapshotId`; snapshot lỗi → huỷ restore; DB đích chưa tồn tại → bỏ qua)** **Restore vẫn chạy khi safety snapshot lỗi**; chỉ PostgreSQL có snapshot, MySQL/Mongo/MSSQL chỉ log "đã tạo"; snapshot không upload, không lưu ID (`restore.service.ts:343-388`).
 - [x] **(Đã sửa)** ✔ **Retention tự động không xoá được gì:** `require("../config/minio")` sai đường dẫn (`file/services/retention-scheduler.service.ts:157`) → MinIO đầy dần.
 - [x] **(Đã sửa)** ✔ **Retention sau backup thủ công không chạy:** `require("./retention.service")` sai đường dẫn (`backup.service.ts:247`).
-- [ ] **FileSync làm phẳng thư mục → mất dữ liệu:** `a/x.txt` và `b/x.txt` cùng ghi vào `dest/x.txt`; với `delete_after_sync` cả 2 file nguồn bị xoá (`filesync-engine.service.ts:255, 361`).
-- [ ] **FileSync run kẹt `running` + rò kết nối SFTP/FTP** khi lỗi (`filesync-engine.service.ts:438`).
+- [x] **(Đã sửa: giữ cấu trúc thư mục con, tự tạo thư mục ở đích SFTP/FTP)** **FileSync làm phẳng thư mục → mất dữ liệu:** `a/x.txt` và `b/x.txt` cùng ghi vào `dest/x.txt`; với `delete_after_sync` cả 2 file nguồn bị xoá (`filesync-engine.service.ts:255, 361`).
+- [x] **(Đã sửa: run lỗi → `failed` kèm log, ngắt kết nối trong finally)** **FileSync run kẹt `running` + rò kết nối SFTP/FTP** khi lỗi (`filesync-engine.service.ts:438`).
 - [x] **(Đã sửa: thư mục tạm riêng mỗi restore, dọn trong finally)** **Mongo restore dùng chung thư mục `extracted`** → có thể restore nhầm dump cũ của DB khác (`restore.service.ts:227, 258`).
 - [~] **(Backup/restore đã stream — giới hạn còn 5 GB/PutObject; CÒN: multipart `@aws-sdk/lib-storage` cho > 5 GB, FileSync vẫn buffer cả file)** **Dump > 2 GiB thất bại:** `readFileSync` + `PutObject` một lần (`backup.service.ts:180`, `scheduler.service.ts:221`); restore nạp cả file vào RAM ~3 lần. → Stream + `@aws-sdk/lib-storage`.
 - [x] **(Đã sửa)** **Xoá connection → lịch backup lỗi mỗi phút mãi mãi** (`scheduler.service.ts:133` truy cập `connection.uri` trước khi kiểm tra null).
@@ -60,9 +60,9 @@
 
 ### ⚪ Thấp
 - [ ] `getStats` cộng chuỗi BIGINT → tổng dung lượng sai (`backup.repository.ts:91`); tổng trang thư mục file sai (`file.service.ts:37`)
-- [ ] Trùng tên object S3 khi 2 DB cùng tên backup cùng giây; filter loại file `pdf` khớp `mypdf.txt`; rename lỗi với file không đuôi
+- [ ] Trùng tên object S3 khi 2 DB cùng tên backup cùng giây; ~~filter loại file `pdf` khớp `mypdf.txt`; rename lỗi với file không đuôi~~ (đã sửa, thêm hỗ trợ `*.sql` và glob)
 - [ ] Token: không thu hồi access token khi đổi mật khẩu; reset token lưu plaintext; forgot-password chưa gửi email
-- [ ] Credential lộ qua `ps`: còn MongoDB `--password=` (PG/MySQL/MSSQL đã chuyển sang env); `console.log("job", job)` ở `filesync-engine.service.ts:108`
+- [ ] Credential lộ qua `ps`: còn MongoDB `--password=` (PG/MySQL/MSSQL đã chuyển sang env); ~~`console.log("job", job)`~~ (đã bỏ)
 - [ ] Container chạy root, thiếu `.dockerignore` ở frontend; `window.open` sau `await` bị chặn popup; ô port tự nhảy về 5432; LogsModal hiển thị response cũ
 - [ ] Đã đăng nhập vẫn vào được `/login`; `rememberMe` cứng `false`; nút Test khi sửa nguồn FileSync gửi secret rỗng
 

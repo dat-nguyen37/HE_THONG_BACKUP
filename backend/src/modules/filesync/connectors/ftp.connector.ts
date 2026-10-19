@@ -137,7 +137,10 @@ class FtpConnector {
   async mkdir(remotePath: string): Promise<void> {
     if (!this.client) throw new Error('Not connected');
 
+    // ensureDir tạo đệ quy nhưng đổi thư mục làm việc → trả lại như cũ
+    const previousDir = await this.client.pwd();
     await this.client.ensureDir(remotePath);
+    await this.client.cd(previousDir);
   }
 
   /**
