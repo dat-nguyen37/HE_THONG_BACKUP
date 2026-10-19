@@ -106,46 +106,7 @@ body {
     radial-gradient(at 100% 100%, rgb(var(--c-primary-container) / 0.06) 0px, transparent 50%);
 }
 
-.btn-primary {
-  background-color: rgb(var(--c-primary-container));
-  color: rgb(var(--c-on-primary-container));
-  transition: transform 0.1s, background-color 0.15s;
-}
-.btn-primary:hover { background-color: rgb(var(--c-primary-container) / 0.9); }
-.btn-primary:active { transform: scale(0.98); }
-.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
-
-.input-error { border-color: rgb(var(--c-error)) !important; }
-.input-error:focus {
-  border-color: rgb(var(--c-error)) !important;
-  box-shadow: 0 0 0 3px rgb(var(--c-error) / 0.2) !important;
-}
-
-.success-glow { box-shadow: 0 0 40px -10px rgb(var(--c-success) / 0.3); }
-
-/* ── Spinner / keyframes ── */
-.spinner {
-  animation: rotate 2s linear infinite;
-  width: 20px;
-  height: 20px;
-}
-
-.spinner .path {
-  stroke: currentColor;
-  stroke-linecap: round;
-  animation: dash 1.5s ease-in-out infinite;
-}
-
-@keyframes rotate {
-  100% { transform: rotate(360deg); }
-}
-
-@keyframes dash {
-  0% { stroke-dasharray: 1, 150; stroke-dashoffset: 0; }
-  50% { stroke-dasharray: 90, 150; stroke-dashoffset: -35; }
-  100% { stroke-dasharray: 90, 150; stroke-dashoffset: -124; }
-}
-
+/* ── Keyframes ── */
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }

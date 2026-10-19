@@ -1,22 +1,35 @@
 import { ReactNode } from 'react'
-import Header from './Header'
-import Footer from './Footer'
+import Icon from './Icon'
 
 interface AuthLayoutProps {
   children: ReactNode
-  variant?: 'default' | 'branded'
+  /** Tiêu đề trong thẻ */
+  title?: ReactNode
+  description?: ReactNode
 }
 
-export default function AuthLayout({ children, variant = 'default' }: AuthLayoutProps) {
+/** Khung trang đăng nhập / quên mật khẩu — ngoại lệ duy nhất được trang trí nhẹ (DESIGN.md §1) */
+export default function AuthLayout({ children, title, description }: AuthLayoutProps) {
   return (
-    <div className="min-h-screen flex flex-col mesh-gradient">
-      <Header variant={variant} />
-      <main className="flex-grow flex items-center justify-center px-margin-mobile py-margin-desktop overflow-hidden">
-        <div className="relative z-10 w-full max-w-[440px]">
+    <div className="min-h-screen mesh-gradient flex flex-col items-center justify-center px-4 py-10">
+      <div className="w-full max-w-[400px] flex flex-col gap-6">
+        <div className="flex items-center justify-center gap-2.5">
+          <span className="h-9 w-9 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center">
+            <Icon name="shield" size={20} filled />
+          </span>
+          <span className="text-headline-md text-on-surface">InfraHub</span>
+        </div>
+        <div className="glass-panel rounded-xl p-6 sm:p-8 shadow-xl shadow-black/30 flex flex-col gap-6">
+          {(title || description) && (
+            <div className="flex flex-col gap-1.5">
+              {title && <h1 className="text-headline-md text-on-surface">{title}</h1>}
+              {description && <p className="text-body-md text-on-surface-variant">{description}</p>}
+            </div>
+          )}
           {children}
         </div>
-      </main>
-      <Footer />
+        <p className="text-center text-body-sm text-outline">Sao lưu · khôi phục · đồng bộ dữ liệu nội bộ</p>
+      </div>
     </div>
   )
 }

@@ -1,165 +1,124 @@
-import { useState } from 'react'
+import { FormEvent, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { twoFactorApi } from '../../../services/twoFactorApi'
 import type { TwoFactorSetupResponse } from '../../../shared/types'
-import { ApiError } from '../../../services/api'
 import BackupCodes from './BackupCodes'
+import Button from '../../../shared/components/Button'
+import Stepper from '../../../shared/components/Stepper'
+import { Field, Input } from '../../../shared/components/Field'
+import { ErrorState } from '../../../shared/components/States'
+import { errorMessage } from '../../../shared/providers/ToastProvider'
 
 interface TwoFactorSetupProps {
   onSuccess: () => void
   onCancel: () => void
 }
 
+const STEPS = [
+  { key: 'scan', label: 'Quét mã QR' },
+  { key: 'verify', label: 'Nhập mã' },
+  { key: 'codes', label: 'Lưu mã dự phòng' },
+]
+
+/** Bật 2FA: tạo secret → quét QR → xác nhận mã → lưu mã dự phòng */
 export default function TwoFactorSetup({ onSuccess, onCancel }: TwoFactorSetupProps) {
-  const [step, setStep] = useState<'setup' | 'verify' | 'backupcodes'>('setup')
+  const [step, setStep] = useState(0)
   const [setupData, setSetupData] = useState<TwoFactorSetupResponse | null>(null)
   const [code, setCode] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function handleSetup() {
-    setIsLoading(true)
+  async function start() {
+    setLoading(true)
     setError(null)
     try {
-      const data = await twoFactorApi.setup()
-      setSetupData(data)
-      setStep('verify')
+      setSetupData(await twoFactorApi.setup())
+      setStep(1)
     } catch (err) {
-      if (err instanceof ApiError) setError(err.message)
+      setError(errorMessage(err, 'Không khởi tạo được 2FA'))
     } finally {
-      setIsLoading(false)
+      setLoading(false)
     }
   }
 
-  async function handleVerify() {
-    if (!code || code.length !== 6) return
-    setIsLoading(true)
+  async function verify(e: FormEvent) {
+    e.preventDefault()
+    if (code.length !== 6) return
+    setLoading(true)
     setError(null)
     try {
       await twoFactorApi.verify(code)
-      setStep('backupcodes')
+      setStep(2)
     } catch (err) {
-      if (err instanceof ApiError) setError(err.message)
+      setError(errorMessage(err, 'Mã không đúng'))
     } finally {
-      setIsLoading(false)
+      setLoading(false)
     }
   }
 
-  function handleBackupCodesSaved() {
-    onSuccess()
-  }
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-surface-container-low border border-outline-variant rounded-xl p-6 w-full max-w-md mx-4 shadow-2xl max-h-[90vh] overflow-y-auto">
-        {/* Step 1: Initial Setup */}
-        {step === 'setup' && (
-          <>
-            <div className="flex items-center gap-3 mb-4">
-              <span className="material-symbols-outlined text-primary text-[28px]">security</span>
-              <h2 className="font-headline-sm text-headline-sm text-on-surface">Enable Two-Factor Authentication</h2>
+    <div className="flex flex-col gap-5">
+      <Stepper steps={STEPS} current={step === 0 ? 0 : step} />
+
+      {step === 0 && (
+        <div className="flex flex-col gap-4">
+          <p className="text-body-md text-on-surface-variant">
+            Cần ứng dụng Authenticator trên điện thoại (Google Authenticator, Microsoft Authenticator, Authy…).
+          </p>
+          {error && <ErrorState variant="inline" message={error} />}
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={onCancel}>
+              Huỷ
+            </Button>
+            <Button variant="primary" onClick={start} loading={loading}>
+              Bắt đầu
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {step === 1 && setupData && (
+        <form onSubmit={verify} className="flex flex-col gap-4">
+          <div className="flex flex-col sm:flex-row gap-4 items-center sm:items-start">
+            <div className="rounded-md bg-white p-3 shrink-0">
+              <QRCodeSVG value={setupData.qrCodeUrl} size={160} />
             </div>
-
-            <p className="text-on-surface-variant text-sm mb-6">
-              Add an extra layer of security to your account by enabling two-factor authentication.
-            </p>
-
-            {error && (
-              <div className="mb-4 p-3 rounded bg-error/10 border border-error/20 text-error text-sm">
-                {error}
-              </div>
-            )}
-
-            <div className="flex gap-3">
-              <button
-                onClick={onCancel}
-                className="flex-1 py-2.5 text-on-surface-variant hover:text-on-surface transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSetup}
-                disabled={isLoading}
-                className="flex-[2] py-2.5 bg-primary text-on-primary rounded-lg font-label-md active:scale-95 transition-all disabled:opacity-50"
-              >
-                {isLoading ? 'Setting up...' : 'Continue'}
-              </button>
-            </div>
-          </>
-        )}
-
-        {/* Step 2: Verify Code */}
-        {step === 'verify' && setupData && (
-          <>
-            <div className="flex items-center gap-3 mb-4">
-              <span className="material-symbols-outlined text-primary text-[28px]">qr_code_scanner</span>
-              <h2 className="font-headline-sm text-headline-sm text-on-surface">Scan QR Code</h2>
-            </div>
-
-            <p className="text-on-surface-variant text-sm mb-4">
-              Scan this QR code with your authenticator app (Google Authenticator, Authy, etc.)
-            </p>
-
-            {/* QR Code */}
-            <div className="flex justify-center mb-4">
-              <div className="bg-white p-4 rounded-lg">
-                <QRCodeSVG value={setupData.qrCodeUrl} size={200} />
-              </div>
-            </div>
-
-            {/* Manual entry */}
-            <div className="mb-4">
-              <p className="text-on-surface-variant text-xs mb-1">Or enter this code manually:</p>
-              <code className="block bg-surface-container-highest p-2 rounded text-on-surface text-sm font-mono break-all">
+            <div className="flex flex-col gap-2 min-w-0 text-body-sm text-on-surface-variant">
+              <p>Mở ứng dụng Authenticator và quét mã QR. Không quét được thì nhập khoá thủ công:</p>
+              <code className="block rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 font-mono text-on-surface break-all select-all">
                 {setupData.secret}
               </code>
             </div>
-
-            {/* Verification code input */}
-            <div className="mb-4">
-              <label className="block text-on-surface-variant text-sm mb-1">Enter verification code</label>
-              <input
-                type="text"
+          </div>
+          <Field label="Mã 6 số trong ứng dụng">
+            {(id) => (
+              <Input
+                id={id}
+                mono
+                autoFocus
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                placeholder="000000"
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="000000"
-                className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface text-center text-2xl font-mono tracking-widest focus:border-primary outline-none"
-                maxLength={6}
+                className="text-center tracking-[0.4em] text-headline-sm h-11"
               />
-            </div>
-
-            {error && (
-              <div className="mb-4 p-3 rounded bg-error/10 border border-error/20 text-error text-sm">
-                {error}
-              </div>
             )}
+          </Field>
+          {error && <ErrorState variant="inline" message={error} />}
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={onCancel}>
+              Huỷ
+            </Button>
+            <Button variant="primary" type="submit" loading={loading} disabled={code.length !== 6}>
+              Xác nhận
+            </Button>
+          </div>
+        </form>
+      )}
 
-            <div className="flex gap-3">
-              <button
-                onClick={() => setStep('setup')}
-                className="flex-1 py-2.5 text-on-surface-variant hover:text-on-surface transition-colors"
-              >
-                Back
-              </button>
-              <button
-                onClick={handleVerify}
-                disabled={isLoading || code.length !== 6}
-                className="flex-[2] py-2.5 bg-primary text-on-primary rounded-lg font-label-md active:scale-95 transition-all disabled:opacity-50"
-              >
-                {isLoading ? 'Verifying...' : 'Verify & Enable'}
-              </button>
-            </div>
-          </>
-        )}
-
-        {/* Step 3: Backup Codes */}
-        {step === 'backupcodes' && setupData && (
-          <BackupCodes
-            backupCodes={setupData.backupCodes}
-            onSave={handleBackupCodesSaved}
-          />
-        )}
-      </div>
+      {step === 2 && setupData && <BackupCodes backupCodes={setupData.backupCodes} onSave={onSuccess} />}
     </div>
   )
 }

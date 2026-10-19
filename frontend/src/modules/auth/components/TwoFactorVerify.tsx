@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { FormEvent, useState } from 'react'
 import { twoFactorApi } from '../../../services/twoFactorApi'
-import { ApiError } from '../../../services/api'
+import Button from '../../../shared/components/Button'
+import { Field, Input } from '../../../shared/components/Field'
+import { ErrorState } from '../../../shared/components/States'
+import { errorMessage } from '../../../shared/providers/ToastProvider'
 
 interface TwoFactorVerifyProps {
   tempToken: string
@@ -8,114 +11,69 @@ interface TwoFactorVerifyProps {
   onBack: () => void
 }
 
+/** Bước 2 khi đăng nhập: mã TOTP 6 số hoặc mã dự phòng 8 ký tự */
 export default function TwoFactorVerify({ tempToken, onSuccess, onBack }: TwoFactorVerifyProps) {
+  const [useBackup, setUseBackup] = useState(false)
   const [code, setCode] = useState('')
-  const [backupCode, setBackupCode] = useState('')
-  const [useBackupCode, setUseBackupCode] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function handleVerify() {
-    const codeToVerify = useBackupCode ? backupCode : code
-    if (!codeToVerify) return
+  const ready = useBackup ? code.length === 8 : code.length === 6
 
-    setIsLoading(true)
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (!ready) return
+    setLoading(true)
     setError(null)
     try {
-      const result = await twoFactorApi.loginVerify(tempToken, codeToVerify)
-      onSuccess(result)
+      onSuccess(await twoFactorApi.loginVerify(tempToken, code))
     } catch (err) {
-      if (err instanceof ApiError) setError(err.message)
+      setError(errorMessage(err, 'Mã không đúng'))
+      setCode('')
     } finally {
-      setIsLoading(false)
-    }
-  }
-
-  function handleKeyPress(e: React.KeyboardEvent) {
-    if (e.key === 'Enter' && (useBackupCode ? backupCode : code)) {
-      handleVerify()
+      setLoading(false)
     }
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3 mb-2">
-        <span className="material-symbols-outlined text-primary text-[28px]">security</span>
-        <h2 className="font-headline-sm text-headline-sm text-on-surface">Two-Factor Verification</h2>
-      </div>
-
-      {!useBackupCode ? (
-        <>
-          <p className="text-on-surface-variant text-sm">
-            Enter the 6-digit code from your authenticator app.
-          </p>
-
-          <input
-            type="text"
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <Field label={useBackup ? 'Mã dự phòng (8 ký tự)' : 'Mã xác thực (6 số)'}>
+        {(id) => (
+          <Input
+            id={id}
+            mono
+            autoFocus
+            autoComplete="one-time-code"
+            inputMode={useBackup ? 'text' : 'numeric'}
+            maxLength={useBackup ? 8 : 6}
+            placeholder={useBackup ? 'XXXXXXXX' : '000000'}
             value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            onKeyPress={handleKeyPress}
-            placeholder="000000"
-            className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface text-center text-2xl font-mono tracking-widest focus:border-primary outline-none"
-            maxLength={6}
-            autoFocus
+            invalid={!!error}
+            onChange={(e) => setCode(useBackup ? e.target.value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8) : e.target.value.replace(/\D/g, '').slice(0, 6))}
+            className="h-12 text-center text-headline-sm tracking-[0.4em]"
           />
-        </>
-      ) : (
-        <>
-          <p className="text-on-surface-variant text-sm">
-            Enter one of your backup codes.
-          </p>
-
-          <input
-            type="text"
-            value={backupCode}
-            onChange={(e) => setBackupCode(e.target.value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8))}
-            onKeyPress={handleKeyPress}
-            placeholder="XXXXXXXX"
-            className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface text-center text-lg font-mono tracking-widest focus:border-primary outline-none uppercase"
-            maxLength={8}
-            autoFocus
-          />
-        </>
-      )}
-
-      {error && (
-        <div className="p-3 rounded bg-error/10 border border-error/20 text-error text-sm">
-          {error}
-        </div>
-      )}
-
-      <button
-        onClick={handleVerify}
-        disabled={isLoading || !(useBackupCode ? backupCode : code)}
-        className="w-full py-2.5 bg-primary text-on-primary rounded-lg font-label-md active:scale-95 transition-all disabled:opacity-50"
-      >
-        {isLoading ? 'Verifying...' : 'Verify'}
-      </button>
-
-      {/* Toggle backup code */}
-      <div className="text-center">
+        )}
+      </Field>
+      {error && <ErrorState variant="inline" title={error} />}
+      <Button variant="primary" size="lg" type="submit" fullWidth loading={loading} disabled={!ready}>
+        Xác nhận
+      </Button>
+      <div className="flex items-center justify-between text-body-sm">
+        <button type="button" onClick={onBack} className="text-on-surface-variant hover:text-on-surface">
+          ← Quay lại
+        </button>
         <button
+          type="button"
           onClick={() => {
-            setUseBackupCode(!useBackupCode)
+            setUseBackup((v) => !v)
+            setCode('')
             setError(null)
           }}
-          className="text-primary text-sm hover:underline"
+          className="text-primary hover:underline"
         >
-          {useBackupCode ? 'Use authenticator app instead' : 'Use a backup code'}
+          {useBackup ? 'Dùng mã từ ứng dụng' : 'Mất điện thoại? Dùng mã dự phòng'}
         </button>
       </div>
-
-      {/* Back button */}
-      <div className="text-center">
-        <button
-          onClick={onBack}
-          className="text-on-surface-variant text-sm hover:underline"
-        >
-          ← Back to login
-        </button>
-      </div>
-    </div>
+    </form>
   )
 }

@@ -1,95 +1,61 @@
 import { useState } from 'react'
+import Button from '../../../shared/components/Button'
+import Icon from '../../../shared/components/Icon'
 
 interface BackupCodesProps {
   backupCodes: string[]
   onSave: () => void
 }
 
+/** Hiện mã dự phòng sau khi bật 2FA — chỉ hiện một lần */
 export default function BackupCodes({ backupCodes, onSave }: BackupCodesProps) {
   const [copied, setCopied] = useState(false)
 
-  function handleCopy() {
-    const text = backupCodes.join('\n')
-    navigator.clipboard.writeText(text)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(backupCodes.join('\n'))
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // clipboard bị chặn — mã vẫn bôi đen được (select-all)
+    }
   }
 
   function handleDownload() {
-    const text = [
-      'InfraHub - Backup Codes',
-      '================================',
-      '',
-      'Keep these codes in a safe place.',
-      'Each code can only be used once.',
-      '',
-      ...backupCodes,
-    ].join('\n')
-
-    const blob = new Blob([text], { type: 'text/plain' })
-    const url = URL.createObjectURL(blob)
+    const text = ['InfraHub — mã dự phòng 2FA', '', 'Mỗi mã chỉ dùng được một lần.', '', ...backupCodes].join('\n')
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
     const a = document.createElement('a')
     a.href = url
-    a.download = 'infrahub-backup-codes.txt'
+    a.download = 'infrahub-ma-du-phong.txt'
     a.click()
     URL.revokeObjectURL(url)
   }
 
   return (
-    <>
-      <div className="flex items-center gap-3 mb-4">
-        <span className="material-symbols-outlined text-warning text-[28px]">warning</span>
-        <h2 className="font-headline-sm text-headline-sm text-on-surface">Save Your Backup Codes</h2>
+    <div className="flex flex-col gap-4">
+      <p className="text-body-md text-on-surface-variant">Dùng các mã này để đăng nhập khi mất ứng dụng Authenticator. Mỗi mã dùng được một lần.</p>
+      <ul className="grid grid-cols-2 gap-2">
+        {backupCodes.map((c) => (
+          <li key={c} className="rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 text-center font-mono text-body-md tracking-wider text-on-surface select-all">
+            {c}
+          </li>
+        ))}
+      </ul>
+      <div className="flex gap-2">
+        <Button icon={copied ? 'check' : 'content_copy'} onClick={handleCopy} className="flex-1">
+          {copied ? 'Đã sao chép' : 'Sao chép'}
+        </Button>
+        <Button icon="download" onClick={handleDownload} className="flex-1">
+          Tải về
+        </Button>
       </div>
-
-      <p className="text-on-surface-variant text-sm mb-4">
-        These codes can be used to log in if you lose access to your authenticator app.
+      <p className="flex items-start gap-2 text-body-sm text-warning">
+        <Icon name="warning" size={16} className="mt-px" />
+        Lưu mã ngay — bạn sẽ không xem lại được.
       </p>
-
-      {/* Backup codes grid */}
-      <div className="bg-surface-container-highest rounded-lg p-4 mb-4">
-        <div className="grid grid-cols-2 gap-2">
-          {backupCodes.map((code, index) => (
-            <code
-              key={index}
-              className="block text-on-surface text-sm font-mono py-1 text-center"
-            >
-              {code}
-            </code>
-          ))}
-        </div>
-      </div>
-
-      {/* Action buttons */}
-      <div className="flex gap-3 mb-4">
-        <button
-          onClick={handleCopy}
-          className="flex-1 py-2.5 border border-outline-variant text-on-surface rounded-lg font-label-md hover:bg-surface-container-high transition-colors active:scale-95"
-        >
-          {copied ? '✓ Copied!' : 'Copy Codes'}
-        </button>
-        <button
-          onClick={handleDownload}
-          className="flex-1 py-2.5 border border-outline-variant text-on-surface rounded-lg font-label-md hover:bg-surface-container-high transition-colors active:scale-95"
-        >
-          Download
-        </button>
-      </div>
-
-      {/* Warning */}
-      <div className="bg-warning/10 border border-warning/20 rounded-lg p-3 mb-4">
-        <p className="text-warning text-sm">
-          ⚠️ Each code can only be used once! Save them now - you won't be able to see them again.
-        </p>
-      </div>
-
-      {/* Done button */}
-      <button
-        onClick={onSave}
-        className="w-full py-2.5 bg-primary text-on-primary rounded-lg font-label-md active:scale-95 transition-all"
-      >
-        I've saved my codes
-      </button>
-    </>
+      <Button variant="primary" onClick={onSave}>
+        Tôi đã lưu mã
+      </Button>
+    </div>
   )
 }
