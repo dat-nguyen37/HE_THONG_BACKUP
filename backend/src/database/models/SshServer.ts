@@ -25,13 +25,14 @@ interface SshServerAttributes {
   passphrase_tag: string | null
   status: 'connected' | 'disconnected' | 'error'
   last_connected_at: Date | null
+  host_key_fingerprint: string | null
   created_by: string
   createdAt?: Date
   updatedAt?: Date
 }
 
 type SshServerCreationAttributes = Optional<SshServerAttributes,
-  'id' | 'status' | 'last_connected_at' | 'createdAt' | 'updatedAt'
+  'id' | 'status' | 'last_connected_at' | 'host_key_fingerprint' | 'createdAt' | 'updatedAt'
 >
 
 class SshServer extends Model<SshServerAttributes, SshServerCreationAttributes>
@@ -53,6 +54,8 @@ class SshServer extends Model<SshServerAttributes, SshServerCreationAttributes>
   declare passphrase_tag: string | null
   declare status: 'connected' | 'disconnected' | 'error'
   declare last_connected_at: Date | null
+  // Vân tay host key (SHA256) ghi nhận ở lần kết nối đầu — phát hiện MITM / server bị thay
+  declare host_key_fingerprint: string | null
   declare created_by: string
   declare readonly createdAt: Date
   declare readonly updatedAt: Date
@@ -164,6 +167,10 @@ SshServer.init({
   },
   last_connected_at: {
     type: DataTypes.DATE,
+    allowNull: true,
+  },
+  host_key_fingerprint: {
+    type: DataTypes.STRING(255),
     allowNull: true,
   },
   created_by: {

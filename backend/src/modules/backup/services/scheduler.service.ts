@@ -323,9 +323,10 @@ const schedulerService = {
         return;
       }
 
+      // Chỉ chạy job thuộc chủ của lịch
       const job = await filesyncJobService.getById(
         schedule.filesyncJobId,
-        undefined,
+        schedule.createdBy,
       );
 
       if (!job) {

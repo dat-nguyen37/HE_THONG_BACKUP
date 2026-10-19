@@ -28,7 +28,7 @@ const filesyncJobService = {
   },
 
   async getById(id: string, userId?: string) {
-    const job = await filesyncJobRepository.findById(id);
+    const job = await filesyncJobRepository.findById(id, userId);
     if (!job) throw new NotFoundError("Job not found");
     return toResponse(job);
   },
@@ -72,7 +72,7 @@ const filesyncJobService = {
   },
 
   async toggle(id: string, userId: string) {
-    const job = await filesyncJobRepository.findById(id);
+    const job = await filesyncJobRepository.findById(id, userId);
     if (!job) throw new NotFoundError("Job not found");
     const updated = await filesyncJobRepository.update(id, userId, {
       isActive: !job.isActive,

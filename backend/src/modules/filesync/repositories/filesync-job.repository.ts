@@ -9,7 +9,13 @@ const filesyncJobRepository = {
     });
   },
 
-  async findById(id: string): Promise<FileSyncJob | null> {
+  /**
+   * userId: chỉ lấy job của user đó (luôn truyền khi xử lý request từ người dùng)
+   */
+  async findById(id: string, userId?: string): Promise<FileSyncJob | null> {
+    if (userId) {
+      return FileSyncJob.findOne({ where: { id, createdBy: userId } });
+    }
     return FileSyncJob.findByPk(id);
   },
 
@@ -22,7 +28,7 @@ const filesyncJobRepository = {
     userId: string,
     data: any,
   ): Promise<FileSyncJob | null> {
-    const job = await this.findById(id);
+    const job = await this.findById(id, userId);
     if (!job) return null;
     await job.update(data);
     return job;

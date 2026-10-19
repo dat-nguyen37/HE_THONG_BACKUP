@@ -35,16 +35,16 @@
 - [x] **(Đã sửa: dev → localhost:8080/api, production → `/api`)** ✔ **Frontend: `API_BASE` fallback hỏng** (`api.ts:6`) → dùng `import.meta.env.VITE_API_BASE || "/api"`.
 
 ### 🟡 Trung bình
-- [ ] IDOR FileSync: job/rule/run không lọc theo `createdBy` (`filesync-job.repository.ts:12`, `filesync-destination.service.ts:181`, `filesync-run.service.ts:92`)
-- [ ] Injection lệnh qua SSH: `containerId`, `since/until`, `path` (ls/mkdir/chmod) không kiểm tra/quote (`ssh.service.ts:325-451`)
-- [ ] 2FA yếu: tắt 2FA không kiểm tra mật khẩu, backup code dùng `Math.random`, `/login/2fa` không giới hạn số lần thử
-- [ ] Không có rate limit đăng nhập; thông báo lỗi phân biệt "sai user" / "sai mật khẩu" → dò username, khoá được tài khoản admin
-- [ ] SSH không xác minh host key (MITM)
+- [x] **(Đã sửa)** IDOR FileSync: job/rule/run không lọc theo `createdBy` (`filesync-job.repository.ts:12`, `filesync-destination.service.ts:181`, `filesync-run.service.ts:92`)
+- [x] **(Đã sửa: validate containerId/since/until/quyền, quote đường dẫn + `--`)** Injection lệnh qua SSH: `containerId`, `since/until`, `path` (ls/mkdir/chmod) không kiểm tra/quote (`ssh.service.ts:325-451`)
+- [x] **(Đã sửa: tắt 2FA cần mật khẩu, backup code dùng `crypto.randomInt`, mã 2FA sai tính vào khoá tài khoản + rate limit)** 2FA yếu: tắt 2FA không kiểm tra mật khẩu, backup code dùng `Math.random`, `/login/2fa` không giới hạn số lần thử
+- [x] **(Đã sửa: rate limit login/2FA/reset theo IP, `trust proxy` mạng nội bộ, thông báo lỗi chung)** Không có rate limit đăng nhập; thông báo lỗi phân biệt "sai user" / "sai mật khẩu" → dò username, khoá được tài khoản admin
+- [x] **(Đã sửa module SSH: TOFU lưu `host_key_fingerprint`, sai khoá → từ chối; `reset_host_key` khi cài lại server. CÒN: SFTP của FileSync, UI hiển thị/reset vân tay)** SSH không xác minh host key (MITM)
 - [~] *(file tạm backup/restore đã dọn trong finally)* File tạm không xoá khi lỗi; khởi động lại không reset job kẹt `dumping/uploading/running`; SIGTERM không dừng hết scheduler *(phần SIGTERM đã sửa)*
 - [x] MySQL restore có thể crash vì EPIPE (`restore.service.ts:577`) — đã thêm handler lỗi stdin
 - [x] Path traversal file tạm qua `databaseName` / `backup.filename` — đã dùng `safeFileComponent` / `path.basename`
-- [ ] Cache SSH giữ client chết, tạo trùng khi gọi đồng thời; SSE log không đóng kênh SSH khi đóng trình duyệt (`ssh.controller.ts:229`) → cạn MaxSessions
-- [ ] Lệnh docker qua SSH luôn báo thành công dù lỗi, không timeout (`ssh.service.ts:56`)
+- [x] **(Đã sửa)** Cache SSH giữ client chết, tạo trùng khi gọi đồng thời; SSE log không đóng kênh SSH khi đóng trình duyệt (`ssh.controller.ts:229`) → cạn MaxSessions
+- [x] **(Đã sửa: kiểm tra exit code + timeout 60s)** Lệnh docker qua SSH luôn báo thành công dù lỗi, không timeout (`ssh.service.ts:56`)
 - [ ] Cron bỏ qua `timezone` (mặc định Asia/Ho_Chi_Minh) — server UTC sẽ chạy lệch 7 giờ (`cron.service.ts:92`)
 - [x] **(Đã sửa: `RETENTION_MIN_KEEP`, mặc định 3; gộp còn 1 chính sách theo RetentionConfig)** Retention không có "giữ tối thiểu N bản" → có thể xoá sạch backup; 2 chính sách retention mâu thuẫn (`file.service.ts:194`)
 - [x] S3 listing dừng ở 1000 object — đã sửa ở FileSync connector (`listMinIOFiles` trong `config/minio.ts` không được dùng)

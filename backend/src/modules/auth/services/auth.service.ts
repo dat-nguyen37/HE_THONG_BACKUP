@@ -18,6 +18,7 @@ import crypto from 'crypto';
 // Constants
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCK_DURATION_MINUTES = 15;
+const INVALID_CREDENTIALS_MESSAGE = 'Tên đăng nhập hoặc mật khẩu không đúng';
 
 /**
  * Auth Service
@@ -43,7 +44,8 @@ export class AuthService {
         status: 'failed_password',
         failure_reason: 'User not found',
       });
-      throw new UnauthorizedError('Tên đăng nhập không tồn tại');
+      // Cùng thông báo với sai mật khẩu → không dò được username nào tồn tại
+      throw new UnauthorizedError(INVALID_CREDENTIALS_MESSAGE);
     }
 
     // 2. Check if account is locked
@@ -110,7 +112,7 @@ export class AuthService {
         failure_reason: 'Invalid password',
       });
 
-      throw new UnauthorizedError('Mật khẩu không chính xác');
+      throw new UnauthorizedError(INVALID_CREDENTIALS_MESSAGE);
     }
 
     // 5. Reset login attempts on success
@@ -243,7 +245,21 @@ export class AuthService {
       verified = await twoFactorService.verifyBackupCode(user.id, code);
     }
 
+    if (user.isLocked()) {
+      throw new ForbiddenError(
+        'Tài khoản tạm khóa do nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.'
+      );
+    }
+
     if (!verified) {
+      // Mã 2FA sai cũng tính vào số lần sai → chống dò mã 6 số
+      user.login_attempts += 1;
+      if (user.login_attempts >= MAX_LOGIN_ATTEMPTS) {
+        user.status = 'locked';
+        user.locked_until = new Date(Date.now() + LOCK_DURATION_MINUTES * 60 * 1000);
+      }
+      await authRepository.saveUser(user);
+
       await authRepository.createLoginHistory({
         user_id: user.id,
         username: user.username,
@@ -253,7 +269,18 @@ export class AuthService {
         failure_reason: 'Invalid 2FA code',
       });
 
+      if (user.isLocked()) {
+        throw new ForbiddenError(
+          'Tài khoản tạm khóa do nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.'
+        );
+      }
       throw new TwoFactorError('Mã xác thực không chính xác');
+    }
+
+    // Đăng nhập 2FA thành công → reset bộ đếm
+    if (user.login_attempts > 0) {
+      user.login_attempts = 0;
+      await authRepository.saveUser(user);
     }
 
     const tokenPayload: TokenPayload = {

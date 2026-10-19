@@ -35,8 +35,9 @@ const filesyncRunRepository = {
     });
   },
 
-  async findById(id: string) {
-    return FileSyncRun.findByPk(id, {
+  async findById(id: string, userId?: string) {
+    return FileSyncRun.findOne({
+      where: userId ? { id, createdBy: userId } : { id },
       include: [
         {
           model: FileSyncJob,

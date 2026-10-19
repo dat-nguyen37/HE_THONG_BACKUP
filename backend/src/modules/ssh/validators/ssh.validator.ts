@@ -36,6 +36,7 @@ export const updateSshServerSchema = Joi.object({
   password: Joi.string().optional().allow(null, ''),
   private_key: Joi.string().optional().allow(null, ''),
   passphrase: Joi.string().optional().allow(null, ''),
+  reset_host_key: Joi.boolean().optional(),
 }).min(1)
 
 export const testConnectionSchema = Joi.object({

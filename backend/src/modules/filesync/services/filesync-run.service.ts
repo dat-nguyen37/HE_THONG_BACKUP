@@ -89,8 +89,8 @@ const filesyncRunService = {
     };
   },
 
-  async getById(id: string) {
-    const run = await filesyncRunRepository.findById(id);
+  async getById(id: string, userId: string) {
+    const run = await filesyncRunRepository.findById(id, userId);
     if (!run) throw new NotFoundError('Run not found');
     return toResponse(run);
   },

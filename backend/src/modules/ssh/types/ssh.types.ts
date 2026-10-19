@@ -16,6 +16,8 @@ export interface CreateSshServerDTO {
 }
 
 export interface UpdateSshServerDTO {
+  /** true: quên host key cũ, chấp nhận khoá mới ở lần kết nối kế tiếp (server cài lại) */
+  reset_host_key?: boolean
   name?: string
   host?: string
   port?: number
@@ -34,6 +36,8 @@ export interface TestConnectionDTO {
   password?: string
   private_key?: string
   passphrase?: string
+  /** Vân tay host key đã lưu — có thì bắt buộc khớp */
+  expected_host_key?: string | null
 }
 
 // ─── Response DTOs ──────────────────────────────────────────────────────
@@ -47,6 +51,7 @@ export interface SshServerResponse {
   auth_type: 'password' | 'key'
   status: 'connected' | 'disconnected' | 'error'
   last_connected_at: string | null
+  host_key_fingerprint: string | null
   created_by: string
   created_at: string
 }

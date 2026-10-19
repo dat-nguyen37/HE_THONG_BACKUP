@@ -129,6 +129,8 @@ const healthCheckService = {
             password: server.getPassword() || undefined,
             private_key: server.getPrivateKey() || undefined,
             passphrase: server.getPassphrase() || undefined,
+            // Không gửi mật khẩu tới server có host key lạ
+            expected_host_key: server.host_key_fingerprint,
           })
 
           await sshRepository.updateStatus(

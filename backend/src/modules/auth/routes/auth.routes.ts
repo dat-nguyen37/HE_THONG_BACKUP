@@ -2,6 +2,12 @@ import { Router } from 'express';
 import { AuthController } from '../controllers/auth.controller';
 import { authMiddleware } from '../../../middlewares/auth.middleware';
 import {
+  loginRateLimit,
+  twoFactorIpRateLimit,
+  twoFactorTokenRateLimit,
+  passwordResetRateLimit,
+} from '../../../middlewares/rate-limit.middleware';
+import {
   loginValidation,
   forgotPasswordValidation,
   resetPasswordValidation,
@@ -21,6 +27,7 @@ export const createAuthRoutes = (): Router => {
   // Public routes
   router.post(
     '/login',
+    loginRateLimit,
     loginValidation,
     handleValidationErrors,
     authController.login
@@ -29,6 +36,8 @@ export const createAuthRoutes = (): Router => {
   // 2FA login (public - no auth required)
   router.post(
     '/login/2fa',
+    twoFactorIpRateLimit,
+    twoFactorTokenRateLimit,
     authController.verifyTwoFactor
   );
 
@@ -41,6 +50,7 @@ export const createAuthRoutes = (): Router => {
 
   router.post(
     '/forgot-password',
+    passwordResetRateLimit,
     forgotPasswordValidation,
     handleValidationErrors,
     authController.forgotPassword
@@ -48,6 +58,7 @@ export const createAuthRoutes = (): Router => {
 
   router.post(
     '/reset-password',
+    passwordResetRateLimit,
     resetPasswordValidation,
     handleValidationErrors,
     authController.resetPassword

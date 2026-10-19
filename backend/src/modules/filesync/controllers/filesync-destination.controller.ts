@@ -136,7 +136,7 @@ export class FileSyncDestinationController {
    */
   getRules = async (req: Request, res: Response): Promise<void> => {
     try {
-      const rules = await filesyncDestinationService.getRules(req.params.id);
+      const rules = await filesyncDestinationService.getRules(req.params.id, req.user!.userId);
       const response: ApiResponse = { success: true, data: rules };
       res.status(200).json(response);
     } catch (error) {
@@ -149,7 +149,7 @@ export class FileSyncDestinationController {
    */
   createRule = async (req: Request, res: Response): Promise<void> => {
     try {
-      const rule = await filesyncDestinationService.createRule(req.params.id, req.body);
+      const rule = await filesyncDestinationService.createRule(req.params.id, req.body, req.user!.userId);
       const response: ApiResponse = { success: true, data: rule };
       res.status(201).json(response);
     } catch (error) {
@@ -162,7 +162,7 @@ export class FileSyncDestinationController {
    */
   updateRule = async (req: Request, res: Response): Promise<void> => {
     try {
-      const rule = await filesyncDestinationService.updateRule(req.params.id, req.body);
+      const rule = await filesyncDestinationService.updateRule(req.params.id, req.body, req.user!.userId);
       const response: ApiResponse = { success: true, data: rule };
       res.status(200).json(response);
     } catch (error) {
@@ -175,7 +175,7 @@ export class FileSyncDestinationController {
    */
   deleteRule = async (req: Request, res: Response): Promise<void> => {
     try {
-      await filesyncDestinationService.deleteRule(req.params.id);
+      await filesyncDestinationService.deleteRule(req.params.id, req.user!.userId);
       const response: ApiResponse = { success: true, data: { message: 'Rule deleted' } };
       res.status(200).json(response);
     } catch (error) {

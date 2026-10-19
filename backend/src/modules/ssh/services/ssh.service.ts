@@ -5,6 +5,7 @@
 
 import { Client, ConnectConfig } from 'ssh2'
 import { Readable } from 'stream'
+import crypto from 'crypto'
 import sshRepository from '../repositories/ssh.repository'
 import { AppError, NotFoundError } from '../../auth/types/auth.types'
 import {
@@ -18,6 +19,8 @@ import {
 
 const connectionCache = new Map<string, { client: Client; lastActive: number }>()
 const IDLE_TIMEOUT = 5 * 60 * 1000
+// Kết nối đang mở dở — request đồng thời chờ chung thay vì mở thêm client
+const pendingConnections = new Map<string, Promise<Client>>()
 
 setInterval(() => {
   const now = Date.now()
@@ -28,9 +31,38 @@ setInterval(() => {
       sshRepository.updateStatus(serverId, 'disconnected').catch(() => {})
     }
   }
-}, 60_000)
+}, 60_000).unref()
 
 // ─── Helpers ─────────────────────────────────────────────────────────────
+
+/** Vân tay host key dạng OpenSSH: SHA256:<base64 không padding> */
+export function hostKeyFingerprint(key: Buffer): string {
+  return 'SHA256:' + crypto.createHash('sha256').update(key).digest('base64').replace(/=+$/, '')
+}
+
+const HOST_KEY_MISMATCH_MESSAGE =
+  'Host key của server đã thay đổi (có thể bị giả mạo / tấn công MITM). ' +
+  'Nếu bạn vừa cài lại server, hãy cập nhật server với tuỳ chọn "chấp nhận host key mới".'
+
+/**
+ * Kiểm tra host key (TOFU — tin lần đầu):
+ * - Chưa có vân tay lưu → chấp nhận, ghi vào onFirstSeen để lưu lại
+ * - Đã có → bắt buộc khớp, không khớp → từ chối (ssh2 báo lỗi xác minh)
+ */
+function makeHostVerifier(expected: string | null | undefined, onSeen: (fp: string) => void) {
+  return (key: Buffer): boolean => {
+    const fp = hostKeyFingerprint(key)
+    onSeen(fp)
+    return !expected || expected === fp
+  }
+}
+
+function friendlySshError(err: Error, seenFingerprint: string | null, expected: string | null | undefined): string {
+  if (expected && seenFingerprint && seenFingerprint !== expected) {
+    return `${HOST_KEY_MISMATCH_MESSAGE} (đã lưu ${expected}, server trả về ${seenFingerprint})`
+  }
+  return err.message
+}
 
 function buildSshConfig(server: any): ConnectConfig {
   const config: ConnectConfig = {
@@ -53,14 +85,80 @@ function buildSshConfig(server: any): ConnectConfig {
   return config
 }
 
-function execCommand(client: Client, command: string): Promise<string> {
+// ── An toàn khi ghép lệnh shell chạy qua SSH ────────────────────────────
+
+/** Bọc giá trị trong nháy đơn cho shell POSIX: a'b → 'a'\''b' */
+export function shellQuote(value: string): string {
+  return `'${value.replace(/'/g, `'\\''`)}'`
+}
+
+const CONTAINER_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/
+// docker logs --since/--until: timestamp (2024-01-01T10:00:00Z) hoặc tương đối (10m, 2h)
+const DOCKER_TIME_PATTERN = /^[0-9A-Za-z:.+-]{1,40}$/
+const PERMISSIONS_PATTERN = /^[0-7]{3,4}$/
+
+export function assertContainerId(containerId: string): string {
+  if (!CONTAINER_ID_PATTERN.test(containerId || '')) {
+    throw new AppError('Container ID không hợp lệ', 400, 'VALIDATION_ERROR')
+  }
+  return containerId
+}
+
+function assertDockerTime(value: string, field: string): string {
+  if (!DOCKER_TIME_PATTERN.test(value)) {
+    throw new AppError(`Giá trị ${field} không hợp lệ`, 400, 'VALIDATION_ERROR')
+  }
+  return value
+}
+
+function assertPermissions(permissions: string): string {
+  if (!PERMISSIONS_PATTERN.test(permissions || '')) {
+    throw new AppError('Quyền phải là số octal 3–4 chữ số (vd. 755)', 400, 'VALIDATION_ERROR')
+  }
+  return permissions
+}
+
+function assertRemotePath(path: string): string {
+  if (!path || /[\x00-\x1f\x7f]/.test(path)) {
+    throw new AppError('Đường dẫn không hợp lệ', 400, 'VALIDATION_ERROR')
+  }
+  return path
+}
+
+const EXEC_TIMEOUT_MS = 60_000
+
+/**
+ * Chạy lệnh qua SSH.
+ * - checkExitCode: exit code ≠ 0 → reject kèm output (mặc định: không kiểm tra, cho lệnh tự xử lý lỗi)
+ * - Quá timeoutMs → đóng kênh và reject (tránh treo request)
+ */
+function execCommand(
+  client: Client,
+  command: string,
+  options: { checkExitCode?: boolean; timeoutMs?: number } = {},
+): Promise<string> {
+  const { checkExitCode = false, timeoutMs = EXEC_TIMEOUT_MS } = options
   return new Promise((resolve, reject) => {
     client.exec(command, (err, stream) => {
       if (err) return reject(err)
       let output = ''
+      let exitCode: number | null = null
+      const timer = setTimeout(() => {
+        stream.close()
+        reject(new AppError(`SSH command timeout after ${timeoutMs / 1000}s`, 504, 'SSH_TIMEOUT'))
+      }, timeoutMs)
       stream.on('data', (data: Buffer) => { output += data.toString() })
       stream.stderr.on('data', (data: Buffer) => { output += data.toString() })
-      stream.on('close', () => resolve(output.trim()))
+      stream.on('exit', (code: number | null) => { exitCode = code })
+      stream.on('close', () => {
+        clearTimeout(timer)
+        const trimmed = output.trim()
+        if (checkExitCode && exitCode !== 0) {
+          reject(new AppError(trimmed || `Command failed with exit code ${exitCode}`, 500, 'SSH_COMMAND_FAILED'))
+        } else {
+          resolve(trimmed)
+        }
+      })
     })
   })
 }
@@ -75,6 +173,7 @@ function toResponse(server: any): SshServerResponse {
     auth_type: server.auth_type,
     status: server.status,
     last_connected_at: server.last_connected_at?.toISOString() || null,
+    host_key_fingerprint: server.host_key_fingerprint || null,
     created_by: server.created_by,
     created_at: server.createdAt?.toISOString() || '',
   }
@@ -122,6 +221,15 @@ const sshService = {
   async updateServer(userId: string, serverId: string, data: UpdateSshServerDTO): Promise<SshServerResponse> {
     const server = await sshRepository.findByIdAndUser(serverId, userId)
     if (!server) throw new NotFoundError('Server not found')
+
+    // Đổi host/port hoặc yêu cầu rõ ràng → quên host key cũ, ghi nhận lại ở lần kết nối sau
+    if (
+      data.reset_host_key ||
+      (data.host && data.host !== server.host) ||
+      (data.port && data.port !== server.port)
+    ) {
+      server.host_key_fingerprint = null
+    }
 
     if (data.name) server.name = data.name
     if (data.host) server.host = data.host
@@ -197,9 +305,14 @@ const sshService = {
         }
       })
 
+      let seenFingerprint: string | null = null
       client.on('error', (err) => {
         clearTimeout(timeout)
-        resolve({ success: false, latencyMs: Date.now() - startTime, message: err.message })
+        resolve({
+          success: false,
+          latencyMs: Date.now() - startTime,
+          message: friendlySshError(err, seenFingerprint, data.expected_host_key),
+        })
       })
 
       const config: ConnectConfig = {
@@ -207,6 +320,7 @@ const sshService = {
         port: data.port || 22,
         username: data.username,
         readyTimeout: 60_000,
+        hostVerifier: makeHostVerifier(data.expected_host_key, (fp) => { seenFingerprint = fp }),
       }
       if (data.auth_type === 'password') config.password = data.password
       else {
@@ -224,11 +338,31 @@ const sshService = {
       return cached.client
     }
 
+    // Nhiều request cùng lúc (UI mở nhiều panel) → dùng chung 1 lần kết nối
+    const pending = pendingConnections.get(serverId)
+    if (pending) return pending
+
+    const promise = this.openConnection(userId, serverId).finally(() => {
+      pendingConnections.delete(serverId)
+    })
+    pendingConnections.set(serverId, promise)
+    return promise
+  },
+
+  async openConnection(userId: string, serverId: string): Promise<Client> {
     const server = await sshRepository.findByIdAndUser(serverId, userId)
     if (!server) throw new NotFoundError('Server not found')
 
     const client = new Client()
     const config = buildSshConfig(server)
+    let seenFingerprint: string | null = null
+    config.hostVerifier = makeHostVerifier(server.host_key_fingerprint, (fp) => { seenFingerprint = fp })
+
+    // Kết nối đóng (mạng rớt, server restart) → bỏ khỏi cache để lần sau kết nối lại
+    client.on('close', () => {
+      const entry = connectionCache.get(serverId)
+      if (entry && entry.client === client) connectionCache.delete(serverId)
+    })
 
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {
@@ -240,6 +374,10 @@ const sshService = {
         clearTimeout(timeout)
         server.status = 'connected'
         server.last_connected_at = new Date()
+        // Lần đầu kết nối → ghi nhận host key
+        if (!server.host_key_fingerprint && seenFingerprint) {
+          server.host_key_fingerprint = seenFingerprint
+        }
         server.save().catch((err: unknown) => console.error('Failed to save SSH server status:', err))
         connectionCache.set(serverId, { client, lastActive: Date.now() })
         resolve(client)
@@ -249,7 +387,11 @@ const sshService = {
         clearTimeout(timeout)
         server.status = 'error'
         server.save().catch((saveErr: unknown) => console.error('Failed to save SSH server status:', saveErr))
-        reject(new AppError(`SSH connection failed: ${err.message}`, 500, 'SSH_CONNECTION_FAILED'))
+        reject(new AppError(
+          `SSH connection failed: ${friendlySshError(err, seenFingerprint, server.host_key_fingerprint)}`,
+          500,
+          'SSH_CONNECTION_FAILED',
+        ))
       })
 
       client.connect(config)
@@ -322,7 +464,7 @@ const sshService = {
 
   async getContainerDetail(userId: string, serverId: string, containerId: string): Promise<DockerContainerDetail> {
     const client = await this.connect(userId, serverId)
-    const output = await execCommand(client, `docker inspect ${containerId}`)
+    const output = await execCommand(client, `docker inspect ${shellQuote(assertContainerId(containerId))}`)
     try {
       const inspect = JSON.parse(output)[0]
       return {
@@ -359,17 +501,17 @@ const sshService = {
 
   async startContainer(userId: string, serverId: string, containerId: string): Promise<void> {
     const client = await this.connect(userId, serverId)
-    await execCommand(client, `docker start ${containerId}`)
+    await execCommand(client, `docker start ${shellQuote(assertContainerId(containerId))}`, { checkExitCode: true })
   },
 
   async stopContainer(userId: string, serverId: string, containerId: string): Promise<void> {
     const client = await this.connect(userId, serverId)
-    await execCommand(client, `docker stop ${containerId}`)
+    await execCommand(client, `docker stop ${shellQuote(assertContainerId(containerId))}`, { checkExitCode: true })
   },
 
   async restartContainer(userId: string, serverId: string, containerId: string): Promise<void> {
     const client = await this.connect(userId, serverId)
-    await execCommand(client, `docker restart ${containerId}`)
+    await execCommand(client, `docker restart ${shellQuote(assertContainerId(containerId))}`, { checkExitCode: true })
   },
 
   async getContainerLogs(
@@ -382,20 +524,32 @@ const sshService = {
   ): Promise<string> {
     const client = await this.connect(userId, serverId)
     let cmd = 'docker logs'
-    if (tail > 0) {
-      cmd += ` --tail ${tail}`
+    const tailLines = Math.floor(Number(tail))
+    if (tailLines > 0) {
+      cmd += ` --tail ${tailLines}`
     }
-    if (since) cmd += ` --since ${since}`
-    if (until) cmd += ` --until ${until}`
-    cmd += ` ${containerId} 2>&1`
-    return execCommand(client, cmd)
+    if (since) cmd += ` --since ${shellQuote(assertDockerTime(since, 'since'))}`
+    if (until) cmd += ` --until ${shellQuote(assertDockerTime(until, 'until'))}`
+    cmd += ` ${shellQuote(assertContainerId(containerId))} 2>&1`
+    return execCommand(client, cmd, { checkExitCode: true })
   },
 
   streamContainerLogs(userId: string, serverId: string, containerId: string, tail: number = 100): Readable {
-    const readable = new Readable({ read() {} })
+    let sshStream: any = null
+    const readable = new Readable({
+      read() {},
+      // Trình duyệt đóng SSE → destroy() → đóng kênh SSH (dừng `docker logs -f` trên server)
+      destroy(err, callback) {
+        if (sshStream) {
+          try { sshStream.close() } catch { /* đã đóng */ }
+        }
+        callback(err)
+      },
+    })
 
     this.connect(userId, serverId).then((client) => {
-      client.exec(`docker logs -f --tail ${tail} ${containerId} 2>&1`, (err, stream) => {
+      const tailLines = Math.max(0, Math.floor(Number(tail)) || 0)
+      client.exec(`docker logs -f --tail ${tailLines} ${shellQuote(assertContainerId(containerId))} 2>&1`, (err, stream) => {
         if (err) {
           readable.destroy(err)
           return
@@ -403,6 +557,9 @@ const sshService = {
         stream.on('data', (data: Buffer) => { readable.push(data) })
         stream.stderr.on('data', (data: Buffer) => { readable.push(data) })
         stream.on('close', () => { readable.push(null) })
+        sshStream = stream
+        // Client đã ngắt trước khi kênh mở xong
+        if (readable.destroyed) stream.close()
         ;(readable as any)._sshStream = stream
         ;(readable as any)._sshClient = client
       })
@@ -417,7 +574,7 @@ const sshService = {
 
   async listDirectories(userId: string, serverId: string, path: string = '/'): Promise<DirectoryEntry[]> {
     const client = await this.connect(userId, serverId)
-    const output = await execCommand(client, `ls -la ${path} 2>/dev/null || echo "PATH_NOT_FOUND"`)
+    const output = await execCommand(client, `ls -la -- ${shellQuote(assertRemotePath(path))} 2>/dev/null || echo "PATH_NOT_FOUND"`)
 
     if (output === 'PATH_NOT_FOUND') {
       throw new NotFoundError(`Directory not found: ${path}`)
@@ -442,13 +599,14 @@ const sshService = {
 
   async createDirectory(userId: string, serverId: string, path: string, permissions: string = '755'): Promise<void> {
     const client = await this.connect(userId, serverId)
-    await execCommand(client, `mkdir -p ${path} && chmod ${permissions} ${path}`)
+    const quoted = shellQuote(assertRemotePath(path))
+    await execCommand(client, `mkdir -p -- ${quoted} && chmod ${assertPermissions(permissions)} -- ${quoted}`, { checkExitCode: true })
   },
 
   async setPermissions(userId: string, serverId: string, path: string, permissions: string, recursive: boolean = false): Promise<void> {
     const client = await this.connect(userId, serverId)
-    const flag = recursive ? '-R' : ''
-    await execCommand(client, `chmod ${flag} ${permissions} ${path}`)
+    const flag = recursive ? '-R ' : ''
+    await execCommand(client, `chmod ${flag}${assertPermissions(permissions)} -- ${shellQuote(assertRemotePath(path))}`, { checkExitCode: true })
   },
 }
 

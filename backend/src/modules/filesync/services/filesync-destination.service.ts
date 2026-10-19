@@ -178,7 +178,20 @@ const filesyncDestinationService = {
 
   // ─── Rules CRUD ───────────────────────────────────────────────────────────
 
-  async getRules(destinationId: string): Promise<SyncRuleResponse[]> {
+  /** Đảm bảo destination thuộc user trước khi thao tác với rules của nó */
+  async assertDestinationOwner(destinationId: string, userId: string): Promise<void> {
+    const destination = await filesyncDestinationRepository.findById(destinationId, userId);
+    if (!destination) throw new NotFoundError('Destination not found');
+  },
+
+  async assertRuleOwner(ruleId: string, userId: string): Promise<void> {
+    const rule = await filesyncRuleRepository.findById(ruleId);
+    if (!rule) throw new NotFoundError('Rule not found');
+    await this.assertDestinationOwner((rule as any).destinationId, userId);
+  },
+
+  async getRules(destinationId: string, userId: string): Promise<SyncRuleResponse[]> {
+    await this.assertDestinationOwner(destinationId, userId);
     const rules = await filesyncRuleRepository.findAllByDestination(destinationId);
     return rules.map(toRuleResponse);
   },
@@ -188,18 +201,21 @@ const filesyncDestinationService = {
     return rules.map(toRuleResponse);
   },
 
-  async createRule(destinationId: string, data: CreateSyncRuleDTO): Promise<SyncRuleResponse> {
+  async createRule(destinationId: string, data: CreateSyncRuleDTO, userId: string): Promise<SyncRuleResponse> {
+    await this.assertDestinationOwner(destinationId, userId);
     const rule = await filesyncRuleRepository.create(destinationId, data);
     return toRuleResponse(rule);
   },
 
-  async updateRule(ruleId: string, data: UpdateSyncRuleDTO): Promise<SyncRuleResponse> {
+  async updateRule(ruleId: string, data: UpdateSyncRuleDTO, userId: string): Promise<SyncRuleResponse> {
+    await this.assertRuleOwner(ruleId, userId);
     const rule = await filesyncRuleRepository.update(ruleId, data);
     if (!rule) throw new NotFoundError('Rule not found');
     return toRuleResponse(rule);
   },
 
-  async deleteRule(ruleId: string): Promise<void> {
+  async deleteRule(ruleId: string, userId: string): Promise<void> {
+    await this.assertRuleOwner(ruleId, userId);
     const deleted = await filesyncRuleRepository.delete(ruleId);
     if (!deleted) throw new NotFoundError('Rule not found');
   },

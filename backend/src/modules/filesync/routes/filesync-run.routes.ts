@@ -30,10 +30,11 @@ export const createFileSyncRunRoutes = (): Router => {
 
   router.get('/:id', async (req: any, res: any) => {
     try {
-      const run = await filesyncRunService.getById(req.params.id);
+      const run = await filesyncRunService.getById(req.params.id, req.user.userId);
       res.json({ success: true, data: run });
     } catch (error: any) {
-      res.status(500).json({ success: false, error: { code: 'ERROR', message: error.message } });
+      const status = error?.statusCode || 500;
+      res.status(status).json({ success: false, error: { code: error?.code || 'ERROR', message: error.message } });
     }
   });
 

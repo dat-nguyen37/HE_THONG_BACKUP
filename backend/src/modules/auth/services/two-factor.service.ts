@@ -1,5 +1,7 @@
 import speakeasy from "speakeasy";
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
+import User from "../../../database/models/User";
 import twoFactorRepository from "../repositories/two-factor.repository";
 import encryptionService from "../../connection/services/encryption.service";
 import { NotFoundError, AppError } from "../../auth/types/auth.types";
@@ -164,6 +166,12 @@ const twoFactorService = {
       throw new AppError("2FA is not enabled", 400, "2FA_NOT_ENABLED");
     }
 
+    // Tắt 2FA yêu cầu cả mật khẩu hiện tại (trước đây tham số password bị bỏ qua)
+    const user = await User.findByPk(userId);
+    if (!user || !password || !(await user.comparePassword(password))) {
+      throw new AppError("Mật khẩu không chính xác", 400, "INVALID_PASSWORD");
+    }
+
     const verified = await this.verifyToken(userId, code);
     if (!verified) {
       throw new AppError("Invalid verification code", 400, "INVALID_2FA_CODE");
@@ -227,7 +235,8 @@ const twoFactorService = {
     const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
     let result = "";
     for (let i = 0; i < length; i++) {
-      result += chars.charAt(Math.floor(Math.random() * chars.length));
+      // crypto.randomInt: ngẫu nhiên an toàn mật mã (Math.random đoán được)
+      result += chars.charAt(crypto.randomInt(chars.length));
     }
     return result;
   },
