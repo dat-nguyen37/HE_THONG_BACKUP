@@ -1,106 +1,22 @@
-export const BACKUP_STATUS_MAP: Record<
-  string,
-  { label: string; color: string; dotColor: string }
-> = {
-  pending: {
-    label: "Đang chờ",
-    color: "text-on-surface-variant",
-    dotColor: "bg-on-surface-variant",
-  },
-  dumping: {
-    label: "Đang sao chép",
-    color: "text-primary",
-    dotColor: "bg-primary",
-  },
-  compressing: {
-    label: "Đang nén",
-    color: "text-primary",
-    dotColor: "bg-primary",
-  },
-  uploading: {
-    label: "Đang tải lên",
-    color: "text-primary",
-    dotColor: "bg-primary",
-  },
-  completed: {
-    label: "Thành công",
-    color: "text-success",
-    dotColor: "bg-success",
-  },
-  failed: { label: "Thất bại", color: "text-error", dotColor: "bg-error" },
-  cancelled: {
-    label: "Đã hủy",
-    color: "text-on-surface-variant",
-    dotColor: "bg-on-surface-variant",
-  },
-};
-
-export const BACKUP_STATUS_DETAIL: Record<
-  string,
-  { label: string; color: string; bgColor: string; dotColor: string }
-> = {
-  pending: {
-    label: "Pending",
-    color: "text-on-surface-variant",
-    bgColor: "bg-on-surface-variant/10",
-    dotColor: "bg-on-surface-variant",
-  },
-  dumping: {
-    label: "Dumping data...",
-    color: "text-primary",
-    bgColor: "bg-primary/10",
-    dotColor: "bg-primary",
-  },
-  compressing: {
-    label: "Compressing...",
-    color: "text-primary",
-    bgColor: "bg-primary/10",
-    dotColor: "bg-primary",
-  },
-  uploading: {
-    label: "Uploading...",
-    color: "text-primary",
-    bgColor: "bg-primary/10",
-    dotColor: "bg-primary",
-  },
-  completed: {
-    label: "Completed",
-    color: "text-success",
-    bgColor: "bg-success/10",
-    dotColor: "bg-success",
-  },
-  failed: {
-    label: "Failed",
-    color: "text-error",
-    bgColor: "bg-error/10",
-    dotColor: "bg-error",
-  },
-  cancelled: {
-    label: "Cancelled",
-    color: "text-on-surface-variant",
-    bgColor: "bg-on-surface-variant/10",
-    dotColor: "bg-on-surface-variant",
-  },
-};
-
-export const SCHEDULE_STATUS_COLORS: Record<
-  string,
-  { text: string; bg: string }
-> = {
-  completed: { text: "text-success", bg: "bg-success/10" },
-  failed: { text: "text-error", bg: "bg-error/10" },
-  skipped: { text: "text-on-surface-variant", bg: "bg-on-surface-variant/10" },
-};
-
+/** Các bước của một lần sao lưu (thứ tự hiển thị trên thanh tiến trình) */
 export const BACKUP_STAGES = [
-  { key: "dumping", label: "Dump data" },
-  { key: "compressing", label: "Compress file" },
-  { key: "uploading", label: "Upload to storage" },
-];
+  { key: "dumping", label: "Dump dữ liệu", description: "Xuất CSDL ra file tạm" },
+  { key: "compressing", label: "Nén", description: "Nén bản dump" },
+  { key: "uploading", label: "Tải lên MinIO", description: "Tải lên theo từng phần và tính SHA-256" },
+] as const;
 
-export const RUNNING_STATUSES = [
-  "pending",
-  "dumping",
-  "compressing",
-  "uploading",
+export const BACKUP_TYPE_LABEL: Record<string, string> = {
+  manual: "Thủ công",
+  scheduled: "Theo lịch",
+};
+
+/** Gợi ý tần suất cho lịch chạy (giờ Việt Nam) */
+export const CRON_PRESETS = [
+  { value: "0 2 * * *", label: "Hằng ngày lúc 02:00" },
+  { value: "0 */6 * * *", label: "Mỗi 6 giờ" },
+  { value: "0 */12 * * *", label: "Mỗi 12 giờ" },
+  { value: "0 * * * *", label: "Mỗi giờ" },
+  { value: "0 2 * * 1-5", label: "Thứ 2 – Thứ 6 lúc 02:00" },
+  { value: "0 2 * * 0", label: "Chủ nhật hằng tuần lúc 02:00" },
+  { value: "0 2 1 * *", label: "Ngày 1 hằng tháng lúc 02:00" },
 ];

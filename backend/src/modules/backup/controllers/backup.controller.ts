@@ -37,9 +37,14 @@ export class BackupController {
         return;
       }
 
-      const page = parseInt(req.query.page as string) || 1;
-      const limit = parseInt(req.query.limit as string) || 20;
-      const backups = await backupService.getAll(userId, page, limit);
+      const page = Math.max(parseInt(req.query.page as string) || 1, 1);
+      const limit = Math.min(Math.max(parseInt(req.query.limit as string) || 20, 1), 100);
+      const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+      const backups = await backupService.getAll(userId, page, limit, {
+        connectionId: str(req.query.connectionId),
+        status: str(req.query.status),
+        search: str(req.query.search),
+      });
       const response: ApiResponse = { success: true, data: backups };
       res.status(200).json(response);
     } catch (error) {

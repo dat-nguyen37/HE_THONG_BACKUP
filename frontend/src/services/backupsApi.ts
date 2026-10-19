@@ -24,9 +24,25 @@ export interface Backup {
   startedAt: string
   completedAt: string | null
   durationMs: number | null
+  checksum?: string | null
   errorMessage: string | null
   createdBy: string
   createdAt: string
+}
+
+export interface BackupListParams {
+  page?: number
+  limit?: number
+  connectionId?: string
+  status?: string
+  search?: string
+}
+
+export interface PaginatedBackups {
+  items: Backup[]
+  total: number
+  page: number
+  totalPages: number
 }
 
 export interface BackupProgress {
@@ -82,9 +98,15 @@ export const backupsApi = {
     return res.data
   },
 
-  /** GET /api/backups */
-  getAll: async (page = 1, limit = 20) => {
-    const res = await request<{ success: boolean; data: Backup[] }>(`/backups?page=${page}&limit=${limit}`, { method: 'GET' })
+  /** GET /api/backups — phân trang + lọc theo kết nối / trạng thái / tên */
+  getAll: async (params: BackupListParams = {}) => {
+    const q = new URLSearchParams()
+    q.set('page', String(params.page ?? 1))
+    q.set('limit', String(params.limit ?? 20))
+    if (params.connectionId) q.set('connectionId', params.connectionId)
+    if (params.status) q.set('status', params.status)
+    if (params.search) q.set('search', params.search)
+    const res = await request<{ success: boolean; data: PaginatedBackups }>(`/backups?${q.toString()}`, { method: 'GET' })
     return res.data
   },
 

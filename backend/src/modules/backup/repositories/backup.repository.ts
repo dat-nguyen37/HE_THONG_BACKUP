@@ -1,3 +1,4 @@
+import { Op, WhereOptions } from 'sequelize';
 import Backup from '../../../database/models/Backup';
 import { CreateBackupDTO } from '../types/backup.types';
 
@@ -6,9 +7,24 @@ import { CreateBackupDTO } from '../types/backup.types';
  * Database operations cho backups
  */
 const backupRepository = {
-  async findAll(userId: string, limit = 20, offset = 0): Promise<Backup[]> {
-    return Backup.findAll({
-      where: { createdBy: userId },
+  async findAndCount(
+    userId: string,
+    filters: { connectionId?: string; status?: string; search?: string },
+    limit = 20,
+    offset = 0,
+  ): Promise<{ rows: Backup[]; count: number }> {
+    const where: WhereOptions = { createdBy: userId };
+    if (filters.connectionId) Object.assign(where, { connectionId: filters.connectionId });
+    if (filters.status) Object.assign(where, { status: filters.status });
+    if (filters.search) {
+      // Escape ký tự đại diện của LIKE để tìm đúng chuỗi người dùng gõ
+      const like = `%${filters.search.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+      Object.assign(where, {
+        [Op.or]: [{ connectionName: { [Op.iLike]: like } }, { filename: { [Op.iLike]: like } }],
+      });
+    }
+    return Backup.findAndCountAll({
+      where,
       order: [['createdAt', 'DESC']],
       limit,
       offset,

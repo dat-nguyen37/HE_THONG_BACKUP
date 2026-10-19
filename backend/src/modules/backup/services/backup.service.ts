@@ -438,10 +438,16 @@ const backupService = {
     userId: string,
     page = 1,
     limit = 20,
-  ): Promise<BackupResponse[]> {
+    filters: { connectionId?: string; status?: string; search?: string } = {},
+  ): Promise<{ items: BackupResponse[]; total: number; page: number; totalPages: number }> {
     const offset = (page - 1) * limit;
-    const backups = await backupRepository.findAll(userId, limit, offset);
-    return backups.map(this.toResponse);
+    const { rows, count } = await backupRepository.findAndCount(userId, filters, limit, offset);
+    return {
+      items: rows.map((b) => this.toResponse(b)),
+      total: count,
+      page,
+      totalPages: Math.ceil(count / limit),
+    };
   },
 
   /**

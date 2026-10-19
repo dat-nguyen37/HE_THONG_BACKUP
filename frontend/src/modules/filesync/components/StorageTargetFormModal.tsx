@@ -1,0 +1,230 @@
+import { FormEvent, useState } from "react";
+import { CloudSource, CloudSourceType } from "../../../services/filesyncApi";
+import { useCreateSource, useUpdateSource, useTestSource } from "../hooks/useFileSync";
+import Modal from "../../../shared/components/Modal";
+import Button from "../../../shared/components/Button";
+import Tabs from "../../../shared/components/Tabs";
+import { Field, Input, PasswordInput, Textarea } from "../../../shared/components/Field";
+import { ErrorState } from "../../../shared/components/States";
+import Icon from "../../../shared/components/Icon";
+import { errorMessage, useToast } from "../../../shared/providers/ToastProvider";
+import { cn } from "../../../shared/utils/cn";
+import { TARGET_TYPES, defaultTargetPort } from "../constants";
+
+interface Props {
+  open: boolean;
+  editing: CloudSource | null;
+  onClose: () => void;
+}
+
+interface FormState {
+  name: string;
+  type: CloudSourceType;
+  host: string;
+  port: number;
+  username: string;
+  password: string;
+  private_key: string;
+  bucket: string;
+  region: string;
+  endpoint: string;
+  access_key: string;
+  secret_key: string;
+}
+
+function initial(src: CloudSource | null): FormState {
+  return {
+    name: src?.name ?? "",
+    type: src?.type ?? "sftp",
+    host: src?.host ?? "",
+    port: src?.port ?? 22,
+    username: src?.username ?? "",
+    password: "",
+    private_key: "",
+    bucket: src?.bucket ?? "",
+    region: src?.region ?? "",
+    endpoint: src?.endpoint ?? "",
+    access_key: "",
+    secret_key: "",
+  };
+}
+
+export default function StorageTargetFormModal({ open, editing, onClose }: Props) {
+  return open ? <TargetForm key={editing?.id ?? "new"} editing={editing} onClose={onClose} /> : null;
+}
+
+function TargetForm({ editing, onClose }: Omit<Props, "open">) {
+  const toast = useToast();
+  const createMutation = useCreateSource();
+  const updateMutation = useUpdateSource();
+  const testMutation = useTestSource();
+
+  const [form, setForm] = useState<FormState>(() => initial(editing));
+  const [testResult, setTestResult] = useState<{ success: boolean; message: string; latency_ms?: number } | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const isEdit = !!editing;
+  const isS3 = form.type === "s3";
+  const isSubmitting = createMutation.isPending || updateMutation.isPending;
+
+  function set<K extends keyof FormState>(key: K, value: FormState[K]) {
+    setForm((f) => ({ ...f, [key]: value }));
+    setTestResult(null);
+  }
+
+  function changeType(type: CloudSourceType) {
+    setForm((f) => ({ ...f, type, port: defaultTargetPort(type) }));
+    setTestResult(null);
+  }
+
+  function handleTest() {
+    setTestResult(null);
+    // Đang sửa: gửi source_id để backend dùng secret đã lưu cho ô để trống
+    const payload = editing ? { ...form, source_id: editing.id } : form;
+    testMutation.mutate(payload, {
+      onSuccess: (res) => setTestResult(res),
+      onError: (err) => setTestResult({ success: false, message: errorMessage(err, "Kiểm tra thất bại") }),
+    });
+  }
+
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setSubmitError(null);
+    const done = () => {
+      toast.success(isEdit ? `Đã cập nhật "${form.name}"` : `Đã thêm kho "${form.name}"`);
+      onClose();
+    };
+    const onError = (err: unknown) => setSubmitError(errorMessage(err, "Lưu thất bại"));
+    if (editing) updateMutation.mutate({ id: editing.id, data: form }, { onSuccess: done, onError });
+    else createMutation.mutate(form, { onSuccess: done, onError });
+  }
+
+  const isValid =
+    !!form.name.trim() &&
+    (isS3
+      ? !!form.bucket.trim() && (isEdit || (!!form.access_key && !!form.secret_key))
+      : !!form.host.trim() && !!form.username.trim() && (isEdit || !!form.password || !!form.private_key));
+
+  const keepHint = isEdit ? "Để trống = giữ giá trị cũ" : undefined;
+  const keepPlaceholder = isEdit ? "•••••• (không đổi)" : undefined;
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      dismissible={!isSubmitting}
+      title={isEdit ? "Sửa kho lưu trữ đích" : "Thêm kho lưu trữ đích"}
+      description="Máy SFTP/FTP hoặc bucket S3 dùng làm nguồn hoặc đích khi đồng bộ file. Mật khẩu và khoá được mã hoá trước khi lưu."
+      footer={
+        <>
+          <Button variant="ghost" icon="power" onClick={handleTest} loading={testMutation.isPending} disabled={!isValid || isSubmitting} className="mr-auto">
+            Kiểm tra kết nối
+          </Button>
+          <Button variant="ghost" onClick={onClose} disabled={isSubmitting}>
+            Huỷ
+          </Button>
+          <Button variant="primary" type="submit" form="target-form" loading={isSubmitting} disabled={!isValid}>
+            {isEdit ? "Lưu thay đổi" : "Thêm kho"}
+          </Button>
+        </>
+      }
+    >
+      <form id="target-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <Field label="Tên" required>
+          {(id) => <Input id={id} value={form.name} placeholder="VD: NAS phòng máy" onChange={(e) => set("name", e.target.value)} />}
+        </Field>
+
+        <Field label="Giao thức">
+          <Tabs<CloudSourceType>
+            variant="segment"
+            tabs={TARGET_TYPES.map((t) => ({ key: t.value, label: t.label }))}
+            active={form.type}
+            onChange={isEdit ? () => undefined : changeType}
+          />
+        </Field>
+
+        {isS3 ? (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Bucket" required>
+                {(id) => <Input id={id} mono value={form.bucket} onChange={(e) => set("bucket", e.target.value)} />}
+              </Field>
+              <Field label="Region">
+                {(id) => <Input id={id} mono value={form.region} placeholder="us-east-1" onChange={(e) => set("region", e.target.value)} />}
+              </Field>
+            </div>
+            <Field label="Endpoint" hint="Để trống nếu dùng AWS S3; điền URL nếu là MinIO / S3-compatible.">
+              {(id) => <Input id={id} mono value={form.endpoint} placeholder="https://minio.example.com" onChange={(e) => set("endpoint", e.target.value)} />}
+            </Field>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Access key" required={!isEdit} hint={keepHint}>
+                {(id) => <Input id={id} mono autoComplete="off" value={form.access_key} placeholder={keepPlaceholder} onChange={(e) => set("access_key", e.target.value)} />}
+              </Field>
+              <Field label="Secret key" required={!isEdit} hint={keepHint}>
+                {(id) => <PasswordInput id={id} autoComplete="new-password" value={form.secret_key} placeholder={keepPlaceholder} onChange={(e) => set("secret_key", e.target.value)} />}
+              </Field>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="grid grid-cols-[1fr_7rem] gap-4">
+              <Field label="Máy chủ" required>
+                {(id) => <Input id={id} mono value={form.host} placeholder="192.168.1.20" onChange={(e) => set("host", e.target.value)} />}
+              </Field>
+              <Field label="Cổng">
+                {(id) => (
+                  <Input
+                    id={id}
+                    mono
+                    type="number"
+                    value={form.port || ""}
+                    placeholder={String(defaultTargetPort(form.type))}
+                    onChange={(e) => set("port", parseInt(e.target.value) || 0)}
+                  />
+                )}
+              </Field>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Tài khoản" required>
+                {(id) => <Input id={id} autoComplete="off" value={form.username} onChange={(e) => set("username", e.target.value)} />}
+              </Field>
+              <Field label="Mật khẩu" required={!isEdit && !form.private_key} hint={keepHint}>
+                {(id) => <PasswordInput id={id} autoComplete="new-password" value={form.password} placeholder={keepPlaceholder} onChange={(e) => set("password", e.target.value)} />}
+              </Field>
+            </div>
+            {form.type === "sftp" && (
+              <Field label="Private key (tuỳ chọn)" hint={isEdit ? "Để trống = giữ khoá cũ. Dùng thay cho mật khẩu." : "Dán khoá OpenSSH/PEM nếu đăng nhập bằng khoá thay cho mật khẩu."}>
+                {(id) => (
+                  <Textarea
+                    id={id}
+                    mono
+                    rows={3}
+                    value={form.private_key}
+                    placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
+                    onChange={(e) => set("private_key", e.target.value)}
+                  />
+                )}
+              </Field>
+            )}
+          </>
+        )}
+
+        {testResult && (
+          <div
+            role="status"
+            className={cn(
+              "flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-body-md",
+              testResult.success ? "border-success/30 bg-success/10" : "border-error/30 bg-error/10",
+            )}
+          >
+            <Icon name={testResult.success ? "check_circle" : "error"} size={20} className={testResult.success ? "text-success" : "text-error"} />
+            <span className="flex-1 text-on-surface break-words">{testResult.message}</span>
+            {testResult.latency_ms !== undefined && <span className="text-body-sm text-on-surface-variant tabular-nums">{testResult.latency_ms} ms</span>}
+          </div>
+        )}
+
+        {submitError && <ErrorState variant="inline" title="Không lưu được" message={submitError} />}
+      </form>
+    </Modal>
+  );
+}

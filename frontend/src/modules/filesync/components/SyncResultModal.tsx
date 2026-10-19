@@ -1,106 +1,50 @@
 import { SyncResult } from "../../../services/filesyncApi";
+import Modal from "../../../shared/components/Modal";
+import Button from "../../../shared/components/Button";
+import StatusBadge from "../../../shared/components/StatusBadge";
+import LogViewer from "../../../shared/components/LogViewer";
+import { formatDuration } from "../../../shared/utils/format";
 
 interface Props {
-  result: SyncResult;
+  result: SyncResult | null;
+  jobName?: string;
   onClose: () => void;
 }
 
-export default function SyncResultModal({ result, onClose }: Props) {
+/** Kết quả sau khi bấm "Chạy ngay" */
+export default function SyncResultModal({ result, jobName, onClose }: Props) {
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-surface-container rounded-xl shadow-xl w-full max-w-lg">
-        <div className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-on-surface text-lg font-semibold">
-              Sync Result
-            </h3>
-            <button
-              onClick={onClose}
-              className="text-on-surface-variant hover:text-on-surface"
-            >
-              <span className="material-symbols-outlined">close</span>
-            </button>
+    <Modal
+      open={!!result}
+      onClose={onClose}
+      size="lg"
+      title={jobName ? `Kết quả đồng bộ: ${jobName}` : "Kết quả đồng bộ"}
+      footer={<Button onClick={onClose}>Đóng</Button>}
+    >
+      {result && (
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <StatusBadge status={result.status} />
+            <span className="text-body-sm text-on-surface-variant">Thời gian chạy {formatDuration(result.duration)}</span>
           </div>
-
-          <div
-            className={`p-4 rounded-lg mb-4 ${
-              result.status === "completed"
-                ? "bg-success/10 border border-success/20"
-                : result.status === "failed"
-                  ? "bg-error/10 border border-error/20"
-                  : "bg-warning/10 border border-warning/20"
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <span
-                className={`material-symbols-outlined ${
-                  result.status === "completed"
-                    ? "text-success"
-                    : result.status === "failed"
-                      ? "text-error"
-                      : "text-warning"
-                }`}
-              >
-                {result.status === "completed"
-                  ? "check_circle"
-                  : result.status === "failed"
-                    ? "error"
-                    : "warning"}
-              </span>
-              <span className="text-on-surface font-medium">
-                {result.status === "completed" ? "Thành công" : result.status === "failed" ? "Thất bại" : "Một phần"}
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-4 mb-4">
-            <div className="text-center">
-              <p className="text-on-surface-variant text-xs">Total</p>
-              <p className="text-on-surface font-semibold">
-                {result.totalFiles}
-              </p>
-            </div>
-            <div className="text-center">
-              <p className="text-on-surface-variant text-xs">Success</p>
-              <p className="text-success font-semibold">
-                {result.successFiles}
-              </p>
-            </div>
-            <div className="text-center">
-              <p className="text-on-surface-variant text-xs">Failed</p>
-              <p className="text-error font-semibold">
-                {result.failedFiles}
-              </p>
-            </div>
-          </div>
-
-          {result.errors.length > 0 && (
-            <div className="mb-4">
-              <p className="text-on-surface-variant text-xs mb-2">Errors:</p>
-              <div className="bg-surface-container-high rounded-lg p-3 max-h-32 overflow-y-auto">
-                {result.errors.map((err, i) => (
-                  <p key={i} className="text-error text-xs">
-                    {err}
-                  </p>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {result.logs.length > 0 && (
-            <div>
-              <p className="text-on-surface-variant text-xs mb-2">Logs:</p>
-              <pre className="bg-surface-container-high rounded-lg p-3 max-h-40 overflow-y-auto text-xs font-mono text-on-surface">
-                {result.logs.join("\n")}
-              </pre>
-            </div>
-          )}
-
-          <div className="mt-4 text-xs text-on-surface-variant">
-            Duration: {(result.duration / 1000).toFixed(1)}s
-          </div>
+          <dl className="grid grid-cols-3 gap-3">
+            <Metric label="Tổng số file" value={result.totalFiles} />
+            <Metric label="Thành công" value={result.successFiles} tone="text-success" />
+            <Metric label="Lỗi" value={result.failedFiles} tone={result.failedFiles > 0 ? "text-error" : undefined} />
+          </dl>
+          {result.errors.length > 0 && <LogViewer title="Lỗi" lines={result.errors.map((text) => ({ text, level: "error" }))} maxHeight={160} />}
+          {result.logs.length > 0 && <LogViewer title="Nhật ký" lines={result.logs} maxHeight={240} />}
         </div>
-      </div>
+      )}
+    </Modal>
+  );
+}
+
+export function Metric({ label, value, tone }: { label: string; value: number | string; tone?: string }) {
+  return (
+    <div className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2.5">
+      <dt className="text-body-sm text-on-surface-variant">{label}</dt>
+      <dd className={`text-headline-md tabular-nums ${tone ?? "text-on-surface"}`}>{value}</dd>
     </div>
   );
 }

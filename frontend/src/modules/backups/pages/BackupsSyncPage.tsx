@@ -1,183 +1,97 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import DashboardLayout from "../../../shared/components/DashboardLayout";
-import {
-  useConnections,
-  useBackups,
-  useSchedules,
-  useCreateBackup,
-} from "../hooks/useBackups";
-import BackupQuickTab from "../components/BackupQuickTab";
+import Tabs, { useTabParam } from "../../../shared/components/Tabs";
+import { useConnections, useCreateBackup } from "../hooks/useBackups";
+import QuickBackupCard from "../components/QuickBackupCard";
+import BackupHistoryTable from "../components/BackupHistoryTable";
 import ScheduleTab from "../components/ScheduleTab";
-import BackupsTable from "../components/BackupsTable";
-import BackupListSkeleton from "../components/BackupListSkeleton";
-import SourcesTab from "../../filesync/components/SourcesTab";
-import JobsConfigTab from "../../filesync/components/JobsConfigTab";
-import JobsTab from "../../filesync/components/JobsTab";
+import StorageTargetsTab from "../../filesync/components/StorageTargetsTab";
+import SyncJobsTab from "../../filesync/components/SyncJobsTab";
+import SyncRunsTab from "../../filesync/components/SyncRunsTab";
+import { errorMessage, useToast } from "../../../shared/providers/ToastProvider";
+import { useCanWrite } from "../../../shared/hooks/useCanWrite";
 
-type MainTab = "sao-luu-db" | "sao-luu-file" | "lich";
-type SubTab = "sources" | "jobs" | "runs";
-
-const MAIN_TABS: { key: MainTab; label: string; icon: string }[] = [
-  { key: "sao-luu-db", label: "Sao lưu DB", icon: "cloud_upload" },
-  { key: "sao-luu-file", label: "Sao lưu file", icon: "sync" },
-  { key: "lich", label: "Lịch chạy", icon: "schedule" },
-];
+const MAIN_TABS = ["db", "files", "schedules"] as const;
+type MainTab = (typeof MAIN_TABS)[number];
+const FILE_VIEWS = ["jobs", "targets", "runs"] as const;
+type FileView = (typeof FILE_VIEWS)[number];
 
 export default function BackupsSyncPage() {
   const navigate = useNavigate();
-  const [mainTab, setMainTab] = useState<MainTab>("sao-luu-db");
-  const [subTab, setSubTab] = useState<SubTab>("sources");
-
-  // Backup state
-  const [backupPage, setBackupPage] = useState(1);
-  const schedulePage = 1;
-  const limit = 10;
-  const schedulePageSize = 3;
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const canWrite = useCanWrite();
+  const [tab, setTab] = useTabParam(MAIN_TABS, "db");
+  const [fileView, setFileView] = useTabParam(FILE_VIEWS, "jobs", "view");
+  const [selectedConnectionId, setSelectedConnectionId] = useState("");
 
   const connectionsQuery = useConnections();
-  const backupsQuery = useBackups(backupPage, limit);
-  const schedulesQuery = useSchedules(schedulePage, schedulePageSize);
-  const createBackupMutation = useCreateBackup();
-
-  const connections = connectionsQuery.data ?? [];
-  const backups = backupsQuery.data ?? [];
-  const hasMore = backups.length === limit;
-  const [selectedConnectionId, setSelectedConnectionId] = useState<string>("");
-
-  const selectedConnection =
-    connections.find((c) => c.id === selectedConnectionId) ||
-    connections[0] ||
-    null;
-  const activeScheduleCount =
-    schedulesQuery.data?.items?.filter((s) => s.isActive).length ?? 0;
-
-  const showSkeleton = connectionsQuery.isPending;
+  const createBackup = useCreateBackup();
+  const connections = connectionsQuery.data;
 
   function handleStartBackup() {
-    if (!selectedConnection) return;
-    createBackupMutation.mutate(selectedConnection.id, {
+    const id = selectedConnectionId || connections?.[0]?.id;
+    if (!id) return;
+    createBackup.mutate(id, {
       onSuccess: (res) => navigate(`/backups/${res.id}`),
+      onError: (err) => toast.error(errorMessage(err, "Không bắt đầu được sao lưu")),
     });
   }
 
-  if (showSkeleton) {
-    return (
-      <DashboardLayout title="Sao lưu & Đồng bộ">
-        <BackupListSkeleton />
-      </DashboardLayout>
-    );
+  function refresh() {
+    queryClient.invalidateQueries({ queryKey: tab === "files" ? ["filesync"] : tab === "schedules" ? ["schedules"] : ["backups"] });
+    connectionsQuery.refetch();
   }
 
   return (
-    <DashboardLayout title="Sao lưu & Đồng bộ">
-      <div className="space-y-6">
-        {/* Main Tabs */}
-        <div className="border-b border-outline-variant">
-          <nav className="flex gap-1 -mb-px">
-            {MAIN_TABS.map((tab) => (
-              <button
-                key={tab.key}
-                onClick={() => setMainTab(tab.key)}
-                className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
-                  mainTab === tab.key
-                    ? "border-primary text-primary"
-                    : "border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline-variant"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[18px]">
-                  {tab.icon}
-                </span>
-                {tab.label}
-              </button>
-            ))}
-          </nav>
-        </div>
+    <DashboardLayout title="Sao lưu & Đồng bộ" onRefresh={refresh}>
+      <div className="flex flex-col gap-5">
+        <Tabs<MainTab>
+          tabs={[
+            { key: "db", label: "Sao lưu CSDL", icon: "backup" },
+            { key: "files", label: "Đồng bộ file", icon: "sync_alt" },
+            { key: "schedules", label: "Lịch chạy", icon: "schedule" },
+          ]}
+          active={tab}
+          onChange={setTab}
+        />
 
-        {/* Tab: Sao lưu */}
-        {mainTab === "sao-luu-db" && (
-          <div className="space-y-6">
-            <BackupQuickTab
+        {tab === "db" && (
+          <>
+            <QuickBackupCard
               connections={connections}
-              selectedConnection={selectedConnection}
-              onSelectConnection={(conn) => setSelectedConnectionId(conn.id)}
-              onStartBackup={handleStartBackup}
-              isStarting={createBackupMutation.isPending}
-              schedulesCount={activeScheduleCount}
+              selectedId={selectedConnectionId}
+              onSelect={setSelectedConnectionId}
+              onStart={handleStartBackup}
+              isStarting={createBackup.isPending}
+              canWrite={canWrite}
             />
-            <BackupsTable
-              backups={backups}
-              page={backupPage}
-              limit={limit}
-              hasMore={hasMore}
-              onPageChange={setBackupPage}
+            <BackupHistoryTable connections={connections} />
+          </>
+        )}
+
+        {tab === "files" && (
+          <>
+            <Tabs<FileView>
+              variant="segment"
+              className="self-start"
+              tabs={[
+                { key: "jobs", label: "Công việc đồng bộ", icon: "sync_alt" },
+                { key: "targets", label: "Kho lưu trữ đích", icon: "hard_drive" },
+                { key: "runs", label: "Lịch sử chạy", icon: "history" },
+              ]}
+              active={fileView}
+              onChange={setFileView}
             />
-          </div>
+            {fileView === "jobs" && <SyncJobsTab />}
+            {fileView === "targets" && <StorageTargetsTab />}
+            {fileView === "runs" && <SyncRunsTab />}
+          </>
         )}
 
-        {/* Tab: Đồng bộ file */}
-        {mainTab === "sao-luu-file" && (
-          <div className="space-y-6">
-            {/* Sub tabs for FileSync */}
-            <div className="inline-flex rounded-lg border border-outline-variant bg-surface-container-low p-1">
-              <button
-                onClick={() => setSubTab("sources")}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
-                  subTab === "sources"
-                    ? "bg-primary text-on-primary"
-                    : "text-on-surface-variant hover:text-on-surface"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[16px] mr-1 align-middle">
-                  dns
-                </span>
-                Máy chủ
-              </button>
-              <button
-                onClick={() => setSubTab("jobs")}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
-                  subTab === "jobs"
-                    ? "bg-primary text-on-primary"
-                    : "text-on-surface-variant hover:text-on-surface"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[16px] mr-1 align-middle">
-                  sync
-                </span>
-                Đồng bộ
-              </button>
-              <button
-                onClick={() => setSubTab("runs")}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
-                  subTab === "runs"
-                    ? "bg-primary text-on-primary"
-                    : "text-on-surface-variant hover:text-on-surface"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[16px] mr-1 align-middle">
-                  history
-                </span>
-                Lịch sử
-              </button>
-            </div>
-
-            {subTab === "sources" && <SourcesTab />}
-            {subTab === "jobs" && <JobsConfigTab />}
-            {subTab === "runs" && <JobsTab />}
-          </div>
-        )}
-
-        {/* Tab: Lịch chạy */}
-        {mainTab === "lich" && (
-          <ScheduleTab
-            connections={connections}
-            scheduleData={schedulesQuery.data}
-            isScheduleFetching={schedulesQuery.isFetching}
-            onCreated={() => {
-              schedulesQuery.refetch();
-            }}
-          />
-        )}
+        {tab === "schedules" && <ScheduleTab connections={connections} />}
       </div>
     </DashboardLayout>
   );

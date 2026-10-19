@@ -69,8 +69,8 @@ export function useCompletedBackups() {
   return useQuery<Backup[]>({
     queryKey: ["backups", "completed"],
     queryFn: async () => {
-      const all = await backupsApi.getAll(1, 100);
-      return all.filter((b) => b.status === "completed");
+      const res = await backupsApi.getAll({ page: 1, limit: 100, status: "completed" });
+      return res.items;
     },
   });
 }
