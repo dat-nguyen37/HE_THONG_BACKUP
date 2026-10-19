@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { RetentionController } from '../controllers/retention.controller';
 import { authMiddleware } from '../../../middlewares/auth.middleware';
+import roleMiddleware from '../../../middlewares/role.middleware';
 import { createRetentionSchema, updateRetentionSchema } from '../validators/retention.validator';
 
 const validate = (schema: any) => (req: any, res: any, next: any) => {
@@ -17,6 +18,8 @@ export const createRetentionRoutes = (): Router => {
   const controller = new RetentionController();
 
   router.use(authMiddleware.requireAuth);
+  // Viewer chỉ được đọc; ghi/xoá cần admin
+  router.use(roleMiddleware.requireWriteAccess);
 
   router.get('/', controller.getAll);
   router.post('/', validate(createRetentionSchema), controller.create);

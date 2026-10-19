@@ -51,6 +51,19 @@ export class RoleMiddleware {
   requireAnyRole = this.requireRole('admin', 'viewer');
 
   /**
+   * Viewer chỉ được đọc: GET/HEAD/OPTIONS cho mọi role,
+   * các method ghi/xoá (POST/PUT/PATCH/DELETE) yêu cầu admin.
+   * Gắn ở cấp router, sau authMiddleware.requireAuth.
+   */
+  requireWriteAccess = (req: Request, res: Response, next: NextFunction): void => {
+    if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+      next();
+      return;
+    }
+    this.requireAdmin(req, res, next);
+  };
+
+  /**
    * Check if user has permission
    * @param user - User payload
    * @param permission - Required permission

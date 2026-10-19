@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { ScheduleController } from '../controllers/schedule.controller';
 import { authMiddleware } from '../../../middlewares/auth.middleware';
+import roleMiddleware from '../../../middlewares/role.middleware';
 import { createScheduleSchema, updateScheduleSchema, validateCronSchema } from '../validators/schedule.validator';
 
 /**
@@ -39,6 +40,8 @@ export const createScheduleRoutes = (): Router => {
 
   // All routes require authentication
   router.use(authMiddleware.requireAuth);
+  // Viewer chỉ được đọc; ghi/xoá cần admin
+  router.use(roleMiddleware.requireWriteAccess);
 
   // Validate cron (before /:id)
   router.post('/validate-cron', validate(validateCronSchema), controller.validateCron);

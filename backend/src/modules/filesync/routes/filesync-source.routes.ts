@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import Joi from 'joi';
 import filesyncSourceController from '../controllers/filesync-source.controller';
 import authMiddleware from '../../../middlewares/auth.middleware';
+import roleMiddleware from '../../../middlewares/role.middleware';
 import {
   createCloudSourceSchema,
   updateCloudSourceSchema,
@@ -24,6 +25,8 @@ const validate = (schema: any) => {
 export const createFileSyncSourceRoutes = (): Router => {
   const router = Router();
   router.use(authMiddleware.requireAuth);
+  // Viewer chỉ được đọc; ghi/xoá cần admin
+  router.use(roleMiddleware.requireWriteAccess);
 
   // CRUD
   router.post('/', validate(createCloudSourceSchema), filesyncSourceController.create);

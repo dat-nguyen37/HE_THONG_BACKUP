@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import Joi from 'joi';
 import filesyncDestinationController from '../controllers/filesync-destination.controller';
 import authMiddleware from '../../../middlewares/auth.middleware';
+import roleMiddleware from '../../../middlewares/role.middleware';
 import { updateSyncRuleSchema } from '../validators/filesync.validator';
 
 const validate = (schema: any) => {
@@ -20,6 +21,8 @@ const validate = (schema: any) => {
 export const createFileSyncRuleRoutes = (): Router => {
   const router = Router();
   router.use(authMiddleware.requireAuth);
+  // Viewer chỉ được đọc; ghi/xoá cần admin
+  router.use(roleMiddleware.requireWriteAccess);
 
   // Rule CRUD (standalone, not nested)
   router.put('/:id', validate(updateSyncRuleSchema), filesyncDestinationController.updateRule);

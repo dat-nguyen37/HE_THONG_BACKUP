@@ -1,11 +1,19 @@
 import { DatabaseType } from "../modules/backup/types/backup.types";
 import os from "os"
 import fs from "fs"
+import path from "path"
+import {
+  assertSafeArg,
+  escapeSqlBracketIdent,
+  escapeSqlString,
+} from "./command-safety";
 
 
 /**
  * Dump Command Utility
- * Tạo dump command cho các loại database
+ * Tạo dump command cho các loại database.
+ * Lệnh được chạy bằng spawn KHÔNG shell: mỗi phần tử args là 1 tham số,
+ * mật khẩu truyền qua env (không nối vào chuỗi lệnh).
  */
 
 interface DumpOptions {
@@ -19,40 +27,48 @@ interface DumpOptions {
   uri?: string;
 }
 
-export function buildDumpCommand(options: DumpOptions): {
+export interface DumpCommand {
   command: string;
   args: string[];
-} {
+  env: Record<string, string>;
+}
+
+export function buildDumpCommand(options: DumpOptions): DumpCommand {
   const { type, host, port, username, password, databaseName, outputPath, uri } =
     options;
+
+  assertSafeArg("host", host);
+  assertSafeArg("username", username);
+  assertSafeArg("databaseName", databaseName);
 
   switch (type) {
     case "postgresql":
       return {
         command: "pg_dump",
         args: [
-          `-h ${host}`,
-          `-p ${port.toString()}`,
-          `-U ${username}`,
-          `-d ${databaseName}`,
-          `-f ${outputPath}`,
+          "-h", host,
+          "-p", port.toString(),
+          "-U", username,
+          "-d", databaseName,
+          "-f", outputPath,
           "--no-owner",
           "--no-acl",
           "-Fc",
         ],
+        env: { PGPASSWORD: password },
       };
 
     case "mysql":
       return {
         command: "mysqldump",
         args: [
-          `-h ${host}`,
-          `-P ${port.toString()}`,
-          `-u ${username}`,
-          `-p${password}`,
+          "-h", host,
+          "-P", port.toString(),
+          "-u", username,
+          "-r", outputPath,
           databaseName,
-          `-r ${outputPath}`,
         ],
+        env: { MYSQL_PWD: password },
       };
 
     case "mongodb":
@@ -60,56 +76,45 @@ export function buildDumpCommand(options: DumpOptions): {
       if (uri) {
         return {
           command: "mongodump",
-          args: [
-            `--uri=${uri}`,
-            `--db=${databaseName}`,
-            `--out=${outputPath}`,
-          ],
+          args: [`--uri=${uri}`, `--db=${databaseName}`, `--out=${outputPath}`],
+          env: {},
         };
       }
       return {
         command: "mongodump",
-        args: username
-          ? [
-              `--host ${host}`,
-              `--port ${port.toString()}`,
-              `--username ${username}`,
-              `--password ${password}`,
-              `--db ${databaseName}`,
-              `--out ${outputPath}`,
-              "--authenticationDatabase admin",
-            ]
-          : [
-              `--host ${host}`,
-              `--port ${port.toString()}`,
-              `--db ${databaseName}`,
-              `--out ${outputPath}`,
-            ],
+        args: [
+          `--host=${host}`,
+          `--port=${port.toString()}`,
+          ...(username
+            ? [
+                `--username=${username}`,
+                `--password=${password}`,
+                "--authenticationDatabase=admin",
+              ]
+            : []),
+          `--db=${databaseName}`,
+          `--out=${outputPath}`,
+        ],
+        env: {},
       };
 
     case "mssql": {
       const mssqlOutputPath = outputPath.replace(/\//g, "\\");
 
-      const sqlContent = `BACKUP DATABASE [${databaseName}] TO DISK = N'${mssqlOutputPath}' WITH FORMAT;`;
-      const tempSqlFile = `${os.tmpdir()}\\backup_${Date.now()}.sql`;
+      const sqlContent = `BACKUP DATABASE [${escapeSqlBracketIdent(databaseName)}] TO DISK = N'${escapeSqlString(mssqlOutputPath)}' WITH FORMAT;`;
+      const tempSqlFile = path.join(os.tmpdir(), `backup_${Date.now()}.sql`);
       fs.writeFileSync(tempSqlFile, sqlContent, "utf8");
 
       return {
         command: "sqlcmd",
         args: [
-          "-S",
-          `${host},${port}`,
-          "-U",
-          username,
-          "-P",
-          password,
-          "-d",
-          databaseName,
-          "-i",
-          tempSqlFile, // 👈 đọc từ file .sql tạm, KHÔNG phải outputPath
-          "-o",
-          `${mssqlOutputPath}.log`,
+          "-S", `${host},${port}`,
+          "-U", username,
+          "-d", databaseName,
+          "-i", tempSqlFile, // đọc từ file .sql tạm, KHÔNG phải outputPath
+          "-o", `${mssqlOutputPath}.log`,
         ],
+        env: { SQLCMDPASSWORD: password },
       };
     }
 

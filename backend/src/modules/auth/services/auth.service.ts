@@ -222,9 +222,13 @@ export class AuthService {
     ipAddress: string,
     userAgent: string | null
   ): Promise<LoginResponse> {
-    const payload = TokenService.verifyAccessToken(tempToken);
-
-    if ((payload as any).purpose !== '2fa') {
+    let payload;
+    try {
+      payload = TokenService.verifyTempToken(tempToken);
+    } catch (error: any) {
+      if (error?.message === 'ACCESS_TOKEN_EXPIRED') {
+        throw new TwoFactorError('Phiên xác thực 2FA đã hết hạn, vui lòng đăng nhập lại');
+      }
       throw new TwoFactorError('Invalid token purpose');
     }
 

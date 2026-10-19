@@ -1,4 +1,4 @@
-import { spawn, execSync } from "child_process";
+import { spawn, execFileSync } from "child_process";
 import path from "path";
 import fs from "fs";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
@@ -19,6 +19,7 @@ import {
   formatDuration,
 } from "../../../utils/dump-command";
 import { calculateBufferChecksum } from "../../../utils/checksum";
+import { safeFileComponent } from "../../../utils/command-safety";
 import notificationService from "../../email/services/notification.service";
 import alertService from "../../alert/services/alert.service";
 
@@ -115,15 +116,17 @@ const backupService = {
       .toISOString()
       .replace(/[:.]/g, "-")
       .slice(0, 19);
+    // Tên DB do người dùng nhập → làm sạch trước khi dùng trong đường dẫn file / S3 key
+    const safeDbName = safeFileComponent(connInfo.databaseName);
     // For MongoDB, final file is tar.gz
     const filename = connInfo.type === "mongodb"
-      ? `${connInfo.databaseName}_${timestamp}.tar.gz`
-      : `${connInfo.databaseName}_${timestamp}${getDumpFileExtension(connInfo.type)}`;
+      ? `${safeDbName}_${timestamp}.tar.gz`
+      : `${safeDbName}_${timestamp}${getDumpFileExtension(connInfo.type)}`;
     // For MongoDB, --out needs a directory path (no extension)
     const tempFilePath = connInfo.type === "mongodb"
-      ? path.join(BACKUP_DIR, `${connInfo.databaseName}_${timestamp}`)
+      ? path.join(BACKUP_DIR, `${safeDbName}_${timestamp}`)
       : path.join(BACKUP_DIR, filename);
-    const s3Key = `${connInfo.type}/${connInfo.databaseName}/${filename}`;
+    const s3Key = `${connInfo.type}/${safeDbName}/${filename}`;
 
     // Initialize progress tracking
     activeBackups.set(backupId, {
@@ -140,12 +143,12 @@ const backupService = {
       await backupRepository.updateStatus(backupId, "dumping", { filename });
 
       // Build dump command
-      const { command, args } = buildDumpCommand({
+      const { command, args, env } = buildDumpCommand({
         ...connInfo,
         outputPath: tempFilePath,
       });
       // Execute dump
-      await backupService.executeCommand(command, args, backupId, connInfo.password);
+      await backupService.executeCommand(command, args, backupId, env);
 
       // Get file size - for MongoDB it's a directory, need to tar.gz it first
       let uploadFilePath = tempFilePath;
@@ -154,7 +157,7 @@ const backupService = {
         // mongodump --out=<path> creates <path>/<databaseName>/ directory
         // tempFilePath for MongoDB is already a directory path (no extension)
         const dumpDirName = path.basename(tempFilePath);
-        execSync(`tar -czf "${tarPath}" -C "${BACKUP_DIR}" "${dumpDirName}"`, { stdio: "ignore" });
+        execFileSync("tar", ["-czf", tarPath, "-C", BACKUP_DIR, dumpDirName], { stdio: "ignore" });
         uploadFilePath = tarPath;
         console.log(`📦 Compressed MongoDB dump: ${tarPath}`);
       }
@@ -311,15 +314,15 @@ const backupService = {
     command: string,
     args: string[],
     backupId: string,
-    password: string,
+    extraEnv: Record<string, string>,
   ): Promise<void> {
     return new Promise((resolve, reject) => {
+      // Không dùng shell: args được truyền nguyên vẹn, tránh command injection
       const proc = spawn(command, args, {
         env: {
           ...process.env,
-          PGPASSWORD: password,
+          ...extraEnv,
         },
-        shell: true,
       });
 
       let stderr = "";

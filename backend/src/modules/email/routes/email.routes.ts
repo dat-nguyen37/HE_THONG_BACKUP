@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { EmailController } from "../controllers/email.controller";
 import { authMiddleware } from "../../../middlewares/auth.middleware";
+import roleMiddleware from "../../../middlewares/role.middleware";
 import {
   createEmailConfigSchema,
   updateEmailConfigSchema,
@@ -39,6 +40,8 @@ export const createEmailRoutes = (): Router => {
 
   // All routes require authentication
   router.use(authMiddleware.requireAuth);
+  // Viewer chỉ được đọc; ghi/xoá cần admin
+  router.use(roleMiddleware.requireWriteAccess);
 
   // ============================================
   // Email Config (SMTP) Routes

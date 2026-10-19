@@ -138,19 +138,47 @@ export class TokenService {
    * @param token - JWT Access Token
    * @returns TokenPayload - Decoded token payload
    */
-  static verifyAccessToken(token: string): TokenPayload & { purpose?: string } {
+  static verifyAccessToken(token: string): TokenPayload {
+    const decoded = TokenService.decodeSignedToken(token);
+
+    // Token có purpose (vd. temp token 2FA) KHÔNG phải access token
+    if (decoded.purpose) {
+      throw new Error("INVALID_ACCESS_TOKEN");
+    }
+
+    return {
+      userId: decoded.userId,
+      username: decoded.username,
+      role: decoded.role,
+    };
+  }
+
+  /**
+   * Verify Temp Token (2FA login)
+   * Chỉ chấp nhận token được tạo bởi generateTempToken (purpose = "2fa")
+   */
+  static verifyTempToken(token: string): TokenPayload {
+    const decoded = TokenService.decodeSignedToken(token);
+
+    if (decoded.purpose !== "2fa") {
+      throw new Error("INVALID_ACCESS_TOKEN");
+    }
+
+    return {
+      userId: decoded.userId,
+      username: decoded.username,
+      role: decoded.role,
+    };
+  }
+
+  private static decodeSignedToken(
+    token: string,
+  ): JwtPayload & TokenPayload & { purpose?: string } {
     try {
-      const decoded = jwt.verify(token, JWT_SECRET, {
+      return jwt.verify(token, JWT_SECRET, {
         issuer: "webbackupmanager",
         algorithms: ["HS256"],
       }) as JwtPayload & TokenPayload & { purpose?: string };
-
-      return {
-        userId: decoded.userId,
-        username: decoded.username,
-        role: decoded.role,
-        purpose: decoded.purpose,
-      };
     } catch (error) {
       if (error instanceof jwt.TokenExpiredError) {
         throw new Error("ACCESS_TOKEN_EXPIRED");

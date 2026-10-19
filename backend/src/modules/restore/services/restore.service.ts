@@ -1,4 +1,4 @@
-import { spawn, execSync } from "child_process";
+import { spawn, execFileSync } from "child_process";
 import path from "path";
 import fs from "fs";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
@@ -8,6 +8,8 @@ import backupRepository from "../../backup/repositories/backup.repository";
 import connectionRepository from "../../connection/repositories/connection.repository";
 import encryptionService from "../../connection/services/encryption.service";
 import { buildRestoreCommand, RestoreCommand } from "../../../utils/restore-command";
+import { buildDumpCommand } from "../../../utils/dump-command";
+import { maskArgs, safeFileComponent } from "../../../utils/command-safety";
 import { NotFoundError, AppError } from "../../auth/types/auth.types";
 import {
   Restore,
@@ -158,7 +160,8 @@ const restoreService = {
 
       if (options.backupFilePath.startsWith("minio:")) {
         const s3Key = options.backupFilePath.replace("minio:", "");
-        localFilePath = path.join(TEMP_DIR, options.backupFilename);
+        // basename: chặn path traversal từ tên file lưu trong DB
+        localFilePath = path.join(TEMP_DIR, path.basename(options.backupFilename));
 
         const command = new GetObjectCommand({
           Bucket: BUCKET_NAME,
@@ -235,7 +238,7 @@ const restoreService = {
             "downloading",
             `Extracting tar.gz: ${localFilePath}`,
           );
-          execSync(`tar -xzf "${localFilePath}" -C "${extractDir}"`, {
+          execFileSync("tar", ["-xzf", localFilePath, "-C", extractDir], {
             stdio: "ignore",
           });
 
@@ -337,38 +340,26 @@ const restoreService = {
       );
 
       // Create safety snapshot (backup target before restore)
-      const snapshotFilename = `${options.target.databaseName}_safety_snapshot_${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}${options.target.type === "postgresql" ? ".dump" : ".sql"}`;
+      const snapshotFilename = `${safeFileComponent(options.target.databaseName)}_safety_snapshot_${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}${options.target.type === "postgresql" ? ".dump" : ".sql"}`;
       const snapshotPath = path.join(TEMP_DIR, snapshotFilename);
 
       try {
-        const { command: dumpCmd, args: dumpArgs } = buildRestoreCommand({
-          type: options.target.type,
-          host: options.target.host,
-          port: options.target.port,
-          username: options.target.username,
-          password: options.target.password,
-          databaseName: options.target.databaseName,
-          filePath: snapshotPath,
-        });
-
-        // Use dump command for safety snapshot
-        if (dumpCmd === "pg_restore") {
-          // For PostgreSQL, use pg_dump instead
-          const pgDumpArgs = [
-            `-h ${options.target.host}`,
-            `-p ${options.target.port.toString()}`,
-            `-U ${options.target.username}`,
-            `-d ${options.target.databaseName}`,
-            `-f ${snapshotPath}`,
-            "--no-owner",
-            "--no-acl",
-            "-Fc",
-          ];
+        // Hiện chỉ PostgreSQL có safety snapshot (pg_dump)
+        if (options.target.type === "postgresql") {
+          const snapshotCmd = buildDumpCommand({
+            type: "postgresql",
+            host: options.target.host,
+            port: options.target.port,
+            username: options.target.username,
+            password: options.target.password,
+            databaseName: options.target.databaseName,
+            outputPath: snapshotPath,
+          });
           await this.executeCommand(
-            "pg_dump",
-            pgDumpArgs,
+            snapshotCmd.command,
+            snapshotCmd.args,
             restoreId,
-            options.target.password,
+            snapshotCmd.env,
           );
         }
         await restoreRepository.addLog(
@@ -416,9 +407,7 @@ const restoreService = {
       });
 
       // Log the actual command being executed
-      const maskedArgs = restoreCmd.args.map((a) =>
-        a.includes("password") ? "***" : a,
-      );
+      const maskedArgs = maskArgs(restoreCmd.args);
       await restoreRepository.addLog(
         restoreId,
         "info",
@@ -436,7 +425,7 @@ const restoreService = {
         restoreCmd.command,
         restoreCmd.args,
         restoreId,
-        options.target.password,
+        restoreCmd.env,
         restoreCmd.stdinFile,
       );
       await restoreRepository.addLog(
@@ -549,13 +538,13 @@ const restoreService = {
     command: string,
     args: string[],
     restoreId: string,
-    password: string,
+    extraEnv: Record<string, string>,
     stdinFile?: string,
   ): Promise<void> {
     return new Promise((resolve, reject) => {
+      // Không dùng shell: args được truyền nguyên vẹn, tránh command injection
       const proc = spawn(command, args, {
-        env: { ...process.env, PGPASSWORD: password },
-        shell: true,
+        env: { ...process.env, ...extraEnv },
       });
 
       let stderr = "";
@@ -575,6 +564,11 @@ const restoreService = {
       // Handle stdin piping for MySQL
       if (stdinFile) {
         const fileStream = fs.createReadStream(stdinFile);
+        // mysql thoát sớm (sai mật khẩu, lỗi SQL) → EPIPE; bắt lỗi để không crash process
+        proc.stdin.on("error", (err) => {
+          fileStream.destroy();
+          reject(err);
+        });
         fileStream.pipe(proc.stdin);
         fileStream.on("error", (err) => {
           proc.stdin.end();

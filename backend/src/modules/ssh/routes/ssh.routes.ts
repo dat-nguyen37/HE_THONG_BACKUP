@@ -6,6 +6,7 @@ import { Router, Request, Response, NextFunction } from 'express'
 import Joi from 'joi'
 import sshController from '../controllers/ssh.controller'
 import authMiddleware from '../../../middlewares/auth.middleware'
+import roleMiddleware from '../../../middlewares/role.middleware'
 import {
   createSshServerSchema,
   updateSshServerSchema,
@@ -38,6 +39,8 @@ export const createSshRoutes = (): Router => {
 
   // All routes require authentication
   router.use(authMiddleware.requireAuth)
+  // SSH chạy lệnh trên server từ xa → chỉ admin
+  router.use(roleMiddleware.requireAdmin)
 
   // ── Server CRUD ──────────────────────────────────────────────────────
   router.post('/servers', validate(createSshServerSchema), sshController.createServer)

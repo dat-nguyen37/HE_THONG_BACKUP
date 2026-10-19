@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import Joi from 'joi';
 import filesyncScheduleController from '../controllers/filesync-schedule.controller';
 import authMiddleware from '../../../middlewares/auth.middleware';
+import roleMiddleware from '../../../middlewares/role.middleware';
 import {
   createScheduleSchema,
   updateScheduleSchema,
@@ -23,6 +24,8 @@ const validate = (schema: any) => {
 export const createFileSyncScheduleRoutes = (): Router => {
   const router = Router();
   router.use(authMiddleware.requireAuth);
+  // Viewer chỉ được đọc; ghi/xoá cần admin
+  router.use(roleMiddleware.requireWriteAccess);
 
   // CRUD
   router.post('/', validate(createScheduleSchema), filesyncScheduleController.create);

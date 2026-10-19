@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { RestoreController } from '../controllers/restore.controller';
 import { authMiddleware } from '../../../middlewares/auth.middleware';
+import roleMiddleware from '../../../middlewares/role.middleware';
 import { createRestoreSchema } from '../validators/restore.validator';
 
 const validate = (schema: any) => {
@@ -19,6 +20,8 @@ export const createRestoreRoutes = (): Router => {
   const controller = new RestoreController();
 
   router.use(authMiddleware.requireAuth);
+  // Viewer chỉ được đọc; ghi/xoá cần admin
+  router.use(roleMiddleware.requireWriteAccess);
 
   router.get('/', controller.getAll);
   router.post('/', validate(createRestoreSchema), controller.create);

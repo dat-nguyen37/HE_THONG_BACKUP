@@ -759,3 +759,40 @@
 
 ---
 
+
+## [Security: Chạy lệnh dump/restore không qua shell]
+
+- **Bối cảnh:** Rà soát 2026-10-19 phát hiện `spawn(..., { shell: true })` + nối chuỗi `host/username/password/databaseName/uri` vào lệnh → người dùng tạo connection với `databaseName = "x; <lệnh>"` chạy được lệnh tuỳ ý trên server backend.
+- **Quyết định:**
+  - Bỏ `shell: true` ở mọi `spawn`; thay `execSync("tar ...")` bằng `execFileSync("tar", [...])`.
+  - `buildDumpCommand` / `buildRestoreCommand` trả `{ command, args, env }`: mỗi cờ/giá trị là 1 phần tử argv; mật khẩu qua env (`PGPASSWORD`, `MYSQL_PWD`, `SQLCMDPASSWORD`). MongoDB vẫn dùng `--password=` (1 argv, không qua shell).
+  - `utils/command-safety.ts`: `assertSafeArg` (chặn giá trị bắt đầu bằng `-` hoặc có ký tự điều khiển — tránh bị hiểu là option), `safeFileComponent` (tên file/S3 key), escape identifier/chuỗi T-SQL, `maskArgs` khi ghi log.
+  - Joi validator connection/restore chặn `host/username/databaseName/targetDatabaseName` bắt đầu bằng `-`.
+- **Lý do:** Không có shell thì ký tự `; | $() \`` không còn ý nghĩa; mật khẩu không xuất hiện trong log/`ps`.
+- **Lưu ý tương thích:** Tên DB có ký tự ngoài `[A-Za-z0-9_.-]` sẽ được thay bằng `_` trong tên file/S3 key của các bản backup mới.
+- **File liên quan:** `backend/src/utils/{command-safety,dump-command,restore-command}.ts`, `backend/src/modules/backup/services/{backup,scheduler}.service.ts`, `backend/src/modules/restore/services/restore.service.ts`
+
+---
+
+## [Security: Viewer chỉ đọc — requireWriteAccess]
+
+- **Bối cảnh:** `role.middleware.ts` có `requireAdmin` nhưng không route nào dùng → `viewer` xoá, restore, chạy lệnh SSH được.
+- **Quyết định:**
+  - Thêm `roleMiddleware.requireWriteAccess`: GET/HEAD/OPTIONS cho mọi role, POST/PUT/PATCH/DELETE yêu cầu `admin`.
+  - Gắn ở cấp router (ngay sau `requireAuth`) cho: connections, backups, schedules, files, retention, restores, settings (email), filesync/*.
+  - Router SSH dùng `requireAdmin` cho toàn bộ (kể cả GET vì list thư mục / log container chạy lệnh trên server).
+  - Không áp dụng cho auth, 2FA, alerts (thao tác trên dữ liệu của chính user).
+- **Lý do:** Chặn ở cấp router đơn giản, khó quên khi thêm endpoint mới hơn gắn từng route.
+- **Còn lại:** Frontend cần ẩn/disable nút ghi/xoá với viewer và hiển thị thông báo khi 403.
+- **File liên quan:** `backend/src/middlewares/role.middleware.ts`, `backend/src/modules/*/routes/*.routes.ts`
+
+---
+
+## [Security: Tách xác thực access token và temp token 2FA]
+
+- **Bối cảnh:** Temp token 2FA ký cùng `JWT_SECRET`, chỉ khác claim `purpose: "2fa"`, nhưng `requireAuth` không kiểm tra `purpose` → biết mật khẩu là dùng temp token gọi được toàn bộ API, bỏ qua TOTP.
+- **Quyết định:** `TokenService.verifyAccessToken` từ chối token có `purpose`; thêm `TokenService.verifyTempToken` chỉ nhận `purpose === "2fa"`, dùng trong `authService.verifyTwoFactor`. Temp token hết hạn trả thông báo rõ ràng.
+- **Lý do:** Mỗi loại token chỉ dùng đúng mục đích; token đặc biệt sau này (reset password, stream ticket...) chỉ cần đặt `purpose` là tự bị chặn ở `requireAuth`.
+- **File liên quan:** `backend/src/modules/auth/services/token.service.ts`, `backend/src/modules/auth/services/auth.service.ts`
+
+---

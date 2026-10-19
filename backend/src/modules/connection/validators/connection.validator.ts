@@ -7,6 +7,13 @@ import Joi from 'joi';
 
 const databaseTypes = ['postgresql', 'mysql', 'mongodb', 'mssql'];
 
+// host/username/databaseName được truyền vào lệnh dump/restore:
+// không cho bắt đầu bằng "-" (bị hiểu là option) và không chứa ký tự điều khiển
+const SAFE_ARG = /^(?!-)[^\x00-\x1f\x7f]+$/;
+const SAFE_ARG_MESSAGE = '{#label} không được bắt đầu bằng "-" hoặc chứa ký tự điều khiển';
+const safeArg = () =>
+  Joi.string().min(1).max(255).pattern(SAFE_ARG).messages({ 'string.pattern.base': SAFE_ARG_MESSAGE });
+
 export const createConnectionSchema = Joi.object({
   name: Joi.string().min(1).max(255).required().messages({
     'string.empty': 'Connection name is required',
@@ -17,7 +24,7 @@ export const createConnectionSchema = Joi.object({
     'any.only': `Database type must be one of: ${databaseTypes.join(', ')}`,
     'any.required': 'Database type is required',
   }),
-  host: Joi.string().min(1).max(255).when('uri', {
+  host: safeArg().when('uri', {
     is: Joi.exist(),
     then: Joi.optional(),
     otherwise: Joi.required(),
@@ -33,7 +40,7 @@ export const createConnectionSchema = Joi.object({
     'number.min': 'Port must be at least 1',
     'number.max': 'Port must be at most 65535',
   }),
-  username: Joi.string().min(1).max(255).when('uri', {
+  username: safeArg().when('uri', {
     is: Joi.exist(),
     then: Joi.optional(),
     otherwise: Joi.required(),
@@ -43,7 +50,7 @@ export const createConnectionSchema = Joi.object({
   password: Joi.string().min(1).required().messages({
     'string.empty': 'Password is required',
   }),
-  databaseName: Joi.string().min(1).max(255).required().messages({
+  databaseName: safeArg().required().messages({
     'string.empty': 'Database name is required',
   }),
   uri: Joi.string().allow(null, '').optional(),
@@ -52,11 +59,11 @@ export const createConnectionSchema = Joi.object({
 export const updateConnectionSchema = Joi.object({
   name: Joi.string().min(1).max(255),
   type: Joi.string().valid(...databaseTypes),
-  host: Joi.string().min(1).max(255),
+  host: safeArg(),
   port: Joi.number().integer().min(1).max(65535),
-  username: Joi.string().min(1).max(255),
+  username: safeArg(),
   password: Joi.string().min(1),
-  databaseName: Joi.string().min(1).max(255),
+  databaseName: safeArg(),
   uri: Joi.string().uri().allow(null, ''),
 }).min(1).messages({
   'object.min': 'At least one field must be provided for update',

@@ -1,10 +1,13 @@
 import { Router } from 'express';
 import filesyncRunService from '../services/filesync-run.service';
 import authMiddleware from '../../../middlewares/auth.middleware';
+import roleMiddleware from '../../../middlewares/role.middleware';
 
 export const createFileSyncRunRoutes = (): Router => {
   const router = Router();
   router.use(authMiddleware.requireAuth);
+  // Viewer chỉ được đọc; ghi/xoá cần admin
+  router.use(roleMiddleware.requireWriteAccess);
 
   // Run history
   router.get('/', async (req: any, res: any) => {

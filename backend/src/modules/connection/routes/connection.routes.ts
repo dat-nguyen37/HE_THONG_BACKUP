@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { ConnectionController } from '../controllers/connection.controller';
 import { authMiddleware } from '../../../middlewares/auth.middleware';
+import roleMiddleware from '../../../middlewares/role.middleware';
 import {
   createConnectionSchema,
   updateConnectionSchema,
@@ -43,6 +44,8 @@ export const createConnectionRoutes = (): Router => {
 
   // All routes require authentication
   router.use(authMiddleware.requireAuth);
+  // Viewer chỉ được đọc; ghi/xoá cần admin
+  router.use(roleMiddleware.requireWriteAccess);
 
   // Stats & Health (must be before /:id)
   router.get('/stats', controller.getStats);
