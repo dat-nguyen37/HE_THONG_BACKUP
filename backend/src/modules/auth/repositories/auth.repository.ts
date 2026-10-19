@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import User from '../../../database/models/User';
 import RefreshToken from '../../../database/models/RefreshToken';
 import LoginHistory from '../../../database/models/LoginHistory';
@@ -23,7 +24,9 @@ const authRepository = {
   },
 
   async findUserByResetToken(token: string): Promise<User | null> {
-    return User.findOne({ where: { reset_token: token } });
+    // DB chỉ lưu hash SHA-256 của reset token (lộ DB không dùng được link đặt lại)
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    return User.findOne({ where: { reset_token: tokenHash } });
   },
 
   async saveUser(user: User): Promise<void> {

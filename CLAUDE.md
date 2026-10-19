@@ -135,11 +135,13 @@ Ném `AppError` (và subclass) từ service — `backend/src/modules/auth/types/
 - Router tài nguyên mới phải gắn ngay sau `requireAuth`: `router.use(roleMiddleware.requireWriteAccess)` (GET cho mọi role, ghi/xoá cần admin). Module chạy lệnh trên máy khác (SSH) dùng `requireAdmin` cho toàn router.
 - Khoá tài khoản sau nhiều lần đăng nhập sai; token versioning để thu hồi mọi token.
 - 2FA: login trả `{ requires2fa, tempToken }` (JWT 5 phút, `purpose: '2fa'`) → `POST /api/auth/login/2fa`. `verifyAccessToken` từ chối mọi token có `purpose`; temp token chỉ xác thực bằng `verifyTempToken`. Token mục đích đặc biệt mới phải có `purpose` riêng.
+- Access token mang `tokenVersion`; `requireAuth` so với `users.token_version` → tăng version (đổi/đặt lại mật khẩu) là thu hồi ngay mọi phiên. Reset token chỉ lưu hash SHA-256.
+- Token lưu ở `sessionStorage`; "Ghi nhớ đăng nhập" → `localStorage`. Frontend chỉ đọc/ghi token qua `getAccessToken/setTokens/clearTokens` trong `services/api.ts`.
 
 ### 5.6 Bảo mật (không thương lượng)
 - Mọi password/secret/private key của CSDL đích, SMTP, SSH, nguồn FileSync phải **mã hoá AES-256-GCM** (`ENCRYPTION_KEY`) trước khi lưu; không bao giờ trả secret về frontend, không log ra console.
 - Không nối chuỗi SQL với input người dùng — dùng tham số hoá / Sequelize.
-- **Chạy tiến trình con:** dùng `spawn`/`execFileSync` **không có `shell: true`**, không dùng `exec`/`execSync` với chuỗi lệnh. Mỗi cờ và giá trị là 1 phần tử argv; mật khẩu truyền qua env (`PGPASSWORD`, `MYSQL_PWD`, `SQLCMDPASSWORD`). Dựng lệnh qua `utils/dump-command.ts` / `restore-command.ts`; kiểm tra giá trị người dùng bằng `utils/command-safety.ts` (`assertSafeArg`, `safeFileComponent`, escape T-SQL, `maskArgs` khi ghi log).
+- **Chạy tiến trình con:** dùng `spawn`/`execFileSync` **không có `shell: true`**, không dùng `exec`/`execSync` với chuỗi lệnh. Mỗi cờ và giá trị là 1 phần tử argv; mật khẩu truyền qua env (`PGPASSWORD`, `MYSQL_PWD`, `SQLCMDPASSWORD`); MongoDB qua file `--config` tạm 0600 (`writeMongoToolConfig`) — người gọi phải gọi `cleanup()` của lệnh trong `finally`. Dựng lệnh qua `utils/dump-command.ts` / `restore-command.ts`; kiểm tra giá trị người dùng bằng `utils/command-safety.ts` (`assertSafeArg`, `safeFileComponent`, escape T-SQL, `maskArgs` khi ghi log).
 - Lệnh chạy qua SSH (`client.exec`) phải validate/quote mọi giá trị người dùng (containerId, path...).
 - Không commit `.env` mới; cấu hình mẫu để trong `.env.example`.
 
@@ -180,7 +182,7 @@ Chưa có thư viện logger: dùng `console.log/error` với prefix emoji hiệ
 
 ## 7. Biến môi trường (backend/.env)
 
-`PORT, NODE_ENV, CORS_ORIGIN` · `DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD` · `JWT_SECRET, JWT_REFRESH_SECRET, ENCRYPTION_KEY` · `MINIO_ENDPOINT, MINIO_PUBLIC_ENDPOINT, MINIO_ACCESS_KEY, MINIO_SECRET_KEY, MINIO_BUCKET, MINIO_REGION` · `BACKUP_DIR, RETENTION_CHECK_INTERVAL, STORAGE_CAPACITY_GB`.
+`PORT, NODE_ENV, CORS_ORIGIN, APP_URL` · `DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD` · `JWT_SECRET, JWT_REFRESH_SECRET, ENCRYPTION_KEY` · `MINIO_ENDPOINT, MINIO_PUBLIC_ENDPOINT, MINIO_ACCESS_KEY, MINIO_SECRET_KEY, MINIO_BUCKET, MINIO_REGION` · `BACKUP_DIR, RETENTION_CHECK_INTERVAL, STORAGE_CAPACITY_GB`.
 SMTP **lưu trong DB** (bảng `EmailConfig`), không lấy từ env. Frontend: `VITE_API_BASE`.
 
 ---

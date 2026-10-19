@@ -7,6 +7,7 @@ import {
   escapeSqlBracketIdent,
   escapeSqlString,
 } from "./command-safety";
+import { writeMongoToolConfig } from "./mongo-uri";
 
 
 /**
@@ -31,6 +32,8 @@ export interface DumpCommand {
   command: string;
   args: string[];
   env: Record<string, string>;
+  /** Xoá file tạm (chứa mật khẩu / câu lệnh SQL) — gọi sau khi lệnh chạy xong, kể cả khi lỗi */
+  cleanup?: () => void;
 }
 
 export function buildDumpCommand(options: DumpOptions): DumpCommand {
@@ -73,22 +76,27 @@ export function buildDumpCommand(options: DumpOptions): DumpCommand {
 
     case "mongodb":
       // Use URI for mongodb+srv (Atlas), otherwise use host/port
+    {
+      // URI (có mật khẩu) và mật khẩu đi qua file --config tạm, không nằm trên argv
       if (uri) {
+        const cfg = writeMongoToolConfig({ uri });
         return {
           command: "mongodump",
-          args: [`--uri=${uri}`, `--db=${databaseName}`, `--out=${outputPath}`],
+          args: [`--config=${cfg.configPath}`, `--db=${databaseName}`, `--out=${outputPath}`],
           env: {},
+          cleanup: cfg.cleanup,
         };
       }
+      const cfg = username ? writeMongoToolConfig({ password }) : null;
       return {
         command: "mongodump",
         args: [
           `--host=${host}`,
           `--port=${port.toString()}`,
-          ...(username
+          ...(cfg
             ? [
                 `--username=${username}`,
-                `--password=${password}`,
+                `--config=${cfg.configPath}`,
                 "--authenticationDatabase=admin",
               ]
             : []),
@@ -96,7 +104,9 @@ export function buildDumpCommand(options: DumpOptions): DumpCommand {
           `--out=${outputPath}`,
         ],
         env: {},
+        cleanup: cfg?.cleanup,
       };
+    }
 
     case "mssql": {
       const mssqlOutputPath = outputPath.replace(/\//g, "\\");
@@ -116,6 +126,7 @@ export function buildDumpCommand(options: DumpOptions): DumpCommand {
           "-o", `${mssqlOutputPath}.log`,
         ],
         env: { SQLCMDPASSWORD: password },
+        cleanup: () => fs.rmSync(tempSqlFile, { force: true }),
       };
     }
 

@@ -17,20 +17,6 @@ const fileRepository = {
     });
   },
 
-  async findUserConnectionsWithPagination(
-    userId: string,
-    limit: number,
-    offset: number
-  ): Promise<{ count: number; rows: any[] }> {
-    return Connection.findAndCountAll({
-      where: { createdBy: userId },
-      attributes: ['id', 'name', 'type', 'databaseName'],
-      order: [['name', 'ASC']],
-      limit,
-      offset,
-    });
-  },
-
   // ── Backup (Files) ─────────────────────────────────────────────────────
 
   async findFilesByConnection(

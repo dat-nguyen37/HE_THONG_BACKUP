@@ -88,6 +88,18 @@ export class AuthMiddleware {
         return;
       }
 
+      // Mật khẩu đã đổi / đặt lại sau khi cấp token → token cũ không còn hiệu lực
+      if (payload.tokenVersion !== undefined && payload.tokenVersion !== user.token_version) {
+        res.status(401).json({
+          success: false,
+          error: {
+            code: 'INVALID_TOKEN',
+            message: 'Phiên đăng nhập đã bị thu hồi, vui lòng đăng nhập lại',
+          },
+        });
+        return;
+      }
+
       // 4. Attach user to request
       req.user = payload;
 

@@ -171,7 +171,9 @@ const schedulerService = {
       const timestamp = new Date()
         .toISOString()
         .replace(/[:.]/g, "-")
-        .slice(0, 19);
+        .slice(0, 19) +
+        // Gắn 8 ký tự đầu của backupId → 2 backup cùng DB trong cùng 1 giây không ghi đè nhau trên S3
+        `_${backupId.slice(0, 8)}`;
       // Tên DB do người dùng nhập → làm sạch trước khi dùng trong đường dẫn file / S3 key
       const safeDbName = safeFileComponent(connection.databaseName);
       // For MongoDB, final file is tar.gz
@@ -189,7 +191,7 @@ const schedulerService = {
       await backupRepository.updateStatus(backupId, "dumping", { filename });
 
       // Build dump command
-      const { command, args, env } = buildDumpCommand({
+      const { command, args, env, cleanup } = buildDumpCommand({
         type: connection.type,
         host: connection.host,
         port: connection.port,
@@ -201,7 +203,11 @@ const schedulerService = {
       });
 
       // Execute dump (dùng schedulerService thay vì this để tránh this-binding issue)
-      await schedulerService.executeCommand(command, args, env);
+      try {
+        await schedulerService.executeCommand(command, args, env);
+      } finally {
+        cleanup?.();
+      }
 
       // Get file size
       let uploadFilePath = tempFilePath;

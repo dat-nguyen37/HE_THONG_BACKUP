@@ -1,18 +1,19 @@
 import { useState, FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import AuthLayout from '../../../shared/components/AuthLayout'
 import TwoFactorVerify from '../components/TwoFactorVerify'
 
 export default function LoginPage() {
   const navigate = useNavigate()
-  const { login, completeTwoFactorLogin, error, clearError, sessionExpired, clearSessionExpired } = useAuth()
+  const { login, completeTwoFactorLogin, error, clearError, sessionExpired, clearSessionExpired, isAuthenticated, isLoading } = useAuth()
 
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [shakeError, setShakeError] = useState(false)
+  const [rememberMe, setRememberMe] = useState(false)
 
   // 2FA state
   const [requires2fa, setRequires2fa] = useState(false)
@@ -28,7 +29,7 @@ export default function LoginPage() {
     setIsSubmitting(true)
 
     try {
-      const result = await login(username, password, false)
+      const result = await login(username, password, rememberMe)
 
       // Check if 2FA is required
       if (result && (result as any).requires2fa) {
@@ -47,7 +48,7 @@ export default function LoginPage() {
 
   function handle2faSuccess(result: any) {
     // Complete 2FA login - save tokens and set user in AuthContext
-    completeTwoFactorLogin(result)
+    completeTwoFactorLogin(result, rememberMe)
     navigate('/dashboard')
   }
 
@@ -55,6 +56,11 @@ export default function LoginPage() {
     setRequires2fa(false)
     setTempToken('')
     clearError()
+  }
+
+  // Đã đăng nhập (vd. mở lại /login hoặc phiên được ghi nhớ) → vào thẳng dashboard
+  if (!isLoading && isAuthenticated && !requires2fa) {
+    return <Navigate to="/dashboard" replace />
   }
 
   // Show 2FA verification form
@@ -164,6 +170,20 @@ export default function LoginPage() {
               </button>
             </div>
           </div>
+
+          {/* Remember me */}
+          <label className="flex items-center gap-2 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              disabled={isSubmitting}
+              className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary"
+            />
+            <span className="font-body-sm text-body-sm text-on-surface-variant">
+              Ghi nhớ đăng nhập (30 ngày)
+            </span>
+          </label>
 
           {/* Error Message */}
           {hasError && (

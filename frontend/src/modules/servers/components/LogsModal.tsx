@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { sshApi, DockerContainer } from "../../../services/sshApi";
 
 interface Props {
@@ -14,12 +14,17 @@ export default function LogsModal({ serverId, container, onClose }: Props) {
   const [since, setSince] = useState("");
   const [until, setUntil] = useState("");
   const [preset, setPreset] = useState("all");
+  // Đổi bộ lọc liên tục → nhiều request song song; chỉ nhận kết quả của request mới nhất
+  // (trước đây response chậm của bộ lọc cũ ghi đè log của bộ lọc mới)
+  const latestRequest = useRef(0);
 
   useEffect(() => {
     loadLogs();
   }, [tail, since, until]);
 
   async function loadLogs() {
+    const requestId = ++latestRequest.current;
+    const isStale = () => requestId !== latestRequest.current;
     setLoading(true);
     try {
       const res = await sshApi.getContainerLogs(
@@ -29,11 +34,13 @@ export default function LogsModal({ serverId, container, onClose }: Props) {
         since || undefined,
         until || undefined
       );
+      if (isStale()) return;
       setLogs(res.logs);
     } catch {
+      if (isStale()) return;
       setLogs("Failed to load logs");
     } finally {
-      setLoading(false);
+      if (!isStale()) setLoading(false);
     }
   }
 

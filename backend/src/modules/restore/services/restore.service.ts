@@ -235,13 +235,17 @@ const restoreService = {
         `Command: ${restoreCmd.command} ${maskArgs(restoreCmd.args).join(" ")}`,
       );
 
-      await this.executeCommand(
-        restoreCmd.command,
-        restoreCmd.args,
-        restoreId,
-        restoreCmd.env,
-        restoreCmd.stdinFile,
-      );
+      try {
+        await this.executeCommand(
+          restoreCmd.command,
+          restoreCmd.args,
+          restoreId,
+          restoreCmd.env,
+          restoreCmd.stdinFile,
+        );
+      } finally {
+        restoreCmd.cleanup?.();
+      }
       await restoreRepository.addLog(restoreId, "info", "restoring", "Database restore completed");
 
       // Complete
@@ -465,6 +469,8 @@ const restoreService = {
         return { created: false };
       }
       throw new Error(`Safety snapshot failed, restore aborted (target database was NOT modified): ${error.message}`);
+    } finally {
+      dumpCmd.cleanup?.();
     }
 
     // MongoDB: nén thư mục dump; DB rỗng/không tồn tại → mongodump không tạo thư mục

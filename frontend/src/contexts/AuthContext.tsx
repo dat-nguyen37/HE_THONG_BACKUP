@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react'
-import { authApi, User, ApiError, setSessionExpiredCallback } from '../services/api'
+import { authApi, User, ApiError, setSessionExpiredCallback, getAccessToken, setTokens, clearTokens } from '../services/api'
 import { queryClient } from '../shared/providers/QueryClientProvider'
 
 interface AuthContextType {
@@ -9,7 +9,7 @@ interface AuthContextType {
   error: string | null
   sessionExpired: boolean
   login: (username: string, password: string, rememberMe?: boolean) => Promise<any>
-  completeTwoFactorLogin: (data: any) => void
+  completeTwoFactorLogin: (data: any, rememberMe?: boolean) => void
   logout: () => Promise<void>
   clearError: () => void
   clearSessionExpired: () => void
@@ -37,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * On mount: try to restore session via GET /api/auth/me
    */
   const checkAuth = useCallback(async () => {
-    const token = sessionStorage.getItem('accessToken')
+    const token = getAccessToken()
     if (!token) {
       setIsLoading(false)
       return
@@ -47,8 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(res.data)
     } catch (err) {
       // Token invalid/expired — clear
-      sessionStorage.removeItem('accessToken')
-      sessionStorage.removeItem('refreshToken')
+      clearTokens()
       if (err instanceof ApiError && err.code === 'SESSION_EXPIRED') {
         setSessionExpired(true)
       }
@@ -79,8 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Normal login - set tokens and user
       const { user: userData, tokens } = res.data
       if (tokens) {
-        sessionStorage.setItem('accessToken', tokens.accessToken)
-        sessionStorage.setItem('refreshToken', tokens.refreshToken)
+        setTokens(tokens.accessToken, tokens.refreshToken, rememberMe)
       }
       setUser(userData)
       return res.data
@@ -100,10 +98,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   /**
    * Complete 2FA login - save tokens and set user
    */
-  function completeTwoFactorLogin(data: { user: User; tokens: { accessToken: string; refreshToken: string } }) {
+  function completeTwoFactorLogin(
+    data: { user: User; tokens: { accessToken: string; refreshToken: string } },
+    rememberMe = false,
+  ) {
     if (data.tokens) {
-      sessionStorage.setItem('accessToken', data.tokens.accessToken)
-      sessionStorage.setItem('refreshToken', data.tokens.refreshToken)
+      setTokens(data.tokens.accessToken, data.tokens.refreshToken, rememberMe)
     }
     if (data.user) {
       setUser(data.user)
@@ -120,8 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Ignore — still clear local state
     } finally {
       setUser(null)
-      sessionStorage.removeItem('accessToken')
-      sessionStorage.removeItem('refreshToken')
+      clearTokens()
       // Không giữ dữ liệu của phiên cũ cho người đăng nhập tiếp theo
       queryClient.clear()
     }

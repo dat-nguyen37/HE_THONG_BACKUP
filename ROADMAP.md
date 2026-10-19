@@ -59,12 +59,13 @@
 - [~] **(Đã sửa: bỏ CORS ở nginx, thêm security headers, CSP Report-Only, `error_log warn`. CÒN — tạm hoãn: bật TLS + HSTS, chuyển CSP sang enforce sau khi kiểm tra console)** nginx: CORS `*` + credentials trùng với Express cors; không TLS/HSTS/CSP; `error_log debug`
 
 ### ⚪ Thấp
-- [ ] `getStats` cộng chuỗi BIGINT → tổng dung lượng sai (`backup.repository.ts:91`); tổng trang thư mục file sai (`file.service.ts:37`)
-- [ ] Trùng tên object S3 khi 2 DB cùng tên backup cùng giây; ~~filter loại file `pdf` khớp `mypdf.txt`; rename lỗi với file không đuôi~~ (đã sửa, thêm hỗ trợ `*.sql` và glob)
-- [ ] Token: không thu hồi access token khi đổi mật khẩu; reset token lưu plaintext; forgot-password chưa gửi email
-- [ ] Credential lộ qua `ps`: còn MongoDB `--password=` (PG/MySQL/MSSQL đã chuyển sang env); ~~`console.log("job", job)`~~ (đã bỏ)
-- [ ] Container chạy root, thiếu `.dockerignore` ở frontend; `window.open` sau `await` bị chặn popup; ô port tự nhảy về 5432; LogsModal hiển thị response cũ
-- [ ] Đã đăng nhập vẫn vào được `/login`; `rememberMe` cứng `false`; nút Test khi sửa nguồn FileSync gửi secret rỗng
+- [x] `getStats` cộng chuỗi BIGINT → tổng dung lượng sai; tổng trang thư mục file sai (lọc rồi mới phân trang) — 2026-10-19
+- [x] Trùng tên object S3 khi 2 DB cùng tên backup cùng giây (gắn 8 ký tự backupId vào tên file) — 2026-10-19; ~~filter loại file `pdf` khớp `mypdf.txt`; rename lỗi với file không đuôi~~ (đã sửa, thêm hỗ trợ `*.sql` và glob)
+- [x] Token: access token mang `tokenVersion` → đổi/đặt lại mật khẩu thu hồi ngay; reset token lưu hash SHA-256; forgot-password gửi email qua SMTP đã cấu hình (link từ `APP_URL`) — 2026-10-19
+- [x] Credential lộ qua `ps`: MongoDB chuyển mật khẩu/URI sang file `--config` tạm (0600, xoá sau khi chạy); restore Mongo thêm `--authenticationDatabase=admin` (trước đây xác thực thất bại) — 2026-10-19; ~~`console.log("job", job)`~~ (đã bỏ)
+- [x] Backend container hạ quyền xuống user `node` (entrypoint `setpriv`), thêm `.dockerignore` frontend/backend; tải file không dùng popup; ô port xoá trắng được (gửi thì lấy port mặc định); LogsModal bỏ response cũ — 2026-10-19
+  - CÒN: frontend nginx vẫn chạy master bằng root (worker là user `nginx`) — đổi sang image unprivileged cần đổi port 80 → 8080 trong nginx release
+- [x] Đã đăng nhập vào `/login` → chuyển dashboard; checkbox "Ghi nhớ đăng nhập" (localStorage, refresh 30 ngày, giữ qua 2FA và xoay vòng token); Test khi sửa nguồn FileSync dùng secret đã lưu cho ô để trống — 2026-10-19
 
 **Đã kiểm tra, không có vấn đề:** mọi router đều có `requireAuth`; JWT pin HS256 + issuer; refresh token hash + rotate; GCM IV ngẫu nhiên; response SSH/FileSync/SMTP không trả secret; key MinIO lấy từ DB; không có `dangerouslySetInnerHTML`; `.env` thật không bị commit.
 
@@ -164,7 +165,7 @@
 - [ ] `database/config.ts` nối chuỗi `dbName` vào câu SQL kiểm tra `pg_database` → tham số hoá
 - [ ] SIGTERM/SIGINT chưa `stop()` health-check scheduler và FileSync scheduler
 - [ ] Chưa có module config tập trung; `PORT` mặc định 8080 nhưng `.env.example` ghi 3000; biến `SMTP_*`, `REDIS_*`, `JWT_*_EXPIRES_IN` trong `.env.example` không dùng; bỏ dependency `redis` không dùng
-- [ ] File rác: `backend/20`, `backend/30`, `frontend/20`, `frontend/30` (log `tsc` cũ — hiện build đã sạch)
+- [x] File rác: `backend/20`, `backend/30`, `frontend/20`, `frontend/30`, `frontend/tsconfig.tsbuildinfo` — đã xoá, thêm `*.tsbuildinfo` vào `.gitignore` (2026-10-19)
 - [ ] Cân nhắc logger có cấp độ (pino/winston) thay `console.log`
 
 ### Frontend

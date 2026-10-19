@@ -9,6 +9,11 @@ const emailConfigRepository = {
     return EmailConfig.findOne({ where: { createdBy: userId } });
   },
 
+  /** Cấu hình SMTP bất kỳ (mới cập nhật nhất) — dùng cho email hệ thống như quên mật khẩu */
+  async findLatest(): Promise<any | null> {
+    return EmailConfig.findOne({ order: [['updatedAt', 'DESC']] });
+  },
+
   async findById(id: string): Promise<any | null> {
     return EmailConfig.findByPk(id);
   },

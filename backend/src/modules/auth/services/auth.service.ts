@@ -14,6 +14,10 @@ import {
 } from '../../auth/types/auth.types';
 import { v4 as uuidv4 } from 'uuid';
 import crypto from 'crypto';
+import emailService from '../../email/services/email.service';
+import emailConfigService from '../../email/services/email-config.service';
+
+const RESET_TOKEN_TTL_MINUTES = 60;
 
 // Constants
 const MAX_LOGIN_ATTEMPTS = 5;
@@ -137,7 +141,7 @@ export class AuthService {
         role: user.role as 'admin' | 'viewer',
       };
 
-      const tempToken = TokenService.generateTempToken(tempTokenPayload);
+      const tempToken = TokenService.generateTempToken(tempTokenPayload, data.rememberMe || false);
 
       await authRepository.createLoginHistory({
         user_id: user.id,
@@ -293,7 +297,7 @@ export class AuthService {
       TokenService.generateTokenPair(
         tokenPayload,
         user.token_version,
-        false
+        payload.rememberMe
       );
 
     const refreshTokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
@@ -368,9 +372,14 @@ export class AuthService {
       role: user.role as 'admin' | 'viewer',
     };
 
-    const { accessToken, refreshToken: newRefreshToken } = TokenService.generateTokenPair(
+    const {
+      accessToken,
+      refreshToken: newRefreshToken,
+      refreshTokenExpiresAt,
+    } = TokenService.generateTokenPair(
       tokenPayload,
-      user.token_version
+      user.token_version,
+      payload.rememberMe === true
     );
 
     storedToken.is_revoked = true;
@@ -380,7 +389,7 @@ export class AuthService {
     await authRepository.createRefreshToken({
       user_id: user.id,
       token_hash: newRefreshTokenHash,
-      expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      expires_at: refreshTokenExpiresAt,
     });
 
     return {
@@ -426,21 +435,50 @@ export class AuthService {
   /**
    * Request password reset
    */
-  async requestPasswordReset(email: string): Promise<string> {
+  async requestPasswordReset(email: string): Promise<void> {
     const user = await authRepository.findUserByEmail(email);
 
     if (!user) {
-      return '';
+      return;
     }
 
     const resetToken = crypto.randomBytes(32).toString('hex');
-    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MINUTES * 60 * 1000);
 
-    user.reset_token = resetToken;
+    // Chỉ lưu hash; token gốc chỉ nằm trong email
+    user.reset_token = crypto.createHash('sha256').update(resetToken).digest('hex');
     user.reset_token_expires = expiresAt;
     await authRepository.saveUser(user);
 
-    return resetToken;
+    // Fire-and-forget: thời gian phản hồi không lộ email có tồn tại hay không
+    this.sendPasswordResetEmail(user.id, user.email, resetToken).catch((err) =>
+      console.error('❌ Gửi email đặt lại mật khẩu thất bại:', err?.message || err)
+    );
+  }
+
+  private async sendPasswordResetEmail(userId: string, email: string, resetToken: string): Promise<void> {
+    const smtpConfig = await emailConfigService.getDecryptedSystemConfig(userId);
+    if (!smtpConfig) {
+      console.warn('⚠️ Chưa cấu hình SMTP — không gửi được email đặt lại mật khẩu');
+      return;
+    }
+
+    const appUrl = (process.env.APP_URL || process.env.CORS_ORIGIN?.split(',')[0] || 'http://localhost:3000')
+      .trim()
+      .replace(/\/+$/, '');
+    const link = `${appUrl}/reset-password?token=${resetToken}`;
+
+    await emailService.sendEmail(
+      {
+        to: email,
+        subject: 'Đặt lại mật khẩu InfraHub',
+        html: `<p>Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu tài khoản InfraHub.</p>
+<p><a href="${link}">Bấm vào đây để đặt mật khẩu mới</a> — link có hiệu lực ${RESET_TOKEN_TTL_MINUTES} phút.</p>
+<p>Nếu không phải bạn, hãy bỏ qua email này; mật khẩu sẽ không thay đổi.</p>`,
+        text: `Đặt lại mật khẩu InfraHub (hiệu lực ${RESET_TOKEN_TTL_MINUTES} phút): ${link}`,
+      },
+      smtpConfig,
+    );
   }
 
   /**

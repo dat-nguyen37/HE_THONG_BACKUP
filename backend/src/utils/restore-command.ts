@@ -10,6 +10,7 @@ import {
   escapeSqlBracketIdent,
   escapeSqlString,
 } from "./command-safety";
+import { writeMongoToolConfig } from "./mongo-uri";
 
 interface RestoreOptions {
   type: string;
@@ -28,6 +29,8 @@ export interface RestoreCommand {
   env: Record<string, string>;
   useStdin?: boolean;
   stdinFile?: string;
+  /** Xoá file cấu hình tạm chứa mật khẩu — gọi sau khi lệnh chạy xong, kể cả khi lỗi */
+  cleanup?: () => void;
 }
 
 export function buildRestoreCommand(options: RestoreOptions): RestoreCommand {
@@ -71,27 +74,35 @@ export function buildRestoreCommand(options: RestoreOptions): RestoreCommand {
       };
 
     case "mongodb":
+    {
+      // URI (có mật khẩu) và mật khẩu đi qua file --config tạm, không nằm trên argv
       if (uri) {
+        const cfg = writeMongoToolConfig({ uri });
         return {
           command: "mongorestore",
-          args: [`--uri=${uri}`, `--db=${databaseName}`, "--drop", filePath],
+          args: [`--config=${cfg.configPath}`, `--db=${databaseName}`, "--drop", filePath],
           env: {},
+          cleanup: cfg.cleanup,
         };
       }
+      const cfg = username ? writeMongoToolConfig({ password }) : null;
       return {
         command: "mongorestore",
         args: [
           `--host=${host}`,
           `--port=${port.toString()}`,
-          ...(username
-            ? [`--username=${username}`, `--password=${password}`]
+          // authenticationDatabase giống mongodump — user tạo ở DB admin (thường gặp) mới xác thực được
+          ...(cfg
+            ? [`--username=${username}`, `--config=${cfg.configPath}`, "--authenticationDatabase=admin"]
             : []),
           `--db=${databaseName}`,
           "--drop",
           filePath,
         ],
         env: {},
+        cleanup: cfg?.cleanup,
       };
+    }
 
     case "mssql":
       return {

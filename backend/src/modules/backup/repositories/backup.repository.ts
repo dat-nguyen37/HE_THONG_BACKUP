@@ -85,12 +85,14 @@ const backupRepository = {
     const backups = await Backup.findAll({
       where: { createdBy: userId },
       attributes: ['status', 'fileSize', 'compressedSize', 'createdAt'],
+      order: [['createdAt', 'DESC']],
     });
 
     const total = backups.length;
     const successful = backups.filter(b => b.status === 'completed').length;
     const failed = backups.filter(b => b.status === 'failed').length;
-    const totalSize = backups.reduce((sum, b) => sum + (b.fileSize || 0), 0);
+    // BIGINT được pg trả về dạng chuỗi → phải ép số, nếu không reduce sẽ nối chuỗi
+    const totalSize = backups.reduce((sum, b) => sum + (Number(b.fileSize) || 0), 0);
     const lastBackup = backups.length > 0 ? backups[0].createdAt : null;
 
     return {

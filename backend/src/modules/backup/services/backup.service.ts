@@ -127,7 +127,9 @@ const backupService = {
     const timestamp = new Date()
       .toISOString()
       .replace(/[:.]/g, "-")
-      .slice(0, 19);
+      .slice(0, 19) +
+      // Gắn 8 ký tự đầu của backupId → 2 backup cùng DB trong cùng 1 giây không ghi đè nhau trên S3
+      `_${backupId.slice(0, 8)}`;
     // Tên DB do người dùng nhập → làm sạch trước khi dùng trong đường dẫn file / S3 key
     const safeDbName = safeFileComponent(connInfo.databaseName);
     // For MongoDB, final file is tar.gz
@@ -163,12 +165,16 @@ const backupService = {
       await backupRepository.updateStatus(backupId, "dumping", { filename });
 
       // Build dump command
-      const { command, args, env } = buildDumpCommand({
+      const { command, args, env, cleanup } = buildDumpCommand({
         ...connInfo,
         outputPath: tempFilePath,
       });
-      // Execute dump
-      await backupService.executeCommand(command, args, backupId, env);
+      // Execute dump (cleanup: xoá file tạm chứa mật khẩu ngay khi lệnh kết thúc)
+      try {
+        await backupService.executeCommand(command, args, backupId, env);
+      } finally {
+        cleanup?.();
+      }
       throwIfCancelled();
 
       // Get file size - for MongoDB it's a directory, need to tar.gz it first

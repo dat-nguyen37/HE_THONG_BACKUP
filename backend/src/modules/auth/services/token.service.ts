@@ -6,6 +6,8 @@ export interface TokenPayload {
   userId: string;
   username: string;
   role: "admin" | "viewer";
+  /** token_version của user lúc cấp — đổi/đặt lại mật khẩu tăng version → access token cũ bị từ chối */
+  tokenVersion?: number;
 }
 
 export interface TokenPair {
@@ -17,6 +19,8 @@ export interface RefreshTokenPayload {
   userId: string;
   tokenVersion: number;
   jti: string; // Unique token ID for revocation
+  /** Phiên "ghi nhớ đăng nhập" — giữ nguyên thời hạn 30 ngày khi xoay vòng refresh token */
+  rememberMe?: boolean;
 }
 
 // Configuration
@@ -56,14 +60,15 @@ export class TokenService {
    * @param payload - User info to include in token
    * @returns string - JWT Temp Token (expires in 5 minutes)
    */
-  static generateTempToken(payload: TokenPayload): string {
+  static generateTempToken(payload: TokenPayload, rememberMe: boolean = false): string {
     const options: SignOptions = {
       expiresIn: TEMP_TOKEN_EXPIRES_IN,
       issuer: "webbackupmanager",
       algorithm: "HS256",
     };
 
-    return jwt.sign({ ...payload, purpose: "2fa" }, JWT_SECRET, options);
+    // rememberMe đi kèm temp token để bước nhập mã 2FA cấp refresh token đúng thời hạn
+    return jwt.sign({ ...payload, purpose: "2fa", rememberMe }, JWT_SECRET, options);
   }
 
   /**
@@ -87,6 +92,7 @@ export class TokenService {
       userId,
       tokenVersion,
       jti,
+      rememberMe,
     };
 
     const options: SignOptions = {
@@ -120,7 +126,7 @@ export class TokenService {
     tokenVersion: number,
     rememberMe: boolean = false,
   ): TokenPair & { refreshTokenExpiresAt: Date; refreshTokenJti: string } {
-    const accessToken = this.generateAccessToken(payload);
+    const accessToken = this.generateAccessToken({ ...payload, tokenVersion });
     const {
       token: refreshToken,
       expiresAt: refreshTokenExpiresAt,
@@ -152,6 +158,7 @@ export class TokenService {
       userId: decoded.userId,
       username: decoded.username,
       role: decoded.role,
+      tokenVersion: decoded.tokenVersion,
     };
   }
 
@@ -159,7 +166,7 @@ export class TokenService {
    * Verify Temp Token (2FA login)
    * Chỉ chấp nhận token được tạo bởi generateTempToken (purpose = "2fa")
    */
-  static verifyTempToken(token: string): TokenPayload {
+  static verifyTempToken(token: string): TokenPayload & { rememberMe: boolean } {
     const decoded = TokenService.decodeSignedToken(token);
 
     if (decoded.purpose !== "2fa") {
@@ -170,17 +177,18 @@ export class TokenService {
       userId: decoded.userId,
       username: decoded.username,
       role: decoded.role,
+      rememberMe: decoded.rememberMe === true,
     };
   }
 
   private static decodeSignedToken(
     token: string,
-  ): JwtPayload & TokenPayload & { purpose?: string } {
+  ): JwtPayload & TokenPayload & { purpose?: string; rememberMe?: boolean } {
     try {
       return jwt.verify(token, JWT_SECRET, {
         issuer: "webbackupmanager",
         algorithms: ["HS256"],
-      }) as JwtPayload & TokenPayload & { purpose?: string };
+      }) as JwtPayload & TokenPayload & { purpose?: string; rememberMe?: boolean };
     } catch (error) {
       if (error instanceof jwt.TokenExpiredError) {
         throw new Error("ACCESS_TOKEN_EXPIRED");
@@ -205,6 +213,7 @@ export class TokenService {
         userId: decoded.userId,
         tokenVersion: decoded.tokenVersion,
         jti: decoded.jti,
+        rememberMe: decoded.rememberMe === true,
       };
     } catch (error) {
       if (error instanceof jwt.TokenExpiredError) {

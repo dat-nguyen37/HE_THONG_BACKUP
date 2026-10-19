@@ -12,9 +12,9 @@ import { BackupFile, FileDetail, StorageStats, PaginatedFiles, FileListQuery } f
  */
 const fileService = {
   async getDirectories(userId: string, page = 1, limit = 10) {
-    const offset = (page - 1) * limit;
-
-    const { count, rows: connections } = await fileRepository.findUserConnectionsWithPagination(userId, limit, offset);
+    // Chỉ hiển thị connection có file → phải lọc trước rồi mới phân trang
+    // (trước đây phân trang theo connection rồi mới lọc → total/totalPages sai, trang bị thiếu)
+    const connections = await fileRepository.findUserConnections(userId);
 
     const retentionConfigs = await import('../repositories/retention.repository').then(m => m.default.findAllByUser(userId));
     const retentionMap = new Map(retentionConfigs.map((r: any) => [r.connectionId, r.retentionDays]));
@@ -36,9 +36,10 @@ const fileService = {
     }));
 
     const filteredDirectories = directories.filter(d => d.fileCount > 0);
+    const offset = (page - 1) * limit;
 
     return {
-      directories: filteredDirectories,
+      directories: filteredDirectories.slice(offset, offset + limit),
       total: filteredDirectories.length,
       page,
       totalPages: Math.ceil(filteredDirectories.length / limit),

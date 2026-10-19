@@ -89,7 +89,14 @@ export function useDownloadFile() {
   return useMutation({
     mutationFn: async (id: string) => {
       const res = await filesApi.getDownloadUrl(id);
-      window.open(res.url, "_blank");
+      // window.open sau await mất "user gesture" → trình duyệt chặn popup.
+      // Bấm link ẩn (cùng tab, không target) không bị chặn; file backup được tải về, trang không đổi.
+      const link = document.createElement("a");
+      link.href = res.url;
+      link.rel = "noopener";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
     },
   });
 }

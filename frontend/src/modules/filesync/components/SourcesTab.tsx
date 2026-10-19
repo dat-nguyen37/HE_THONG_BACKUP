@@ -82,7 +82,10 @@ export default function SourcesTab() {
 
   function handleTest() {
     setTestResult(null);
-    testMutation.mutate(form, {
+    // Đang sửa: gửi kèm source_id để backend dùng secret đã lưu cho các ô để trống
+    // (trước đây gửi secret rỗng → test luôn thất bại)
+    const payload = editingSource ? { ...form, source_id: editingSource.id } : form;
+    testMutation.mutate(payload, {
       onSuccess: (res) => setTestResult(res),
       onError: (err) =>
         setTestResult({

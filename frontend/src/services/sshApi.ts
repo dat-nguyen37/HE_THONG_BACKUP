@@ -2,7 +2,7 @@
  * SSH Server Management API Service
  */
 
-import { request, API_BASE } from './api'
+import { request, API_BASE, getAccessToken } from './api'
 
 // ─── Types ──────────────────────────────────────────────────────────────
 
@@ -176,7 +176,7 @@ export const sshApi = {
 
   // SSE stream - returns EventSource URL
   getContainerLogsStreamUrl: (serverId: string, containerId: string, tail: number = 100) => {
-    const token = sessionStorage.getItem('accessToken') || ''
+    const token = getAccessToken() || ''
     return `${API_BASE}/ssh/servers/${serverId}/containers/${containerId}/logs/stream?tail=${tail}&token=${token}`
   },
 

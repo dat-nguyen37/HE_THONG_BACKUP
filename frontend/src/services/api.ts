@@ -50,22 +50,52 @@ export function setSessionExpiredCallback(callback: () => void) {
 
 // ─── Token management ───────────────────────────────────────────────────────
 
-function getAccessToken(): string | null {
-  return sessionStorage.getItem("accessToken");
+// Mặc định token nằm trong sessionStorage (đóng tab là đăng xuất).
+// "Ghi nhớ đăng nhập" → localStorage để giữ phiên qua lần mở trình duyệt sau.
+function readStorage(storage: Storage, key: string): string | null {
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** Phiên hiện tại có đang được "ghi nhớ" (lưu trong localStorage) không */
+function isPersistentSession(): boolean {
+  return !!readStorage(localStorage, "refreshToken");
+}
+
+export function getAccessToken(): string | null {
+  return readStorage(sessionStorage, "accessToken") || readStorage(localStorage, "accessToken");
 }
 
 function getRefreshToken(): string | null {
-  return sessionStorage.getItem("refreshToken");
+  return readStorage(sessionStorage, "refreshToken") || readStorage(localStorage, "refreshToken");
 }
 
-function setTokens(accessToken: string, refreshToken: string) {
-  sessionStorage.setItem("accessToken", accessToken);
-  sessionStorage.setItem("refreshToken", refreshToken);
+/** persist mặc định giữ nguyên kiểu lưu của phiên hiện tại (dùng khi refresh token) */
+export function setTokens(accessToken: string, refreshToken: string, persist = isPersistentSession()) {
+  clearTokens();
+  const storage = persist ? localStorage : sessionStorage;
+  try {
+    storage.setItem("accessToken", accessToken);
+    storage.setItem("refreshToken", refreshToken);
+  } catch {
+    // localStorage bị chặn (chế độ riêng tư...) → vẫn giữ được phiên trong tab hiện tại
+    sessionStorage.setItem("accessToken", accessToken);
+    sessionStorage.setItem("refreshToken", refreshToken);
+  }
 }
 
-function clearTokens() {
-  sessionStorage.removeItem("accessToken");
-  sessionStorage.removeItem("refreshToken");
+export function clearTokens() {
+  for (const storage of [sessionStorage, localStorage]) {
+    try {
+      storage.removeItem("accessToken");
+      storage.removeItem("refreshToken");
+    } catch {
+      // bỏ qua
+    }
+  }
 }
 
 function expireSession(): never {

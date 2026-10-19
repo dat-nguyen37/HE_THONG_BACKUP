@@ -139,6 +139,8 @@ const filesyncSourceService = {
 
     // Nếu có source_id, lấy từ DB và decrypt credentials
     let config: any;
+    // Form sửa nguồn gửi kèm giá trị đang nhập → kết quả test không phản ánh nguồn đã lưu
+    let usesFormOverrides = false;
     if ((data as any).source_id && userId) {
       const source = await filesyncSourceRepository.findById((data as any).source_id, userId);
       if (!source) throw new Error('Source not found');
@@ -188,6 +190,28 @@ const filesyncSourceService = {
           source.secretKeyTag
         );
       }
+
+      // Form "Sửa nguồn": secret để trống = giữ nguyên giá trị đã lưu;
+      // trường nào người dùng đã nhập thì dùng giá trị mới để test trước khi lưu
+      const overrides: Record<string, unknown> = {
+        host: data.host,
+        port: data.port,
+        username: data.username,
+        password: data.password,
+        privateKey: data.private_key,
+        bucket: data.bucket,
+        region: data.region,
+        endpoint: data.endpoint,
+        accessKey: data.access_key,
+        secretKey: data.secret_key,
+      };
+      for (const [key, value] of Object.entries(overrides)) {
+        if (value === undefined || value === null || value === '' || value === 0) continue;
+        if (config[key] !== value) {
+          config[key] = value;
+          usesFormOverrides = true;
+        }
+      }
     } else {
       config = {
         type: data.type,
@@ -216,7 +240,7 @@ const filesyncSourceService = {
       await connector.disconnect();
 
       // Cập nhật trạng thái nếu test từ source_id
-      if ((data as any).source_id) {
+      if ((data as any).source_id && !usesFormOverrides) {
         await filesyncSourceRepository.update((data as any).source_id, userId || '', {
           status: 'connected',
           lastTestedAt: new Date(),
@@ -252,7 +276,7 @@ const filesyncSourceService = {
       }
 
       // Cập nhật trạng thái nếu test từ source_id
-      if ((data as any).source_id) {
+      if ((data as any).source_id && !usesFormOverrides) {
         await filesyncSourceRepository.update((data as any).source_id, userId || '', {
           status: 'error',
           lastTestedAt: new Date(),

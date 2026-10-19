@@ -90,8 +90,21 @@ const emailConfigService = {
 
   async getDecryptedConfig(userId: string): Promise<(EmailConfigType & { smtpPassword: string }) | null> {
     const config = await emailConfigRepository.findByUserId(userId);
-    if (!config) return null;
+    return config ? this.decryptConfig(config) : null;
+  },
 
+  /**
+   * SMTP cho email hệ thống (quên mật khẩu): ưu tiên cấu hình của chính user,
+   * không có thì dùng cấu hình bất kỳ đã thiết lập (thường của admin).
+   */
+  async getDecryptedSystemConfig(preferUserId: string): Promise<(EmailConfigType & { smtpPassword: string }) | null> {
+    const config =
+      (await emailConfigRepository.findByUserId(preferUserId)) ||
+      (await emailConfigRepository.findLatest());
+    return config ? this.decryptConfig(config) : null;
+  },
+
+  decryptConfig(config: any): EmailConfigType & { smtpPassword: string } {
     const password = encryptionService.decrypt(
       config.smtpPasswordEncrypted,
       (config as any).encryptionIv,

@@ -1,3 +1,9 @@
 node_modules
+dist
 build
 .env
+*.tsbuildinfo
+backups
+temp_restores
+20
+30

@@ -8,6 +8,10 @@ interface Props {
   onClose: () => void;
 }
 
+function defaultPort(type: DatabaseType): number {
+  return DB_TYPES.find((d) => d.value === type)?.defaultPort || 5432;
+}
+
 export default function ConnectionFormInline({ editingConnection, onClose }: Props) {
   const createMutation = useCreateConnection();
   const updateMutation = useUpdateConnection();
@@ -42,8 +46,7 @@ export default function ConnectionFormInline({ editingConnection, onClose }: Pro
   const isTesting = testMutation.isPending;
 
   function handleTypeChange(type: DatabaseType) {
-    const dbType = DB_TYPES.find((d) => d.value === type);
-    setForm((prev) => ({ ...prev, type, port: dbType?.defaultPort || 5432, uri: "" }));
+    setForm((prev) => ({ ...prev, type, port: defaultPort(type), uri: "" }));
     setConnectionMode("fields");
   }
 
@@ -51,6 +54,8 @@ export default function ConnectionFormInline({ editingConnection, onClose }: Pro
     setTestResult(null);
     const testData: any = {
       ...form,
+      // Ô port bị xoá trắng → dùng port mặc định của loại DB
+      port: form.port || defaultPort(form.type),
       uri: form.type === "mongodb" && connectionMode === "uri" ? form.uri : undefined,
     };
     if (!testData.password) delete testData.password;
@@ -68,6 +73,8 @@ export default function ConnectionFormInline({ editingConnection, onClose }: Pro
   async function handleSubmit() {
     const submitData: any = {
       ...form,
+      // Ô port bị xoá trắng → dùng port mặc định của loại DB
+      port: form.port || defaultPort(form.type),
       uri: form.type === "mongodb" && connectionMode === "uri" ? form.uri : undefined,
     };
     if (!submitData.password) delete submitData.password;
@@ -237,9 +244,9 @@ export default function ConnectionFormInline({ editingConnection, onClose }: Pro
               </label>
               <input
                 type="number"
-                value={form.port}
+                value={form.port || ""}
                 onChange={(e) =>
-                  setForm({ ...form, port: parseInt(e.target.value) || 5432 })
+                  setForm({ ...form, port: parseInt(e.target.value) || 0 })
                 }
                 className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-on-surface focus:border-primary outline-none transition-all"
               />
