@@ -280,41 +280,41 @@ const notificationService = {
             <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
               <tr>
                 <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280; width: 40%;">Connection</td>
-                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${data.connectionName}</td>
+                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${escapeHtml(data.connectionName)}</td>
               </tr>
               <tr>
                 <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280;">Database Type</td>
-                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${data.databaseType}</td>
+                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${escapeHtml(data.databaseType)}</td>
               </tr>
               <tr>
                 <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280;">Database Name</td>
-                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${data.databaseName}</td>
+                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${escapeHtml(data.databaseName)}</td>
               </tr>
               <tr>
                 <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280;">Backup Type</td>
-                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${data.backupType}</td>
+                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${escapeHtml(data.backupType)}</td>
               </tr>
               ${data.filename ? `
               <tr>
                 <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280;">Filename</td>
-                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${data.filename}</td>
+                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${escapeHtml(data.filename)}</td>
               </tr>
               ` : ''}
               ${data.fileSize ? `
               <tr>
                 <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280;">File Size</td>
-                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${data.fileSize}</td>
+                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${escapeHtml(data.fileSize)}</td>
               </tr>
               ` : ''}
               ${data.duration ? `
               <tr>
                 <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280;">Duration</td>
-                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${data.duration}</td>
+                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${escapeHtml(data.duration)}</td>
               </tr>
               ` : ''}
               <tr>
                 <td style="padding: 12px; color: #6b7280;">Completed At</td>
-                <td style="padding: 12px; color: #111827; font-weight: 500;">${data.completedAt || new Date().toLocaleString()}</td>
+                <td style="padding: 12px; color: #111827; font-weight: 500;">${escapeHtml(data.completedAt || new Date().toLocaleString())}</td>
               </tr>
             </table>
           </div>
@@ -356,23 +356,23 @@ const notificationService = {
             <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
               <tr>
                 <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280; width: 40%;">Connection</td>
-                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${data.connectionName}</td>
+                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${escapeHtml(data.connectionName)}</td>
               </tr>
               <tr>
                 <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280;">Database Type</td>
-                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${data.databaseType}</td>
+                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${escapeHtml(data.databaseType)}</td>
               </tr>
               <tr>
                 <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280;">Database Name</td>
-                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${data.databaseName}</td>
+                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${escapeHtml(data.databaseName)}</td>
               </tr>
               <tr>
                 <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280;">Backup Type</td>
-                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${data.backupType}</td>
+                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${escapeHtml(data.backupType)}</td>
               </tr>
               <tr>
                 <td style="padding: 12px; color: #6b7280;">Failed At</td>
-                <td style="padding: 12px; color: #111827; font-weight: 500;">${data.failedAt || new Date().toLocaleString()}</td>
+                <td style="padding: 12px; color: #111827; font-weight: 500;">${escapeHtml(data.failedAt || new Date().toLocaleString())}</td>
               </tr>
             </table>
 
@@ -380,7 +380,7 @@ const notificationService = {
             <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 16px; margin-bottom: 20px;">
               <h3 style="color: #dc2626; margin: 0 0 8px 0; font-size: 14px;">Error Details</h3>
               <p style="color: #991b1b; margin: 0; font-family: monospace; font-size: 13px; white-space: pre-wrap; word-break: break-word;">
-${data.errorMessage || 'No error message available'}
+${escapeHtml(data.errorMessage || 'No error message available')}
               </p>
             </div>
           </div>
@@ -422,19 +422,19 @@ ${data.errorMessage || 'No error message available'}
             <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
               <tr>
                 <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280; width: 40%;">Connection</td>
-                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${data.connectionName}</td>
+                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${escapeHtml(data.connectionName)}</td>
               </tr>
               <tr>
                 <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280;">Database Type</td>
-                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${data.databaseType}</td>
+                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${escapeHtml(data.databaseType)}</td>
               </tr>
               <tr>
                 <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280;">Database Name</td>
-                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${data.databaseName}</td>
+                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${escapeHtml(data.databaseName)}</td>
               </tr>
               <tr>
                 <td style="padding: 12px; color: #6b7280;">Completed At</td>
-                <td style="padding: 12px; color: #111827; font-weight: 500;">${data.completedAt || new Date().toLocaleString()}</td>
+                <td style="padding: 12px; color: #111827; font-weight: 500;">${escapeHtml(data.completedAt || new Date().toLocaleString())}</td>
               </tr>
             </table>
           </div>
@@ -501,19 +501,19 @@ ${data.errorMessage || 'No error message available'}
             <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
               <tr>
                 <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280; width: 40%;">Connection</td>
-                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${data.connectionName}</td>
+                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${escapeHtml(data.connectionName)}</td>
               </tr>
               <tr>
                 <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280;">Database Type</td>
-                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${data.databaseType}</td>
+                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${escapeHtml(data.databaseType)}</td>
               </tr>
               <tr>
                 <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280;">Database Name</td>
-                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${data.databaseName}</td>
+                <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #111827; font-weight: 500;">${escapeHtml(data.databaseName)}</td>
               </tr>
               <tr>
                 <td style="padding: 12px; color: #6b7280;">Failed At</td>
-                <td style="padding: 12px; color: #111827; font-weight: 500;">${data.failedAt || new Date().toLocaleString()}</td>
+                <td style="padding: 12px; color: #111827; font-weight: 500;">${escapeHtml(data.failedAt || new Date().toLocaleString())}</td>
               </tr>
             </table>
 
@@ -521,7 +521,7 @@ ${data.errorMessage || 'No error message available'}
             <div style="background: #fffbeb; border: 1px solid #fcd34d; border-radius: 6px; padding: 16px; margin-bottom: 20px;">
               <h3 style="color: #d97706; margin: 0 0 8px 0; font-size: 14px;">Error Details</h3>
               <p style="color: #92400e; margin: 0; font-family: monospace; font-size: 13px; white-space: pre-wrap; word-break: break-word;">
-${data.errorMessage || 'No error message available'}
+${escapeHtml(data.errorMessage || 'No error message available')}
               </p>
             </div>
           </div>

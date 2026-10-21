@@ -181,7 +181,7 @@ backend/src/services/
 - [2026-10-21T00:00:00+07:00] - notifyOnScheduleMissed - done - `NotificationType` thêm `schedule_missed`; scheduler: lịch đến hạn mà trễ > 5 phút so với `nextRunAt` → `notifyScheduleMissed` (fire-and-forget) rồi chạy bù như cũ. Người nhận: ai đang bật "Sao lưu thất bại" (bảng người nhận chưa có cột riêng). Template mới escape HTML, giờ theo Asia/Ho_Chi_Minh
 - [2026-10-21T00:00:00+07:00] - UI - done - công tắc "Lịch chạy bị lỡ" trong thẻ Loại thông báo; ô "Tối đa email thông báo mỗi giờ" (1–100) trong thẻ "Ngưỡng & giới hạn" (đổi tên từ "Cảnh báo tự động")
 - [2026-10-21T00:00:00+07:00] - Kiểm tra - done - test với service giả (không gửi email thật): quota/cửa sổ trượt, lọc người nhận, escape template, tắt công tắc, 4 thông báo với giới hạn 2 → gửi 2 + email sau ghi "bỏ qua 2", scheduler chỉ báo lịch trễ > 5 phút — 9/9
-- Phát hiện: template cũ không escape HTML (ghi ROADMAP)
+- [2026-10-21T00:00:00+07:00] - Escape template cũ - done - 4 template sao lưu/khôi phục bọc mọi `${data.*}` bằng `escapeHtml` (23 chỗ; tiêu đề email là text thuần nên giữ). Test: tên kết nối `<img onerror>`, lỗi `</p><script>` → bị escape ở cả 4 template
 
 **Files Created/Modified**
 - backend: `modules/email/{services/notification.service,services/email-recipient.service,types/email.types}.ts`, `modules/backup/services/scheduler.service.ts`
