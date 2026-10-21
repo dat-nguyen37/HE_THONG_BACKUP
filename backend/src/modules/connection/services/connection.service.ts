@@ -39,6 +39,11 @@ function parseMongoUri(uri: string): { host: string; username: string; password:
   }
 }
 
+/** Chỉ ghi dung lượng khi đọc được — lần lỗi/thiếu quyền giữ số cũ */
+function sizeFields(result: { success: boolean; sizeBytes?: number }) {
+  return result.success && result.sizeBytes !== undefined ? { sizeBytes: result.sizeBytes, sizeCheckedAt: new Date() } : {};
+}
+
 const connectionService = {
   async getAll(userId: string): Promise<ConnectionResponse[]> {
     const connections = await connectionRepository.findAll(userId);
@@ -99,11 +104,13 @@ const connectionService = {
         status: result.success ? "connected" : "error",
         lastPingAt: new Date(),
         lastPingMs: result.latencyMs ?? undefined,
+        ...sizeFields(result),
         errorMessage: result.success ? undefined : result.message,
       });
       connection.status = result.success ? "connected" : "error";
       connection.lastPingAt = new Date();
       connection.lastPingMs = result.latencyMs || null;
+      Object.assign(connection, sizeFields(result));
       connection.errorMessage = result.success ? null : result.message;
     } catch {
       // Ignore test errors on create
@@ -204,6 +211,7 @@ const connectionService = {
       status: result.success ? "connected" : "error",
       lastPingAt: new Date(),
       lastPingMs: result.latencyMs ?? undefined,
+      ...sizeFields(result),
       // Thành công → xoá lỗi cũ (undefined bị Sequelize bỏ qua nên lỗi cũ còn mãi)
       errorMessage: result.success ? (null as any) : result.message,
     });
@@ -268,6 +276,9 @@ const connectionService = {
       status: connection.status,
       lastPingAt: connection.lastPingAt,
       lastPingMs: connection.lastPingMs,
+      // BIGINT từ pg là chuỗi
+      sizeBytes: connection.sizeBytes === null || connection.sizeBytes === undefined ? null : Number(connection.sizeBytes),
+      sizeCheckedAt: connection.sizeCheckedAt ?? null,
       errorMessage: connection.errorMessage,
       createdBy: connection.createdBy,
       createdAt: connection.createdAt,

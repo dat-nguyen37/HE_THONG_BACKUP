@@ -14,7 +14,7 @@ import { ErrorState, Skeleton } from "../../../shared/components/States";
 import { useConfirm } from "../../../shared/providers/ConfirmProvider";
 import { errorMessage, useToast } from "../../../shared/providers/ToastProvider";
 import { useCanWrite } from "../../../shared/hooks/useCanWrite";
-import { formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
+import { formatFileSize, formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
 import { cn } from "../../../shared/utils/cn";
 
 const BACK = { to: "/connections", label: "Kết nối CSDL" };
@@ -163,6 +163,16 @@ export default function ConnectionDetailPage() {
               <span title={formatTimestamp(connection.lastPingAt)}>{connection.lastPingAt ? formatRelativeTime(connection.lastPingAt) : "Chưa kiểm tra"}</span>
             </InfoItem>
             <InfoItem label="Độ trễ">{connection.lastPingMs ? `${connection.lastPingMs} ms` : "—"}</InfoItem>
+            <InfoItem label="Dung lượng CSDL">
+              {connection.sizeBytes !== null ? (
+                <span title={connection.sizeCheckedAt ? `Đo lúc ${formatTimestamp(connection.sizeCheckedAt)}` : undefined}>
+                  {formatFileSize(connection.sizeBytes)}
+                  {connection.sizeCheckedAt && <span className="text-outline"> · {formatRelativeTime(connection.sizeCheckedAt)}</span>}
+                </span>
+              ) : (
+                "Chưa đo — bấm Kiểm tra kết nối"
+              )}
+            </InfoItem>
             <InfoItem label="Tạo lúc">{formatTimestamp(connection.createdAt)}</InfoItem>
             <InfoItem label="Cập nhật">{formatTimestamp(connection.updatedAt)}</InfoItem>
           </dl>

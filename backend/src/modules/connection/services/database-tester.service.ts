@@ -29,6 +29,16 @@ const databaseTester = {
     }
   },
 
+  /** Đọc dung lượng CSDL — lỗi (thiếu quyền…) chỉ bỏ qua, không làm hỏng kết quả kiểm tra kết nối */
+  async readSize(fn: () => Promise<unknown>): Promise<number | undefined> {
+    try {
+      const n = Number(await fn());
+      return Number.isFinite(n) && n >= 0 ? n : undefined;
+    } catch {
+      return undefined;
+    }
+  },
+
   async testPostgreSQL(data: TestConnectionDTO, start: number): Promise<TestConnectionResult> {
     try {
       const { Client } = await import('pg');
@@ -43,13 +53,18 @@ const databaseTester = {
       });
 
       await client.connect();
-      const result = await client.query('SELECT NOW() as time');
+      await client.query('SELECT NOW() as time');
+      const latencyMs = Date.now() - start;
+      const sizeBytes = await this.readSize(async () =>
+        (await client.query('SELECT pg_database_size(current_database()) AS size')).rows[0]?.size,
+      );
       await client.end();
 
       return {
         success: true,
         message: 'Kết nối PostgreSQL thành công',
-        latencyMs: Date.now() - start,
+        latencyMs,
+        sizeBytes,
       };
     } catch (error: any) {
       return {
@@ -71,13 +86,21 @@ const databaseTester = {
         connectTimeout: 5000,
       });
 
-      const [rows] = await connection.query('SELECT NOW() as time');
+      await connection.query('SELECT NOW() as time');
+      const latencyMs = Date.now() - start;
+      const sizeBytes = await this.readSize(async () => {
+        const [rows]: any = await connection.query(
+          'SELECT COALESCE(SUM(data_length + index_length), 0) AS size FROM information_schema.tables WHERE table_schema = DATABASE()',
+        );
+        return rows[0]?.size;
+      });
       await connection.end();
 
       return {
         success: true,
         message: 'Kết nối MySQL thành công',
-        latencyMs: Date.now() - start,
+        latencyMs,
+        sizeBytes,
       };
     } catch (error: any) {
       return {
@@ -108,12 +131,19 @@ const databaseTester = {
 
       await client.connect();
       await client.db(data.databaseName).command({ ping: 1 });
+      const latencyMs = Date.now() - start;
+      // dataSize (dữ liệu chưa nén) + indexSize — totalSize/storageSize là số nén trên đĩa, chỉ cập nhật sau checkpoint
+      const sizeBytes = await this.readSize(async () => {
+        const s: any = await client.db(data.databaseName).command({ dbStats: 1 });
+        return (s.dataSize ?? 0) + (s.indexSize ?? 0);
+      });
       await client.close();
 
       return {
         success: true,
         message: 'Kết nối MongoDB thành công',
-        latencyMs: Date.now() - start,
+        latencyMs,
+        sizeBytes,
       };
     } catch (error: any) {
       return {
@@ -125,7 +155,7 @@ const databaseTester = {
 
   async testMSSQL(data: TestConnectionDTO, start: number): Promise<TestConnectionResult> {
     try {
-      const { Connection } = await import('tedious');
+      const { Connection, Request } = await import('tedious');
 
       return new Promise((resolve) => {
         const config = {
@@ -155,12 +185,21 @@ const databaseTester = {
               message: `MSSQL: ${err.message}`,
             });
           } else {
-            connection.close();
-            resolve({
-              success: true,
-              message: 'Kết nối MSSQL thành công',
-              latencyMs: Date.now() - start,
+            const latencyMs = Date.now() - start;
+            const done = (sizeBytes?: number) => {
+              connection.close();
+              resolve({ success: true, message: 'Kết nối MSSQL thành công', latencyMs, sizeBytes });
+            };
+            // Trang 8 KB; data + log của CSDL hiện tại
+            let size: number | undefined;
+            const request = new Request('SELECT SUM(CAST(size AS bigint)) * 8192 AS size FROM sys.database_files', (reqErr) =>
+              done(reqErr ? undefined : size),
+            );
+            request.on('row', (columns: any[]) => {
+              const n = Number(columns[0]?.value);
+              if (Number.isFinite(n)) size = n;
             });
+            connection.execSql(request);
           }
         });
 

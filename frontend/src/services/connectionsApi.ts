@@ -22,6 +22,9 @@ export interface Connection {
   status: ConnectionStatus
   lastPingAt: string | null
   lastPingMs: number | null
+  /** Dung lượng CSDL ở lần kiểm tra kết nối thành công gần nhất (null = chưa đo được) */
+  sizeBytes: number | null
+  sizeCheckedAt: string | null
   errorMessage: string | null
   retentionDays: number
   createdBy: string

@@ -140,7 +140,8 @@
 
 - [x] Cảnh báo khi một CSDL **chưa được backup quá X ngày** — `alert-check-scheduler` mỗi giờ, ngưỡng ở Cài đặt → Thông báo (mặc định 7 ngày, 0 = tắt), tự đóng khi có bản mới — 2026-10-21
 - [x] **Retry** tự động khi chạy theo lịch thất bại (sao lưu CSDL + đồng bộ file): sau 5 → 15 → 30 phút, không vượt lần chạy chính kế tiếp; chỉ email/cảnh báo khi hết lượt; tab Lịch chạy hiện "Thử lại lần x/3" — 2026-10-21
-- [ ] Hiển thị dung lượng hiện tại của từng CSDL đã kết nối (kiểm tra lại mức hoàn thiện)
+- [x] Dung lượng hiện tại của từng CSDL — 2026-10-21: đo khi kiểm tra kết nối thành công (cả lúc tạo), lưu `connections.size_bytes/size_checked_at`; hiện trên thẻ kết nối, trang chi tiết, dải thống kê (tổng). Đã thử PG, MySQL, MongoDB; **MSSQL chưa thử thực tế**
+  - [ ] Cân nhắc đo lại định kỳ (hiện chỉ cập nhật khi bấm kiểm tra / tạo kết nối)
 - [ ] Kiểm thử Definition of Done: backup/restore file ≥ 1GB cho cả 3 loại DB; restore so khớp checksum/số bản ghi
 - [ ] Module Users: quản lý tài khoản — **chưa có gì** (cả backend lẫn frontend; thư mục rỗng đã xoá)
 - [x] FileSync: kho **Google Drive** (nguồn + đích) — service account + Shared Drive, hoặc tài khoản Google qua OAuth; upload resumable chép tiếp khi đứt mạng (`plan/11-filesync-gdrive-plan.md`) — 2026-10-19

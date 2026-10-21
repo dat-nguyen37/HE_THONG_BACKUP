@@ -21,6 +21,8 @@ interface ConnectionAttributes {
   status: ConnectionStatus;
   lastPingAt: Date | null;
   lastPingMs: number | null;
+  sizeBytes: number | null;
+  sizeCheckedAt: Date | null;
   errorMessage: string | null;
   retentionDays: number;
   createdBy: string;
@@ -34,6 +36,8 @@ interface ConnectionCreationAttributes extends Optional<
   | "status"
   | "lastPingAt"
   | "lastPingMs"
+  | "sizeBytes"
+  | "sizeCheckedAt"
   | "errorMessage"
   | "retentionDays"
   | "createdAt"
@@ -57,6 +61,9 @@ class Connection
   declare status: ConnectionStatus;
   declare lastPingAt: Date | null;
   declare lastPingMs: number | null;
+  /** Dung lượng CSDL đọc được ở lần kiểm tra kết nối thành công gần nhất */
+  declare sizeBytes: number | null;
+  declare sizeCheckedAt: Date | null;
   declare errorMessage: string | null;
   declare retentionDays: number;
   declare createdBy: string;
@@ -123,6 +130,14 @@ Connection.init(
     },
     lastPingMs: {
       type: DataTypes.INTEGER,
+      allowNull: true,
+    },
+    sizeBytes: {
+      type: DataTypes.BIGINT,
+      allowNull: true,
+    },
+    sizeCheckedAt: {
+      type: DataTypes.DATE,
       allowNull: true,
     },
     errorMessage: {

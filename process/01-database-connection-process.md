@@ -130,3 +130,18 @@
 ### Files Modified:
 - `frontend/src/modules/connections/constants.ts` - Thêm STATUS_MAP_DETAIL
 - `frontend/src/modules/connections/pages/ConnectionDetailPage.tsx` - Refactored
+
+## Dung lượng CSDL - Added 2026-10-21
+
+**Trạng thái:** done
+
+**Changes**
+- [2026-10-21T00:00:00+07:00] - Backend - done - `database-tester.service.ts`: sau khi kết nối thành công đọc dung lượng (PG `pg_database_size(current_database())`; MySQL tổng `data_length + index_length` của `information_schema.tables` cho `DATABASE()`; MongoDB `dbStats` `dataSize + indexSize` — không dùng `totalSize` vì là số nén trên đĩa, chỉ cập nhật sau checkpoint; MSSQL `SUM(size) * 8192` từ `sys.database_files`). Đọc lỗi (thiếu quyền…) → bỏ qua, kết quả kiểm tra kết nối vẫn thành công
+- [2026-10-21T00:00:00+07:00] - Model - done - `connections.size_bytes` (BIGINT), `size_checked_at`; chỉ ghi khi đọc được (lần lỗi giữ số cũ). Response trả `sizeBytes` (Number), `sizeCheckedAt`
+- [2026-10-21T00:00:00+07:00] - Frontend - done - thẻ kết nối thêm dòng "Dung lượng"; trang chi tiết "Dung lượng CSDL · đo x phút trước"; dải thống kê trang Kết nối: ô "Loại CSDL" thay bằng "Tổng dung lượng CSDL" (gợi ý "n/m đã đo")
+- [2026-10-21T00:00:00+07:00] - Kiểm tra - done - DB dev: PG `web backup` 35.196.051 B (khớp `pg_database_size`), MySQL `qlts` 35.373.056 B; MongoDB container tạm `mongo:7` (đã xoá) khớp `dbStats`; kết nối lỗi → không có `sizeBytes`. MSSQL chưa thử (không có tài khoản SQL Server cục bộ)
+
+**Files Created/Modified**
+- backend: `database/models/Connection.ts`, `modules/connection/{services/database-tester.service,services/connection.service,repositories/connection.repository,types/connection.types}.ts`
+- frontend: `services/connectionsApi.ts`, `shared/types/index.ts`, `modules/connections/{components/ConnectionCard,pages/ConnectionDetailPage,pages/ConnectionsPage}.tsx`
+

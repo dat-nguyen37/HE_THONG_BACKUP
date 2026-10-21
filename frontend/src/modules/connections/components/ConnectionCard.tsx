@@ -3,7 +3,7 @@ import { Connection } from "../../../shared/types";
 import StatusBadge from "../../../shared/components/StatusBadge";
 import DbTypeTag from "../../../shared/components/DbTypeTag";
 import { IconButton } from "../../../shared/components/Button";
-import { formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
+import { formatFileSize, formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
 import { getDbTypeConfig } from "../../../shared/types";
 import Icon from "../../../shared/components/Icon";
 
@@ -63,6 +63,13 @@ export default function ConnectionCard({ connection, onEdit, canEdit }: Props) {
         <dt className="text-outline">CSDL</dt>
         <dd className="text-on-surface-variant font-mono truncate" title={connection.databaseName}>
           {connection.databaseName}
+        </dd>
+        <dt className="text-outline">Dung lượng</dt>
+        <dd
+          className="text-on-surface-variant tabular-nums truncate"
+          title={connection.sizeCheckedAt ? `Đo lúc ${formatTimestamp(connection.sizeCheckedAt)}` : "Bấm kiểm tra kết nối để đo"}
+        >
+          {connection.sizeBytes !== null ? formatFileSize(connection.sizeBytes) : "—"}
         </dd>
       </dl>
 

@@ -63,6 +63,8 @@ const connectionRepository = {
         status?: ConnectionStatus;
         lastPingAt?: Date | null;
         lastPingMs?: number | null;
+        sizeBytes?: number | null;
+        sizeCheckedAt?: Date | null;
         errorMessage?: string | null;
       }
     >,

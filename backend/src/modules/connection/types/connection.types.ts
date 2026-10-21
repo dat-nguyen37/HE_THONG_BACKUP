@@ -26,6 +26,8 @@ export interface Connection {
   status: ConnectionStatus;
   lastPingAt?: Date | null;
   lastPingMs?: number | null;
+  sizeBytes?: number | null;
+  sizeCheckedAt?: Date | null;
   errorMessage?: string | null;
   retentionDays: number;
   createdBy: string;
@@ -69,6 +71,8 @@ export interface ConnectionResponse {
   status: ConnectionStatus;
   lastPingAt?: Date | null;
   lastPingMs?: number | null;
+  sizeBytes?: number | null;
+  sizeCheckedAt?: Date | null;
   errorMessage?: string | null;
   createdBy: string;
   createdAt: Date;
@@ -89,6 +93,8 @@ export interface TestConnectionResult {
   success: boolean;
   message: string;
   latencyMs?: number;
+  /** Dung lượng CSDL (byte) — chỉ có khi đọc được */
+  sizeBytes?: number;
 }
 
 export interface ConnectionStats {
