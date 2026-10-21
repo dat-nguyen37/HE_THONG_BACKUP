@@ -194,7 +194,7 @@ Bảng màu B "Graphite + xanh dương" (người dùng chọn qua trang so sán
 - [ ] Script `db:sync` trỏ tới `src/database/sync.ts` không tồn tại
 - [ ] Helper `validate()` bị copy ở nhiều file route → gom vào `middlewares/validate.middleware.ts`; một số schema Joi filesync đang viết inline trong route
 - [ ] Auth còn dùng `express-validator` → chuyển sang Joi cho đồng nhất
-- [ ] `database/config.ts` nối chuỗi `dbName` vào câu SQL kiểm tra `pg_database` → tham số hoá
+- [x] `database/config.ts`: truy vấn `pg_database` tham số hoá + kiểm tra `DB_NAME` hợp lệ trước `CREATE DATABASE` — 2026-10-21
 - [x] SIGTERM/SIGINT `stop()` mọi scheduler (backup — gồm lịch FileSync —, retention, health-check, alert-check)
 - [ ] Chưa có module config tập trung; `PORT` mặc định 8080 nhưng `.env.example` ghi 3000; biến `SMTP_*`, `REDIS_*`, `JWT_*_EXPIRES_IN` trong `.env.example` không dùng; bỏ dependency `redis` không dùng
 - [x] File rác: `backend/20`, `backend/30`, `frontend/20`, `frontend/30`, `frontend/tsconfig.tsbuildinfo` — đã xoá, thêm `*.tsbuildinfo` vào `.gitignore` (2026-10-19)

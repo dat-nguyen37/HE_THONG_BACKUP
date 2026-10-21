@@ -45,10 +45,15 @@ export const initializeDatabase = async (): Promise<void> => {
       logging: false,
     });
 
+    // Tên DB lấy từ env nhưng vẫn kiểm tra: CREATE DATABASE không tham số hoá được tên
+    if (!/^[A-Za-z0-9_-]{1,63}$/.test(dbName)) {
+      throw new Error(`DB_NAME không hợp lệ: chỉ dùng chữ, số, "_" hoặc "-" (tối đa 63 ký tự)`);
+    }
+
     // Check if database exists
-    const [results] = await tempSequelize.query(
-      `SELECT 1 FROM pg_database WHERE datname = '${dbName}'`,
-    );
+    const [results] = await tempSequelize.query("SELECT 1 FROM pg_database WHERE datname = :dbName", {
+      replacements: { dbName },
+    });
 
     if (results.length === 0) {
       console.log(`📦 Database '${dbName}' not found. Creating...`);
