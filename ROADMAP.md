@@ -196,7 +196,8 @@ Bảng màu B "Graphite + xanh dương" (người dùng chọn qua trang so sán
 - [x] Helper `validate()` (9 bản copy) gom vào `middlewares/validate.middleware.ts` (`validateBody`); lỗi trả message là lỗi đầu tiên — 2026-10-21
 - [x] 4 route cũ (`two-factor`, `email`, `retention`, `restore`) nay gán `req.body = value`; bỏ tuỳ chọn `assign` — 2026-10-21. **Vá mass-assignment:** sửa quy tắc lưu giữ, cấu hình SMTP, người nhận email trước đây ghi nguyên body gốc vào model (gửi kèm `createdBy`, `connectionId`, cột mật khẩu mã hoá… là ghi được)
 - [ ] `GET /api/connections` trả mảng thuần (chưa theo chuẩn `{ items, total, page, totalPages }`) — frontend đang dùng mảng ở nhiều chỗ
-- [ ] Auth còn dùng `express-validator` → chuyển sang Joi cho đồng nhất
+- [x] Auth chuyển từ `express-validator` sang Joi + `validateBody` (giữ nguyên thông báo lỗi), gỡ dependency; `/auth/login/2fa` nay có validate (`loginTwoFactorSchema` viết sẵn nhưng chưa gắn) — 2026-10-21
+- [ ] `npm audit` backend: 49 lỗ hổng (2 critical, 37 high) trong dependency — rà và nâng cấp
 - [x] `database/config.ts`: truy vấn `pg_database` tham số hoá + kiểm tra `DB_NAME` hợp lệ trước `CREATE DATABASE` — 2026-10-21
 - [x] SIGTERM/SIGINT `stop()` mọi scheduler (backup — gồm lịch FileSync —, retention, health-check, alert-check)
 - [x] `.env.example` khớp với biến code thực sự đọc (PORT 8080, CORS 3000; thêm `TRUST_PROXY`, `MINIO_PUBLIC_ENDPOINT`, `STORAGE_CAPACITY_GB`, `BACKUP_DIR`; bỏ `SMTP_*`, `REDIS_*`, `JWT_*_EXPIRES_IN`); gỡ dependency `redis` — 2026-10-21

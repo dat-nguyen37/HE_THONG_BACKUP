@@ -8,13 +8,14 @@ import {
   passwordResetRateLimit,
 } from '../../../middlewares/rate-limit.middleware';
 import {
-  loginValidation,
-  forgotPasswordValidation,
-  resetPasswordValidation,
-  changePasswordValidation,
-  refreshTokenValidation,
-  handleValidationErrors,
+  loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  changePasswordSchema,
+  refreshTokenSchema,
 } from '../validators/auth.validator';
+import { loginTwoFactorSchema } from '../validators/two-factor.validator';
+import { validateBody } from '../../../middlewares/validate.middleware';
 
 /**
  * Auth Routes
@@ -28,8 +29,7 @@ export const createAuthRoutes = (): Router => {
   router.post(
     '/login',
     loginRateLimit,
-    loginValidation,
-    handleValidationErrors,
+    validateBody(loginSchema),
     authController.login
   );
 
@@ -38,29 +38,27 @@ export const createAuthRoutes = (): Router => {
     '/login/2fa',
     twoFactorIpRateLimit,
     twoFactorTokenRateLimit,
+    validateBody(loginTwoFactorSchema),
     authController.verifyTwoFactor
   );
 
   router.post(
     '/refresh',
-    refreshTokenValidation,
-    handleValidationErrors,
+    validateBody(refreshTokenSchema),
     authController.refreshToken
   );
 
   router.post(
     '/forgot-password',
     passwordResetRateLimit,
-    forgotPasswordValidation,
-    handleValidationErrors,
+    validateBody(forgotPasswordSchema),
     authController.forgotPassword
   );
 
   router.post(
     '/reset-password',
     passwordResetRateLimit,
-    resetPasswordValidation,
-    handleValidationErrors,
+    validateBody(resetPasswordSchema),
     authController.resetPassword
   );
 
@@ -74,8 +72,7 @@ export const createAuthRoutes = (): Router => {
   router.put(
     '/change-password',
     authMiddleware.requireAuth,
-    changePasswordValidation,
-    handleValidationErrors,
+    validateBody(changePasswordSchema),
     authController.changePassword
   );
 

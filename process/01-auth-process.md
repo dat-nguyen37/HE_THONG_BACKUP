@@ -89,3 +89,15 @@
 
 **Files Created/Modified**
 - backend: `modules/auth/services/auth.service.ts`
+
+## Auth chuyển sang Joi - Added 2026-10-21
+
+**Trạng thái:** done
+
+**Changes**
+- [2026-10-21T00:00:00+07:00] - Validator - done - `auth.validator.ts` viết lại bằng Joi (`loginSchema`, `forgotPasswordSchema`, `resetPasswordSchema`, `changePasswordSchema`, `refreshTokenSchema`), giữ nguyên thông báo lỗi cũ; mật khẩu mới khác mật khẩu cũ = `invalid(Joi.ref(...))`, xác nhận = `valid(Joi.ref(...))`; email `trim().lowercase()` (thay `normalizeEmail`)
+- [2026-10-21T00:00:00+07:00] - Route - done - dùng `validateBody`; thêm `validateBody(loginTwoFactorSchema)` cho `/login/2fa` (trước đây không validate). Gỡ `express-validator`
+- [2026-10-21T00:00:00+07:00] - Kiểm tra - done - bài test đầu-cuối Phase 5 thêm 7 ca validation → 38/38 PASS
+
+**Files Created/Modified**
+- backend: `modules/auth/validators/auth.validator.ts`, `modules/auth/routes/auth.routes.ts`, `package.json`, `package-lock.json`

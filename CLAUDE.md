@@ -24,7 +24,7 @@
 |---|---|
 | Backend | Node 20, Express 4, TypeScript 5 (strict, CommonJS), Sequelize 6 + PostgreSQL 15 |
 | Lưu trữ backup | MinIO qua `@aws-sdk/client-s3` (+ presigner) — `backend/src/config/minio.ts` |
-| Validation | **Joi** (chuẩn). `express-validator` chỉ còn ở auth — không dùng cho code mới |
+| Validation | **Joi** + `validateBody` (mọi route, kể cả auth) |
 | Auth | JWT (access 15m / refresh 7d, 30d nếu remember me), bcryptjs 10 rounds, TOTP 2FA (speakeasy) |
 | Khác | nodemailer, ssh2, basic-ftp, cron-parser, helmet, cors, morgan |
 | Frontend | React 18, Vite 5, TypeScript, Tailwind 3.4, react-router-dom 6, TanStack Query 5 |
