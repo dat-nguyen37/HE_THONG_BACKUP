@@ -1,20 +1,12 @@
 import { Request, Response, NextFunction } from 'express';
 import type { Schema } from 'joi';
 
-export interface ValidateOptions {
-  /**
-   * true (mặc định): gán `req.body = value` — bỏ trường thừa (stripUnknown), áp giá trị mặc định/ép kiểu của Joi.
-   * false: chỉ kiểm tra, giữ nguyên body gốc (một số route cũ có schema chưa khai báo đủ trường controller đọc).
-   */
-  assign?: boolean;
-}
-
 /**
- * Kiểm tra req.body bằng Joi (abortEarly: false, stripUnknown: true).
+ * Kiểm tra req.body bằng Joi (abortEarly: false, stripUnknown: true) rồi gán `req.body = value`
+ * (bỏ trường thừa, áp mặc định/ép kiểu) — service chỉ nhận trường đã khai báo trong schema.
  * Lỗi → 400 VALIDATION_ERROR, message = lỗi đầu tiên (form hiển thị được), details = mọi lỗi.
  */
-export function validateBody(schema: Schema, options: ValidateOptions = {}) {
-  const assign = options.assign !== false;
+export function validateBody(schema: Schema) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const { error, value } = schema.validate(req.body, { abortEarly: false, stripUnknown: true });
     if (error) {
@@ -25,7 +17,7 @@ export function validateBody(schema: Schema, options: ValidateOptions = {}) {
       });
       return;
     }
-    if (assign) req.body = value;
+    req.body = value;
     next();
   };
 }

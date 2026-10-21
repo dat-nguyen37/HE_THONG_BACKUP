@@ -160,3 +160,14 @@ backend/src/services/
 
 ### Files Modified:
 - `backend/src/modules/alert/services/alert.service.ts` - Dùng repository
+
+## Vá mass-assignment route email - Added 2026-10-21
+
+**Trạng thái:** done
+
+**Changes**
+- [2026-10-21T00:00:00+07:00] - Route email/2FA/restore - done - bỏ `{ assign: false }` (tuỳ chọn cũng bỏ khỏi `validateBody`). Trước đây `PUT /settings/email` (`{ ...dto }`) và `PUT /settings/recipients/:id` ghi nguyên body gốc vào model — gửi kèm `userId`/`createdBy`/`smtpPasswordEncrypted`/`isVerified` là ghi được. Đã đối chiếu: mọi trường frontend gửi đều có trong schema
+- [2026-10-21T00:00:00+07:00] - Kiểm tra - done - tạo/sửa người nhận tạm kèm `isVerified`, `createdBy` → bị bỏ; cập nhật thông báo 200; thiếu trường ở gửi thử email / 2FA verify / tạo khôi phục → 400. (Không đụng cấu hình SMTP thật)
+
+**Files Created/Modified**
+- backend: `middlewares/validate.middleware.ts`, `modules/{email,auth,restore}/routes/*.routes.ts`

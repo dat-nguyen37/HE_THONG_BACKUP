@@ -127,7 +127,7 @@ Ném `AppError` (và subclass) từ service — `backend/src/modules/auth/types/
 ### 5.4 Validation
 - Joi schema đặt trong `validators/*.validator.ts` (không viết inline trong route).
 - Tuỳ chọn: `{ abortEarly: false, stripUnknown: true }`, gán lại `req.body = value`.
-- Dùng `validateBody(schema)` trong `middlewares/validate.middleware.ts` (gán `req.body = value`, lỗi → 400 với message là lỗi đầu tiên). Không copy helper vào file route. 4 route cũ (2FA, email, retention, restore) đang dùng `{ assign: false }` để giữ body gốc — xem ROADMAP.
+- Dùng `validateBody(schema)` trong `middlewares/validate.middleware.ts` (gán `req.body = value`, lỗi → 400 với message là lỗi đầu tiên). Không copy helper vào file route. Service chỉ nhận trường có trong schema → **không** truyền thẳng `req.body`/`{ ...dto }` vào `Model.update` khi chưa qua `validateBody` (mass-assignment).
 
 ### 5.5 Auth & phân quyền
 - `authMiddleware.requireAuth` (Bearer JWT) → `req.user: TokenPayload`. Từ chối user `locked`/`inactive`.

@@ -174,7 +174,7 @@ Bảng màu B "Graphite + xanh dương" (người dùng chọn qua trang so sán
 - [x] `GET /api/dashboard/health` đọc trạng thái đã lưu thay vì kiểm tra trực tiếp mọi CSDL + SSH trong request (trước đây làm Tổng quan chậm 1,7s+ và kéo chậm API khác); cache kiểm tra sức khoẻ tách theo user (trước dùng chung một biến cho mọi user)
 - [x] Icon ẩn tới khi font tải — sửa lỗi kiểm tra font chạy trước khi stylesheet khai báo `@font-face` làm icon ẩn mãi; skeleton chạy bằng `transform` (CPU lúc tải giảm ~3 lần)
 - [x] Kho lưu trữ: `GET /api/files/stats` treo vô hạn khi MinIO không phản hồi (thẻ dung lượng trống mãi) → giới hạn 10s, trả `minioAvailable: false`; thẻ có skeleton, trạng thái lỗi và cảnh báo "MinIO không phản hồi"
-- [ ] Các lời gọi MinIO khác (upload/tải về/xoá) vẫn không có timeout — cân nhắc `requestHandler` timeout trong `config/minio.ts` (cẩn thận với upload multipart file lớn)
+- [x] Timeout cho mọi lời gọi MinIO — 2026-10-21: `config/minio.ts` `requestHandler { connectionTimeout: 5s, socketTimeout: 120s không có dữ liệu }`. Đo: không kết nối được → lỗi sau 16s, MinIO nhận kết nối nhưng treo → lỗi sau ~6 phút (3 lần thử × 120s, trước đây chờ mãi); 200 MB lên/xuống bình thường
 - [ ] Khi nhiều request song song, backend dev trên máy 4 nhân (CPU 100%) trả 2–7s dù gọi lẻ chỉ 10–500ms — cần đo lại trên server thật
 - [ ] Dải thống kê/biểu đồ nhỏ cho Khôi phục, Cảnh báo, Kho lưu trữ (cần API đếm theo trạng thái)
 
@@ -194,7 +194,8 @@ Bảng màu B "Graphite + xanh dương" (người dùng chọn qua trang so sán
 - [ ] Không có test (jest đã cài nhưng chưa có config/test) và không có ESLint/Prettier
 - [ ] Script `db:sync` trỏ tới `src/database/sync.ts` không tồn tại
 - [x] Helper `validate()` (9 bản copy) gom vào `middlewares/validate.middleware.ts` (`validateBody`); lỗi trả message là lỗi đầu tiên — 2026-10-21
-- [ ] 4 route cũ (`two-factor`, `email`, `retention`, `restore`) chưa gán `req.body = value` (đang `{ assign: false }` để giữ hành vi) → rà schema đủ trường rồi bật gán
+- [x] 4 route cũ (`two-factor`, `email`, `retention`, `restore`) nay gán `req.body = value`; bỏ tuỳ chọn `assign` — 2026-10-21. **Vá mass-assignment:** sửa quy tắc lưu giữ, cấu hình SMTP, người nhận email trước đây ghi nguyên body gốc vào model (gửi kèm `createdBy`, `connectionId`, cột mật khẩu mã hoá… là ghi được)
+- [ ] `GET /api/connections` trả mảng thuần (chưa theo chuẩn `{ items, total, page, totalPages }`) — frontend đang dùng mảng ở nhiều chỗ
 - [ ] Auth còn dùng `express-validator` → chuyển sang Joi cho đồng nhất
 - [x] `database/config.ts`: truy vấn `pg_database` tham số hoá + kiểm tra `DB_NAME` hợp lệ trước `CREATE DATABASE` — 2026-10-21
 - [x] SIGTERM/SIGINT `stop()` mọi scheduler (backup — gồm lịch FileSync —, retention, health-check, alert-check)

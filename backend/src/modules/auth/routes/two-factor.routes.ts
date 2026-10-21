@@ -6,10 +6,6 @@ import {
   disableTwoFactorSchema,
 } from "../validators/two-factor.validator";
 import { validateBody } from '../../../middlewares/validate.middleware';
-import type { Schema } from 'joi';
-
-// Giữ nguyên req.body gốc (route cũ chưa gán value) — xem ROADMAP nợ kỹ thuật
-const validate = (schema: Schema) => validateBody(schema, { assign: false });
 
 export const createTwoFactorRoutes = (): Router => {
   const router = Router();
@@ -22,12 +18,12 @@ export const createTwoFactorRoutes = (): Router => {
   router.post("/setup", controller.setup);
 
   // Verify and enable 2FA
-  router.post("/verify", validate(verifyTwoFactorSchema), controller.verify);
+  router.post("/verify", validateBody(verifyTwoFactorSchema), controller.verify);
 
   // Disable 2FA
   router.delete(
     "/disable",
-    validate(disableTwoFactorSchema),
+    validateBody(disableTwoFactorSchema),
     controller.disable
   );
 

@@ -188,3 +188,14 @@ MINIO_REGION=us-east-1
 **Files Created/Modified**
 - backend: `modules/file/{controllers/retention.controller,services/retention.service,repositories/retention.repository}.ts`
 - frontend: `services/retentionApi.ts`, `modules/files/hooks/useFiles.ts`, `modules/files/components/RetentionTab.tsx`
+
+## Timeout MinIO + vá mass-assignment quy tắc lưu giữ - Added 2026-10-21
+
+**Trạng thái:** done
+
+**Changes**
+- [2026-10-21T00:00:00+07:00] - Timeout MinIO - done - `s3Client` thêm `requestHandler: { connectionTimeout: 5_000, socketTimeout: 120_000 }`. socketTimeout tính theo thời gian không có dữ liệu nên file lớn không bị cắt. Đo với MinIO thật: upload 200 MB (multipart) 18s, tải về 8s, checksum khớp; endpoint không tới được → TimeoutError sau 16s (SDK thử 3 lần); server nhận kết nối nhưng không trả lời → TimeoutError sau 361s (3 × 120s)
+- [2026-10-21T00:00:00+07:00] - Retention - done - route bỏ `{ assign: false }`: `PUT /retention/:id` trước đây đưa nguyên body vào `retentionRepository.update` → ghi được `createdBy`, `connectionId`, `lastDeletedCount`… Nay chỉ nhận trường trong schema. Kiểm tra: tạo/sửa kèm trường lạ → bị bỏ, quy tắc vẫn thuộc user
+
+**Files Created/Modified**
+- backend: `config/minio.ts`, `modules/file/routes/retention.routes.ts`, `middlewares/validate.middleware.ts`

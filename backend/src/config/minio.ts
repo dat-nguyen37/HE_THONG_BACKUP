@@ -30,6 +30,12 @@ export const s3Client = new S3Client({
     secretAccessKey: MINIO_SECRET_KEY,
   },
   forcePathStyle: true, // Required for MinIO
+  // MinIO/Docker treo → lỗi thay vì request chờ vô hạn.
+  // socketTimeout là thời gian *không có dữ liệu* (không phải tổng thời gian) nên upload/tải file lớn vẫn chạy bình thường.
+  requestHandler: {
+    connectionTimeout: 5_000,
+    socketTimeout: 120_000,
+  },
 });
 
 /**

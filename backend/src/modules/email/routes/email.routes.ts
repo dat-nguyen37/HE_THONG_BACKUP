@@ -11,15 +11,11 @@ import {
   testEmailSchema,
 } from "../validators/email.validator";
 import { validateBody } from '../../../middlewares/validate.middleware';
-import type { Schema } from 'joi';
 
 /**
  * Email Routes
  * API endpoints cho email notification settings
  */
-
-// Giữ nguyên req.body gốc (route cũ chưa gán value) — xem ROADMAP nợ kỹ thuật
-const validate = (schema: Schema) => validateBody(schema, { assign: false });
 
 export const createEmailRoutes = (): Router => {
   const router = Router();
@@ -36,13 +32,13 @@ export const createEmailRoutes = (): Router => {
   router.get("/email", controller.getEmailConfig);
   router.put(
     "/email",
-    validate(updateEmailConfigSchema),
+    validateBody(updateEmailConfigSchema),
     controller.updateEmailConfig,
   );
   router.delete("/email", controller.deleteEmailConfig);
   router.post(
     "/email/test",
-    validate(testEmailSchema),
+    validateBody(testEmailSchema),
     controller.testEmail,
   );
 
@@ -53,12 +49,12 @@ export const createEmailRoutes = (): Router => {
   router.get("/recipients/:id", controller.getRecipientById);
   router.post(
     "/recipients",
-    validate(createEmailRecipientSchema),
+    validateBody(createEmailRecipientSchema),
     controller.createRecipient,
   );
   router.put(
     "/recipients/:id",
-    validate(updateEmailRecipientSchema),
+    validateBody(updateEmailRecipientSchema),
     controller.updateRecipient,
   );
   router.patch("/recipients/:id/toggle", controller.toggleRecipient);
@@ -70,7 +66,7 @@ export const createEmailRoutes = (): Router => {
   router.get("/notifications", controller.getNotificationPreferences);
   router.put(
     "/notifications",
-    validate(updateNotificationPreferenceSchema),
+    validateBody(updateNotificationPreferenceSchema),
     controller.updateNotificationPreferences,
   );
 
