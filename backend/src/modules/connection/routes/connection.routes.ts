@@ -7,32 +7,8 @@ import {
   updateConnectionSchema,
   testConnectionSchema,
 } from '../validators/connection.validator';
+import { validateBody as validate } from '../../../middlewares/validate.middleware';
 
-/**
- * Validation middleware (inline since we don't have a shared one)
- */
-const validate = (schema: any) => {
-  return (req: any, res: any, next: any) => {
-    const { error, value } = schema.validate(req.body, {
-      abortEarly: false,
-      stripUnknown: true,
-    });
-
-    if (error) {
-      const errors = error.details.map((detail: any) => ({
-        field: detail.path.join('.'),
-        message: detail.message,
-      }));
-      return res.status(400).json({
-        success: false,
-        error: { code: 'VALIDATION_ERROR', message: 'Validation failed', details: errors },
-      });
-    }
-
-    req.body = value;
-    next();
-  };
-};
 
 /**
  * Connection Routes

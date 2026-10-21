@@ -14,25 +14,8 @@ import {
   createDirectorySchema,
   setPermissionsSchema,
 } from '../validators/ssh.validator'
+import { validateBody as validate } from '../../../middlewares/validate.middleware';
 
-const validate = (schema: any) => {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const { error, value } = schema.validate(req.body, { abortEarly: false, stripUnknown: true })
-    if (error) {
-      const errors = error.details.map((d: any) => ({
-        field: d.path.join('.'),
-        message: d.message,
-      }))
-      res.status(400).json({
-        success: false,
-        error: { code: 'VALIDATION_ERROR', message: 'Validation failed', details: errors },
-      })
-      return
-    }
-    req.body = value
-    next()
-  }
-}
 
 export const createSshRoutes = (): Router => {
   const router = Router()

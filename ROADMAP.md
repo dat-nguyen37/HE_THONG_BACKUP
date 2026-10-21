@@ -192,7 +192,8 @@ Bảng màu B "Graphite + xanh dương" (người dùng chọn qua trang so sán
 ### Backend
 - [ ] Không có test (jest đã cài nhưng chưa có config/test) và không có ESLint/Prettier
 - [ ] Script `db:sync` trỏ tới `src/database/sync.ts` không tồn tại
-- [ ] Helper `validate()` bị copy ở nhiều file route → gom vào `middlewares/validate.middleware.ts`; một số schema Joi filesync đang viết inline trong route
+- [x] Helper `validate()` (9 bản copy) gom vào `middlewares/validate.middleware.ts` (`validateBody`); lỗi trả message là lỗi đầu tiên — 2026-10-21
+- [ ] 4 route cũ (`two-factor`, `email`, `retention`, `restore`) chưa gán `req.body = value` (đang `{ assign: false }` để giữ hành vi) → rà schema đủ trường rồi bật gán
 - [ ] Auth còn dùng `express-validator` → chuyển sang Joi cho đồng nhất
 - [x] `database/config.ts`: truy vấn `pg_database` tham số hoá + kiểm tra `DB_NAME` hợp lệ trước `CREATE DATABASE` — 2026-10-21
 - [x] SIGTERM/SIGINT `stop()` mọi scheduler (backup — gồm lịch FileSync —, retention, health-check, alert-check)

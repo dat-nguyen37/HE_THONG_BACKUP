@@ -8,19 +8,8 @@ import {
   updateCloudSourceSchema,
   testSourceConnectionSchema,
 } from '../validators/filesync.validator';
+import { validateBody as validate } from '../../../middlewares/validate.middleware';
 
-const validate = (schema: any) => {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const { error, value } = schema.validate(req.body, { abortEarly: false, stripUnknown: true });
-    if (error) {
-      const errors = error.details.map((d: any) => ({ field: d.path.join('.'), message: d.message }));
-      res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: errors[0]?.message || 'Dữ liệu không hợp lệ', details: errors } });
-      return;
-    }
-    req.body = value;
-    next();
-  };
-};
 
 export const createFileSyncSourceRoutes = (): Router => {
   const router = Router();
