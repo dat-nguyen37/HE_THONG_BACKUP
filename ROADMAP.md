@@ -192,14 +192,15 @@ Bảng màu B "Graphite + xanh dương" (người dùng chọn qua trang so sán
 
 ### Backend
 - [ ] Không có test (jest đã cài nhưng chưa có config/test) và không có ESLint/Prettier
-- [ ] Script `db:sync` trỏ tới `src/database/sync.ts` không tồn tại
+- [x] Bỏ script `db:sync` (trỏ tới file không tồn tại; DB tự sync khi khởi động) — 2026-10-21
 - [x] Helper `validate()` (9 bản copy) gom vào `middlewares/validate.middleware.ts` (`validateBody`); lỗi trả message là lỗi đầu tiên — 2026-10-21
 - [x] 4 route cũ (`two-factor`, `email`, `retention`, `restore`) nay gán `req.body = value`; bỏ tuỳ chọn `assign` — 2026-10-21. **Vá mass-assignment:** sửa quy tắc lưu giữ, cấu hình SMTP, người nhận email trước đây ghi nguyên body gốc vào model (gửi kèm `createdBy`, `connectionId`, cột mật khẩu mã hoá… là ghi được)
 - [ ] `GET /api/connections` trả mảng thuần (chưa theo chuẩn `{ items, total, page, totalPages }`) — frontend đang dùng mảng ở nhiều chỗ
 - [ ] Auth còn dùng `express-validator` → chuyển sang Joi cho đồng nhất
 - [x] `database/config.ts`: truy vấn `pg_database` tham số hoá + kiểm tra `DB_NAME` hợp lệ trước `CREATE DATABASE` — 2026-10-21
 - [x] SIGTERM/SIGINT `stop()` mọi scheduler (backup — gồm lịch FileSync —, retention, health-check, alert-check)
-- [ ] Chưa có module config tập trung; `PORT` mặc định 8080 nhưng `.env.example` ghi 3000; biến `SMTP_*`, `REDIS_*`, `JWT_*_EXPIRES_IN` trong `.env.example` không dùng; bỏ dependency `redis` không dùng
+- [x] `.env.example` khớp với biến code thực sự đọc (PORT 8080, CORS 3000; thêm `TRUST_PROXY`, `MINIO_PUBLIC_ENDPOINT`, `STORAGE_CAPACITY_GB`, `BACKUP_DIR`; bỏ `SMTP_*`, `REDIS_*`, `JWT_*_EXPIRES_IN`); gỡ dependency `redis` — 2026-10-21
+- [ ] Chưa có module config tập trung (env đọc rải rác, mặc định lặp ở nhiều file — vd. `STORAGE_CAPACITY_GB`, `BACKUP_DIR`)
 - [x] File rác: `backend/20`, `backend/30`, `frontend/20`, `frontend/30`, `frontend/tsconfig.tsbuildinfo` — đã xoá, thêm `*.tsbuildinfo` vào `.gitignore` (2026-10-19)
 - [ ] Cân nhắc logger có cấp độ (pino/winston) thay `console.log`
 
