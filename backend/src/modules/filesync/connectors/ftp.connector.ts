@@ -1,4 +1,5 @@
-import ftp from 'basic-ftp';
+// basic-ftp không có default export (import default → undefined, mọi kết nối FTP đều lỗi)
+import * as ftp from 'basic-ftp';
 import { Readable } from 'stream';
 import { PassThrough } from 'stream';
 
@@ -16,7 +17,10 @@ export interface FtpConfig {
   username: string;
   password: string;
   basePath?: string;
-  secure?: boolean;
+  /** true = FTPS tường minh (AUTH TLS, thường cổng 21) · 'implicit' = FTPS ngầm định (thường cổng 990) */
+  secure?: boolean | 'implicit';
+  /** Chấp nhận chứng chỉ tự ký (NAS nội bộ) — chỉ bật khi tin mạng nội bộ */
+  allowSelfSigned?: boolean;
 }
 
 /**
@@ -47,9 +51,14 @@ class FtpConnector {
         user: this.config.username,
         password: this.config.password,
         secure: this.config.secure || false,
+        ...(this.config.secure && this.config.allowSelfSigned ? { secureOptions: { rejectUnauthorized: false } } : {}),
       });
-    } catch (err) {
-      throw new Error(`FTP connection failed: ${err}`);
+    } catch (err: any) {
+      const msg = String(err?.message || err);
+      if (this.config.secure && /self[- ]signed|certificate|unable to verify/i.test(msg)) {
+        throw new Error(`FTPS: chứng chỉ TLS của máy chủ không hợp lệ (${msg}). Nếu là NAS nội bộ dùng chứng chỉ tự ký, bật "Chấp nhận chứng chỉ tự ký".`);
+      }
+      throw new Error(`FTP connection failed: ${msg}`);
     }
   }
 

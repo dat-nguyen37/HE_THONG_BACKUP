@@ -20,6 +20,8 @@ export interface CreateCloudSourceDTO {
   google_connect_token?: string; // Google Drive OAuth (từ /api/filesync/google)
   gdrive_drive_id?: string;
   gdrive_root_folder_id?: string;
+  ftp_tls_mode?: 'none' | 'explicit' | 'implicit' | null;
+  ftp_allow_self_signed?: boolean;
 }
 
 export interface UpdateCloudSourceDTO {
@@ -39,6 +41,8 @@ export interface UpdateCloudSourceDTO {
   google_connect_token?: string;
   gdrive_drive_id?: string;
   gdrive_root_folder_id?: string;
+  ftp_tls_mode?: 'none' | 'explicit' | 'implicit' | null;
+  ftp_allow_self_signed?: boolean;
   is_active?: boolean;
 }
 
@@ -56,6 +60,8 @@ export interface CloudSourceResponse {
   gdrive_account_email: string | null;
   gdrive_drive_id: string | null;
   gdrive_root_folder_id: string | null;
+  ftp_tls_mode: 'explicit' | 'implicit' | null;
+  ftp_allow_self_signed: boolean;
   status: string;
   last_tested_at: string | null;
   last_test_status: string | null;
@@ -84,6 +90,8 @@ export interface TestSourceConnectionDTO {
   google_connect_token?: string;
   gdrive_drive_id?: string;
   gdrive_root_folder_id?: string;
+  ftp_tls_mode?: 'none' | 'explicit' | 'implicit' | null;
+  ftp_allow_self_signed?: boolean;
 }
 
 export interface TestConnectionResult {

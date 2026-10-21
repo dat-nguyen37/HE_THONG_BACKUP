@@ -33,6 +33,8 @@ export interface ConnectorConfig {
   gdriveCredentials?: string;
   gdriveDriveId?: string | null;
   gdriveRootFolderId?: string | null;
+  ftpTlsMode?: 'explicit' | 'implicit' | null;
+  ftpAllowSelfSigned?: boolean;
 }
 
 /**
@@ -58,6 +60,8 @@ export function createConnector(config: ConnectorConfig): Connector {
         username: config.username!,
         password: config.password!,
         basePath: config.basePath,
+        secure: config.ftpTlsMode === 'implicit' ? 'implicit' : config.ftpTlsMode === 'explicit',
+        allowSelfSigned: !!config.ftpAllowSelfSigned,
       });
 
     case 's3':
@@ -96,6 +100,8 @@ export function createSourceConnector(source: FileSyncSource): Connector {
     bucket: source.bucket || undefined,
     region: source.region || undefined,
     endpoint: source.endpoint || undefined,
+    ftpTlsMode: source.ftpTlsMode,
+    ftpAllowSelfSigned: source.ftpAllowSelfSigned,
     // basePath: source.basePath || undefined,
   };
 

@@ -144,7 +144,8 @@
 - [ ] Module Users: quản lý tài khoản — **chưa có gì** (cả backend lẫn frontend; thư mục rỗng đã xoá)
 - [x] FileSync: kho **Google Drive** (nguồn + đích) — service account + Shared Drive, hoặc tài khoản Google qua OAuth; upload resumable chép tiếp khi đứt mạng (`plan/11-filesync-gdrive-plan.md`) — 2026-10-19
 - [ ] Google Drive: kiểm tra với tài khoản Google thật (mới test bằng server Drive giả + giả lập OAuth); tạo OAuth client và điền `GOOGLE_CLIENT_*` ở môi trường thật
-- [ ] FTP: thêm tuỳ chọn FTPS (connector đã có `secure`, form chưa có)
+- [x] FTP: FTPS tường minh (AUTH TLS) / ngầm định (990) + tuỳ chọn chấp nhận chứng chỉ tự ký — 2026-10-21
+- [x] **Lỗi có sẵn:** `import ftp from 'basic-ftp'` → `undefined` (thư viện không có default export) nên **mọi kho FTP đều không kết nối được** → `import * as ftp` — 2026-10-21
 - [ ] (Giai đoạn 2) Phân quyền chi tiết RBAC; nguồn FileSync mở rộng (OneDrive, Azure Blob)
 
 ## D. Thiết kế lại giao diện (theo DESIGN.md) — xong 2026-10-19

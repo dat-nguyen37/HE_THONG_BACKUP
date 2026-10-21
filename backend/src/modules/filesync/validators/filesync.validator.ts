@@ -48,6 +48,8 @@ export const createCloudSourceSchema = Joi.object({
   access_key: Joi.string().max(255).optional().allow(null, ""),
   secret_key: Joi.string().max(255).optional().allow(null, ""),
   base_path: Joi.string().max(1000).optional().allow(null, ""),
+  ftp_tls_mode: Joi.string().valid("none", "explicit", "implicit").optional().allow(null, ""),
+  ftp_allow_self_signed: Joi.boolean().optional(),
   // Google Drive
   gdrive_auth_type: Joi.string().valid("service_account", "oauth").optional().allow(null, ""),
   service_account_json: Joi.string().max(20000).optional().allow(null, ""),
@@ -110,6 +112,8 @@ export const updateCloudSourceSchema = Joi.object({
   access_key: Joi.string().max(255).optional().allow(null, ""),
   secret_key: Joi.string().max(255).optional().allow(null, ""),
   base_path: Joi.string().max(1000).optional().allow(null, ""),
+  ftp_tls_mode: Joi.string().valid("none", "explicit", "implicit").optional().allow(null, ""),
+  ftp_allow_self_signed: Joi.boolean().optional(),
   // Google Drive
   gdrive_auth_type: Joi.string().valid("service_account", "oauth").optional().allow(null, ""),
   service_account_json: Joi.string().max(20000).optional().allow(null, ""),
@@ -136,6 +140,8 @@ export const testSourceConnectionSchema = Joi.object({
   access_key: Joi.string().max(255).optional().allow(null, ""),
   secret_key: Joi.string().max(255).optional().allow(null, ""),
   base_path: Joi.string().max(1000).optional().allow(null, ""),
+  ftp_tls_mode: Joi.string().valid("none", "explicit", "implicit").optional().allow(null, ""),
+  ftp_allow_self_signed: Joi.boolean().optional(),
   // Google Drive
   gdrive_auth_type: Joi.string().valid("service_account", "oauth").optional().allow(null, ""),
   service_account_json: Joi.string().max(20000).optional().allow(null, ""),

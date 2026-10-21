@@ -56,7 +56,16 @@ function gdriveCredentialFields(data: any, userId: string, consume: boolean): Re
   return out;
 }
 
-const GDRIVE_INPUT_KEYS = ['gdrive_auth_type', 'service_account_json', 'google_connect_token', 'gdrive_drive_id', 'gdrive_root_folder_id'];
+/** ftp_tls_mode / ftp_allow_self_signed từ form → trường model */
+function ftpTlsFields(data: any): Record<string, any> {
+  const out: Record<string, any> = {};
+  if (data.ftp_tls_mode !== undefined) out.ftpTlsMode = data.ftp_tls_mode === 'explicit' || data.ftp_tls_mode === 'implicit' ? data.ftp_tls_mode : null;
+  if (data.ftp_allow_self_signed !== undefined) out.ftpAllowSelfSigned = !!data.ftp_allow_self_signed;
+  return out;
+}
+
+/** Trường chỉ có trong form (đã chuyển sang cột model) — bỏ khỏi dữ liệu ghi DB */
+const FORM_ONLY_KEYS = ['ftp_tls_mode', 'ftp_allow_self_signed', 'gdrive_auth_type', 'service_account_json', 'google_connect_token', 'gdrive_drive_id', 'gdrive_root_folder_id'];
 
 function toResponse(source: any): CloudSourceResponse {
   return {
@@ -73,6 +82,8 @@ function toResponse(source: any): CloudSourceResponse {
     gdrive_account_email: source.gdriveAccountEmail || null,
     gdrive_drive_id: source.gdriveDriveId || null,
     gdrive_root_folder_id: source.gdriveRootFolderId || null,
+    ftp_tls_mode: source.ftpTlsMode || null,
+    ftp_allow_self_signed: !!source.ftpAllowSelfSigned,
     status: source.status || 'unknown',
     last_tested_at: source.lastTestedAt?.toISOString() || null,
     last_test_status: source.lastTestStatus || null,
@@ -136,7 +147,8 @@ const filesyncSourceService = {
     if (data.type === 'gdrive') {
       Object.assign(createData, gdriveCredentialFields(data, userId, true));
     }
-    for (const k of GDRIVE_INPUT_KEYS) delete createData[k];
+    if (data.type === 'ftp') Object.assign(createData, ftpTlsFields(data));
+    for (const k of FORM_ONLY_KEYS) delete createData[k];
 
     const source = await filesyncSourceRepository.create(createData);
     return toResponse(source);
@@ -181,12 +193,13 @@ const filesyncSourceService = {
       delete updateData.secret_key;
     }
 
-    if (GDRIVE_INPUT_KEYS.some((k) => (data as any)[k] !== undefined)) {
+    if (FORM_ONLY_KEYS.some((k) => (data as any)[k] !== undefined)) {
       const existing = await filesyncSourceRepository.findById(id, userId);
       if (!existing) throw new NotFoundError('Cloud source not found');
       if (existing.type === 'gdrive') Object.assign(updateData, gdriveCredentialFields(data, userId, true));
     }
-    for (const k of GDRIVE_INPUT_KEYS) delete updateData[k];
+    Object.assign(updateData, ftpTlsFields(data));
+    for (const k of FORM_ONLY_KEYS) delete updateData[k];
 
     const source = await filesyncSourceRepository.update(id, userId, updateData);
     if (!source) throw new NotFoundError('Cloud source not found');
@@ -217,7 +230,20 @@ const filesyncSourceService = {
         bucket: source.bucket,
         region: source.region,
         endpoint: source.endpoint,
+        ftpTlsMode: source.ftpTlsMode,
+        ftpAllowSelfSigned: source.ftpAllowSelfSigned,
       };
+
+      // FTPS: form đang sửa có thể đổi chế độ TLS → test theo giá trị form
+      if (source.type === 'ftp') {
+        const t = ftpTlsFields(data);
+        for (const k of ['ftpTlsMode', 'ftpAllowSelfSigned'] as const) {
+          if (t[k] !== undefined && t[k] !== config[k]) {
+            config[k] = t[k];
+            usesFormOverrides = true;
+          }
+        }
+      }
 
       // Decrypt password if exists
       if (source.passwordEncrypted && source.passwordIv && source.passwordTag) {
@@ -306,6 +332,7 @@ const filesyncSourceService = {
         endpoint: data.endpoint,
         accessKey: data.access_key,
         secretKey: data.secret_key,
+        ...ftpTlsFields(data),
       };
       if (data.type === 'gdrive') {
         const f = gdriveCredentialFields(data, userId || '', false);

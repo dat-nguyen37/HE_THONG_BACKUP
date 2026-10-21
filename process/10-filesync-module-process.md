@@ -376,3 +376,18 @@ Lịch sử (Runs)      - Lịch sử chạy (execution history)
 **Files Created/Modified**
 - backend: `database/models/FileSyncSource.ts`, `modules/filesync/connectors/{gdrive.connector,index}.ts`, `modules/filesync/services/{filesync-google-auth,filesync-source,filesync-engine}.service.ts`, `modules/filesync/controllers/filesync-google.controller.ts`, `modules/filesync/routes/{filesync-google,filesync-source}.routes.ts`, `modules/filesync/validators/filesync.validator.ts`, `modules/filesync/types/index.ts`, `index.ts`, `.env.example`
 - frontend: `services/filesyncApi.ts`, `modules/filesync/{constants.ts,hooks/useFileSync.ts}`, `modules/filesync/components/{GDriveFields,StorageTargetFormModal,StorageTargetsTab}.tsx`
+
+
+## FTPS + sửa import basic-ftp - Added 2026-10-21
+
+**Trạng thái:** done
+
+**Changes**
+- [2026-10-21T00:00:00+07:00] - Sửa lỗi - done - `ftp.connector.ts` dùng `import ftp from 'basic-ftp'` nhưng thư viện chỉ có named export (`__esModule: true`, không `default`) → `ftp.Client` undefined, mọi kết nối FTP lỗi "Cannot read properties of undefined (reading 'Client')". Đổi sang `import * as ftp`
+- [2026-10-21T00:00:00+07:00] - FTPS - done - cột `filesync_sources.ftp_tls_mode` (`explicit` | `implicit` | null) + `ftp_allow_self_signed` (mặc định false); connector truyền `secure` + `secureOptions.rejectUnauthorized=false` khi chấp nhận chứng chỉ tự ký; lỗi chứng chỉ → thông báo tiếng Việt gợi ý bật tuỳ chọn
+- [2026-10-21T00:00:00+07:00] - Form - done - ô "Mã hoá" cho FTP (thường / tường minh / ngầm định — tự đổi cổng 21 ↔ 990), checkbox chứng chỉ tự ký
+- [2026-10-21T00:00:00+07:00] - Kiểm tra - done - server ftp-srv thử (chứng chỉ tự ký): FTP thường, tường minh (từ chối cert tự ký / chấp nhận), ngầm định, sai mật khẩu; chép 2,5 MB qua engine (.part + đổi tên) và đọc tiếp từ giữa file cho cả 2 chế độ; tạo/sửa/test theo source_id qua API
+
+**Files Created/Modified**
+- backend: `database/models/FileSyncSource.ts`, `modules/filesync/connectors/{ftp.connector,index}.ts`, `modules/filesync/services/filesync-source.service.ts`, `modules/filesync/validators/filesync.validator.ts`, `modules/filesync/types/index.ts`
+- frontend: `services/filesyncApi.ts`, `modules/filesync/components/StorageTargetFormModal.tsx`, `modules/filesync/constants.ts`

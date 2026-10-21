@@ -30,6 +30,8 @@ interface FileSyncSourceAttributes {
   gdriveAccountEmail: string | null;
   gdriveDriveId: string | null;
   gdriveRootFolderId: string | null;
+  ftpTlsMode: 'explicit' | 'implicit' | null;
+  ftpAllowSelfSigned: boolean;
   status: string;
   lastTestedAt: Date | null;
   lastTestStatus: string | null;
@@ -49,6 +51,7 @@ type FileSyncSourceCreationAttributes = Optional<
   'secretKeyEncrypted' | 'secretKeyIv' | 'secretKeyTag' |
   'gdriveAuthType' | 'gdriveCredentialsEncrypted' | 'gdriveCredentialsIv' | 'gdriveCredentialsTag' |
   'gdriveAccountEmail' | 'gdriveDriveId' | 'gdriveRootFolderId' |
+  'ftpTlsMode' | 'ftpAllowSelfSigned' |
   'status' | 'lastTestedAt' | 'lastTestStatus' | 'isActive' | 'lastSyncedAt' | 'createdAt' | 'updatedAt'
 >;
 
@@ -83,6 +86,9 @@ class FileSyncSource extends Model<FileSyncSourceAttributes, FileSyncSourceCreat
   declare gdriveAccountEmail: string | null;
   declare gdriveDriveId: string | null;
   declare gdriveRootFolderId: string | null;
+  // FTPS: null = FTP thường (không mã hoá)
+  declare ftpTlsMode: 'explicit' | 'implicit' | null;
+  declare ftpAllowSelfSigned: boolean;
   declare status: string;
   declare lastTestedAt: Date | null;
   declare lastTestStatus: string | null;
@@ -207,6 +213,15 @@ FileSyncSource.init(
     gdriveRootFolderId: {
       type: DataTypes.STRING(255),
       allowNull: true,
+    },
+    ftpTlsMode: {
+      type: DataTypes.STRING(10),
+      allowNull: true,
+    },
+    ftpAllowSelfSigned: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
     },
     status: {
       type: DataTypes.STRING(50),

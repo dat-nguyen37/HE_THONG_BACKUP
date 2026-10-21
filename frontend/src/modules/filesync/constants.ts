@@ -20,7 +20,7 @@ export const TARGET_TYPE_GUIDE: Record<CloudSourceType, { summary: string; serve
     example: "Máy chủ 103.12.34.56 · cổng 22 · tài khoản backup · mật khẩu hoặc private key",
   },
   ftp: {
-    summary: "Chép qua FTP (cổng 21). Không mã hoá — mật khẩu và dữ liệu đi dạng rõ, chỉ nên dùng trong mạng nội bộ.",
+    summary: "Chép qua FTP (cổng 21). Mặc định không mã hoá — bật FTPS nếu máy chủ hỗ trợ, nếu không chỉ nên dùng trong mạng nội bộ.",
     servers: [
       "Windows Server có IIS FTP hoặc FileZilla Server",
       "Shared hosting chỉ cho FTP (cPanel, DirectAdmin, Plesk)",
@@ -28,7 +28,7 @@ export const TARGET_TYPE_GUIDE: Record<CloudSourceType, { summary: string; serve
       "NAS, đầu ghi camera, thiết bị chỉ hỗ trợ FTP",
     ],
     example: "Máy chủ 192.168.1.50 · cổng 21 · tài khoản ftpuser · mật khẩu",
-    note: "Máy đích có SSH thì chọn SFTP thay vì FTP.",
+    note: "Máy đích có SSH thì chọn SFTP thay vì FTP. FTPS: chọn ở ô Mã hoá bên dưới.",
   },
   s3: {
     summary: "Lưu vào bucket của dịch vụ lưu trữ đối tượng tương thích S3. Không cần máy chủ riêng.",

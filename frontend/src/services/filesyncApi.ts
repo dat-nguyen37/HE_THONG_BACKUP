@@ -29,6 +29,9 @@ export interface CloudSource {
   gdrive_account_email: string | null
   gdrive_drive_id: string | null
   gdrive_root_folder_id: string | null
+  /** FTPS: null = FTP thường */
+  ftp_tls_mode: 'explicit' | 'implicit' | null
+  ftp_allow_self_signed: boolean
   status: string
   last_tested_at: string | null
   last_test_status: string | null
@@ -39,7 +42,8 @@ export interface CloudSource {
 }
 
 /** Trường nhập (secret không bao giờ được trả về từ API) */
-export interface CloudSourceInput extends Partial<Omit<CloudSource, 'gdrive_account_email'>> {
+export interface CloudSourceInput extends Partial<Omit<CloudSource, 'gdrive_account_email' | 'ftp_tls_mode'>> {
+  ftp_tls_mode?: 'none' | 'explicit' | 'implicit'
   password?: string
   private_key?: string
   access_key?: string

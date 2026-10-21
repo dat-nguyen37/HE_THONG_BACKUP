@@ -4,7 +4,7 @@ import { useCreateSource, useUpdateSource, useTestSource } from "../hooks/useFil
 import Modal from "../../../shared/components/Modal";
 import Button from "../../../shared/components/Button";
 import Tabs from "../../../shared/components/Tabs";
-import { Field, Input, PasswordInput, Textarea } from "../../../shared/components/Field";
+import { Checkbox, Field, Input, PasswordInput, Select, Textarea } from "../../../shared/components/Field";
 import { ErrorState } from "../../../shared/components/States";
 import Icon from "../../../shared/components/Icon";
 import { errorMessage, useToast } from "../../../shared/providers/ToastProvider";
@@ -31,6 +31,8 @@ interface FormState extends GDriveFormState {
   endpoint: string;
   access_key: string;
   secret_key: string;
+  ftp_tls_mode: "none" | "explicit" | "implicit";
+  ftp_allow_self_signed: boolean;
 }
 
 function initial(src: CloudSource | null): FormState {
@@ -47,6 +49,8 @@ function initial(src: CloudSource | null): FormState {
     endpoint: src?.endpoint ?? "",
     access_key: "",
     secret_key: "",
+    ftp_tls_mode: src?.ftp_tls_mode ?? "none",
+    ftp_allow_self_signed: src?.ftp_allow_self_signed ?? false,
     ...initialGDrive(src),
   };
 }
@@ -208,6 +212,40 @@ function TargetForm({ editing, onClose }: Omit<Props, "open">) {
                 {(id) => <PasswordInput id={id} autoComplete="new-password" value={form.password} placeholder={keepPlaceholder} onChange={(e) => set("password", e.target.value)} />}
               </Field>
             </div>
+            {form.type === "ftp" && (
+              <div className="flex flex-col gap-3 rounded-lg border border-outline-variant bg-surface-container px-3.5 py-3">
+                <Field label="Mã hoá" hint={form.ftp_tls_mode === "none" ? "Mật khẩu và dữ liệu đi dạng rõ — chỉ dùng trong mạng nội bộ." : "Máy chủ phải bật FTPS (FileZilla Server, IIS, vsftpd ssl_enable, NAS)."}>
+                  {(id) => (
+                    <Select
+                      id={id}
+                      value={form.ftp_tls_mode}
+                      onChange={(e) => {
+                        const mode = e.target.value as FormState["ftp_tls_mode"];
+                        // Đổi cổng mặc định theo chế độ (chỉ khi đang dùng cổng mặc định)
+                        setForm((f) => ({
+                          ...f,
+                          ftp_tls_mode: mode,
+                          port: mode === "implicit" && f.port === 21 ? 990 : mode !== "implicit" && f.port === 990 ? 21 : f.port,
+                        }));
+                        setTestResult(null);
+                      }}
+                    >
+                      <option value="none">Không mã hoá (FTP thường)</option>
+                      <option value="explicit">FTPS tường minh — AUTH TLS (cổng 21)</option>
+                      <option value="implicit">FTPS ngầm định (cổng 990)</option>
+                    </Select>
+                  )}
+                </Field>
+                {form.ftp_tls_mode !== "none" && (
+                  <Checkbox
+                    checked={form.ftp_allow_self_signed}
+                    onChange={(e) => set("ftp_allow_self_signed", e.target.checked)}
+                    label="Chấp nhận chứng chỉ tự ký"
+                    description="Cho NAS / máy chủ nội bộ không có chứng chỉ hợp lệ. Vẫn mã hoá nhưng không xác minh danh tính máy chủ."
+                  />
+                )}
+              </div>
+            )}
             {form.type === "sftp" && (
               <Field label="Private key (tuỳ chọn)" hint={isEdit ? "Để trống = giữ khoá cũ. Dùng thay cho mật khẩu." : "Dán khoá OpenSSH/PEM nếu đăng nhập bằng khoá thay cho mật khẩu."}>
                 {(id) => (
