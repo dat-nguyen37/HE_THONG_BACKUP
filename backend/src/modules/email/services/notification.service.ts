@@ -7,6 +7,38 @@ import {
   NotificationType,
 } from "../types/email.types";
 
+const HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * Giới hạn số thông báo email mỗi giờ (maxEmailsPerHour, theo từng user, cửa sổ trượt 1 giờ).
+ * Đếm theo sự kiện (1 thông báo gửi cho nhiều người nhận vẫn tính 1). Trong bộ nhớ — khởi động lại thì đếm lại.
+ */
+const sentLog = new Map<string, number[]>();
+const suppressedCount = new Map<string, number>();
+
+/** true = được gửi (và ghi nhận lần gửi); false = đã vượt giới hạn */
+export function takeEmailQuota(userId: string, maxPerHour: number, now = Date.now()): boolean {
+  const recent = (sentLog.get(userId) ?? []).filter((t) => now - t < HOUR_MS);
+  if (maxPerHour > 0 && recent.length >= maxPerHour) {
+    sentLog.set(userId, recent);
+    suppressedCount.set(userId, (suppressedCount.get(userId) ?? 0) + 1);
+    return false;
+  }
+  recent.push(now);
+  sentLog.set(userId, recent);
+  return true;
+}
+
+/** Số thông báo đã bị bỏ qua từ lần gửi trước (đọc xong thì đặt lại 0) */
+export function takeSuppressedCount(userId: string): number {
+  const n = suppressedCount.get(userId) ?? 0;
+  suppressedCount.delete(userId);
+  return n;
+}
+
+const escapeHtml = (s: unknown) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
 /**
  * Notification Service
  * Xử lý logic gửi thông báo email cho backup/restore events
@@ -113,6 +145,21 @@ const notificationService = {
   },
 
   /**
+   * Lịch chạy bị lỡ lượt (backend ngừng/quá tải lúc đến giờ) — scheduler vẫn chạy bù ngay sau đó
+   */
+  async notifyScheduleMissed(
+    data: { scheduleName: string; scheduledAt: Date; delayMinutes: number },
+    userId: string,
+  ): Promise<void> {
+    await this.sendNotification(
+      userId,
+      "schedule_missed",
+      `⏰ Lịch chạy bị lỡ: ${data.scheduleName}`,
+      this.renderScheduleMissedTemplate(data),
+    );
+  },
+
+  /**
    * Gửi notification nội bộ
    */
   async sendNotification(
@@ -129,6 +176,19 @@ const notificationService = {
       if (!isEnabled) {
         console.log(`📧 Notification ${notificationType} disabled for user ${userId}`);
         return;
+      }
+
+      // 1.5 Giới hạn số email mỗi giờ
+      if (!takeEmailQuota(userId, prefs.maxEmailsPerHour)) {
+        console.log(`📧 Bỏ qua ${notificationType}: đã đạt ${prefs.maxEmailsPerHour} thông báo/giờ (user ${userId})`);
+        return;
+      }
+      const suppressed = takeSuppressedCount(userId);
+      if (suppressed > 0) {
+        html = html.replace(
+          /<body([^>]*)>/i,
+          `<body$1><p style="max-width:600px;margin:0 auto 12px;padding:10px 14px;background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;color:#92400e;font-family:Arial,sans-serif;font-size:13px;">Đã bỏ qua ${suppressed} thông báo trong giờ qua do vượt giới hạn ${prefs.maxEmailsPerHour} email/giờ (Cài đặt → Thông báo). Xem đầy đủ ở trang Cảnh báo / lịch sử sao lưu.</p>`,
+        );
       }
 
       // 2. Get active recipients for this notification type
@@ -184,6 +244,8 @@ const notificationService = {
         return prefs.notifyOnRestoreSuccess;
       case "restore_failure":
         return prefs.notifyOnRestoreFailure;
+      case "schedule_missed":
+        return prefs.notifyOnScheduleMissed;
       default:
         return false;
     }
@@ -382,6 +444,31 @@ ${data.errorMessage || 'No error message available'}
             <p style="color: #9ca3af; font-size: 12px; margin: 0;">
               InfraHub - Automated Database Backup
             </p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+  },
+
+  renderScheduleMissedTemplate(data: { scheduleName: string; scheduledAt: Date; delayMinutes: number }): string {
+    const at = data.scheduledAt.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+    return `
+      <!DOCTYPE html>
+      <html>
+      <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+      <body style="font-family: Arial, sans-serif; background-color: #f3f4f6; margin: 0; padding: 20px;">
+        <div style="max-width: 600px; margin: 0 auto; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+          <div style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); padding: 24px; text-align: center;">
+            <h1 style="color: white; margin: 0; font-size: 22px;">⏰ Lịch chạy bị lỡ</h1>
+          </div>
+          <div style="padding: 24px; color: #374151; font-size: 15px; line-height: 1.6;">
+            <p style="margin-top: 0;">Lịch <b>${escapeHtml(data.scheduleName)}</b> đến giờ chạy lúc <b>${escapeHtml(at)}</b> nhưng bị trễ <b>${data.delayMinutes} phút</b> — thường do backend ngừng hoạt động hoặc quá tải vào thời điểm đó.</p>
+            <p>Hệ thống đang <b>chạy bù ngay</b>. Kết quả lượt chạy bù sẽ được gửi theo thông báo sao lưu thành công/thất bại như bình thường.</p>
+            <p style="margin-bottom: 0; color: #6b7280; font-size: 13px;">Nếu nhận email này thường xuyên, kiểm tra thời gian hoạt động của máy chủ InfraHub.</p>
+          </div>
+          <div style="background: #f9fafb; padding: 16px 24px; text-align: center; border-top: 1px solid #e5e7eb;">
+            <p style="color: #9ca3af; font-size: 12px; margin: 0;">InfraHub - Automated Database Backup</p>
           </div>
         </div>
       </body>

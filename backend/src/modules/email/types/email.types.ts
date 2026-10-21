@@ -147,7 +147,8 @@ export type NotificationType =
   | "backup_success"
   | "backup_failure"
   | "restore_success"
-  | "restore_failure";
+  | "restore_failure"
+  | "schedule_missed";
 
 // ============================================
 // API Response Types

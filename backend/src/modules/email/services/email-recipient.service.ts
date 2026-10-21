@@ -1,3 +1,4 @@
+import type { NotificationType } from "../types/email.types";
 import emailRecipientRepository from '../repositories/email-recipient.repository';
 import {
   EmailRecipient as EmailRecipientType,
@@ -96,7 +97,7 @@ const emailRecipientService = {
 
   async getActiveEmailsForNotification(
     userId: string,
-    notificationType: "backup_success" | "backup_failure" | "restore_success" | "restore_failure",
+    notificationType: NotificationType,
   ): Promise<{ email: string; name: string | null }[]> {
     const recipients = await emailRecipientRepository.findActiveByUser(userId);
 
@@ -107,6 +108,8 @@ const emailRecipientService = {
           case "backup_failure": return r.notifyOnBackupFailure;
           case "restore_success": return r.notifyOnRestoreSuccess;
           case "restore_failure": return r.notifyOnRestoreFailure;
+          // Không có cột riêng cho từng người nhận → gửi cho ai đang nhận "Sao lưu thất bại"
+          case "schedule_missed": return r.notifyOnBackupFailure;
           default: return false;
         }
       })

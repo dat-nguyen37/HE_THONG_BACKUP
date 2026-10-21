@@ -185,7 +185,8 @@ Bảng màu B "Graphite + xanh dương" (người dùng chọn qua trang so sán
 - [x] Đổi/đặt lại mật khẩu yếu trả 500 tiếng Anh → 400 tiếng Việt
 - [x] Sao lưu theo lịch thất bại không tạo cảnh báo → đã thêm
 - [x] `checkMissingBackups` / `checkStorageWarnings` đã nối vào `alert-check-scheduler` (mỗi giờ); cảnh báo dung lượng dùng `STORAGE_CAPACITY_GB` (trước cứng 50 GB), ngưỡng % chỉnh được — 2026-10-21
-- [ ] Tuỳ chọn `notifyOnScheduleMissed`, `maxEmailsPerHour` có trong DB nhưng backend không dùng (đã ẩn khỏi UI)
+- [x] `maxEmailsPerHour` (giới hạn thông báo email/giờ/user, cửa sổ trượt, email kế tiếp ghi số đã bỏ qua) và `notifyOnScheduleMissed` (lịch trễ > 5 phút → email "Lịch chạy bị lỡ", vẫn chạy bù) đã hoạt động, hiện lại trong Cài đặt → Thông báo — 2026-10-21
+- [ ] Template email cũ (sao lưu/khôi phục) chèn tên kết nối, tên DB, nội dung lỗi vào HTML không escape → escape như `renderScheduleMissedTemplate`
 - [ ] Dung lượng ở Tổng quan (tổng file sao lưu trong DB) khác dung lượng Kho lưu trữ (toàn bucket MinIO, gồm cả dữ liệu FileSync) — cân nhắc tách bucket
 
 ## E. Nợ kỹ thuật

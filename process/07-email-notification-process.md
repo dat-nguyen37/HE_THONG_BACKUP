@@ -171,3 +171,18 @@ backend/src/services/
 
 **Files Created/Modified**
 - backend: `middlewares/validate.middleware.ts`, `modules/{email,auth,restore}/routes/*.routes.ts`
+
+## Giới hạn email/giờ + thông báo lịch bị lỡ - Added 2026-10-21
+
+**Trạng thái:** done
+
+**Changes**
+- [2026-10-21T00:00:00+07:00] - maxEmailsPerHour - done - `takeEmailQuota` trong `notification.service.ts`: đếm theo user, cửa sổ trượt 1 giờ, tính theo sự kiện (1 thông báo gửi nhiều người = 1). Vượt mức → bỏ qua + log; email được gửi kế tiếp chèn dòng "Đã bỏ qua N thông báo…". Trong bộ nhớ (khởi động lại thì đếm lại). Cảnh báo trong ứng dụng không bị giới hạn
+- [2026-10-21T00:00:00+07:00] - notifyOnScheduleMissed - done - `NotificationType` thêm `schedule_missed`; scheduler: lịch đến hạn mà trễ > 5 phút so với `nextRunAt` → `notifyScheduleMissed` (fire-and-forget) rồi chạy bù như cũ. Người nhận: ai đang bật "Sao lưu thất bại" (bảng người nhận chưa có cột riêng). Template mới escape HTML, giờ theo Asia/Ho_Chi_Minh
+- [2026-10-21T00:00:00+07:00] - UI - done - công tắc "Lịch chạy bị lỡ" trong thẻ Loại thông báo; ô "Tối đa email thông báo mỗi giờ" (1–100) trong thẻ "Ngưỡng & giới hạn" (đổi tên từ "Cảnh báo tự động")
+- [2026-10-21T00:00:00+07:00] - Kiểm tra - done - test với service giả (không gửi email thật): quota/cửa sổ trượt, lọc người nhận, escape template, tắt công tắc, 4 thông báo với giới hạn 2 → gửi 2 + email sau ghi "bỏ qua 2", scheduler chỉ báo lịch trễ > 5 phút — 9/9
+- Phát hiện: template cũ không escape HTML (ghi ROADMAP)
+
+**Files Created/Modified**
+- backend: `modules/email/{services/notification.service,services/email-recipient.service,types/email.types}.ts`, `modules/backup/services/scheduler.service.ts`
+- frontend: `modules/settings/components/{NotificationsTab,AutoAlertsCard}.tsx`

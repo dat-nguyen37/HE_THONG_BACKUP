@@ -34,6 +34,9 @@ if (!fs.existsSync(BACKUP_DIR)) {
 // Store active scheduled backups for progress tracking
 const activeScheduledBackups = new Map<string, boolean>();
 
+/** Trễ quá ngưỡng này so với nextRunAt → coi là lỡ lượt (backend ngừng/quá tải lúc đến giờ) */
+const MISSED_RUN_GRACE_MS = 5 * 60 * 1000;
+
 /**
  * Scheduler Service
  * Background scheduler để chạy backup theo lịch
@@ -99,6 +102,18 @@ const schedulerService = {
           console.log(
             `🚀 Executing scheduled: "${schedule.name}" (${schedule.id}) type=${schedule.type}`,
           );
+
+          const lateMs = now.getTime() - nextRunAt.getTime();
+          if (lateMs > MISSED_RUN_GRACE_MS && schedule.createdBy) {
+            console.log(`⏰ Lịch "${schedule.name}" lỡ lượt ${nextRunAt.toISOString()} (trễ ${Math.round(lateMs / 60000)} phút) — chạy bù`);
+            // Fire-and-forget: lỗi gửi email không ảnh hưởng lượt chạy bù
+            notificationService
+              .notifyScheduleMissed(
+                { scheduleName: schedule.name, scheduledAt: nextRunAt, delayMinutes: Math.round(lateMs / 60000) },
+                schedule.createdBy,
+              )
+              .catch(() => {});
+          }
 
           // Check type and execute accordingly
           if (schedule.type === "file") {

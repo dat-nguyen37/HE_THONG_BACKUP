@@ -46,7 +46,7 @@ export default function NotificationsTab() {
   const prefs = prefsQuery.data;
   const recipients = recipientsQuery.data;
 
-  function togglePref(key: NotificationKey, value: boolean) {
+  function togglePref(key: NotificationKey | "notifyOnScheduleMissed", value: boolean) {
     updatePrefs.mutate({ [key]: value }, { onError: (err) => toast.error(errorMessage(err, "Không lưu được")) });
   }
 
@@ -73,6 +73,17 @@ export default function NotificationsTab() {
             {NOTIFICATION_TYPES.map((t) => (
               <Switch key={t.key} checked={!!prefs[t.key]} onChange={(v) => togglePref(t.key, v)} label={t.label} disabled={!canWrite || updatePrefs.isPending} />
             ))}
+            <div className="flex flex-col gap-1">
+              <Switch
+                checked={!!prefs.notifyOnScheduleMissed}
+                onChange={(v) => togglePref("notifyOnScheduleMissed", v)}
+                label="Lịch chạy bị lỡ"
+                disabled={!canWrite || updatePrefs.isPending}
+              />
+              <p className="text-body-sm text-on-surface-variant">
+                Lịch đến giờ mà trễ quá 5 phút (backend ngừng/quá tải) — vẫn chạy bù. Gửi tới người đang nhận "Sao lưu thất bại".
+              </p>
+            </div>
           </div>
         )}
       </Card>
