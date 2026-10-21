@@ -127,11 +127,11 @@
 
 - [~] **Auth — Phase 5 Testing** (`process/01-auth-process.md`)
 - [~] **Files — phân trang** directories / files / retention (`process/04-s3-file-management-process.md` ghi "In Progress" — cần xác nhận lại UI)
-- [~] **FileSync — dọn kiến trúc cũ** (`process/10-filesync-module-process.md`)
-  - [ ] Xoá model/bảng/route cũ: `FileSyncDestination`, `FileSyncRule`, `FileSyncJobFile` và `filesync-destination.*`, `filesync-rule.*`
-  - [ ] Xoá trang frontend không còn route: `modules/filesync/pages/*`, `modules/backups/pages/BackupsListPage.tsx`, `modules/users/pages` (chưa có route)
-  - [ ] TODO kiểm tra dung lượng đĩa đích qua SFTP/FTP (`filesync-destination.service.ts:168`)
-  - [ ] Cập nhật process log khi xong
+- [x] **FileSync — dọn kiến trúc cũ** — 2026-10-21 (`process/10-filesync-module-process.md`)
+  - [x] Xoá model/route/service cũ: `FileSyncDestination`, `FileSyncRule`, `FileSyncSchedule`, `FileSyncJobFile` và `/api/filesync/{destinations,rules,schedules}`; bỏ khoá ngoại `filesync_runs.schedule_id` → `filesync_schedules`
+  - [x] Trang frontend cũ đã xoá từ đợt thiết kế lại; bỏ hàm API cũ trong `filesyncApi.ts`
+  - [ ] (Tuỳ chọn) Xoá hẳn 4 bảng rỗng còn trong DB: `DROP TABLE filesync_rules, filesync_job_files, filesync_destinations, filesync_schedules CASCADE;` — `sync alter` không tự xoá bảng
+  - [ ] Kiểm tra dung lượng đĩa đích trước khi chép (TODO cũ ở `filesync-destination.service.ts`, nay chuyển sang `getDiskSpace()` của connector)
 
 ---
 

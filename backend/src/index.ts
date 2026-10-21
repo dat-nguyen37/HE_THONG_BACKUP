@@ -26,9 +26,6 @@ import { createAlertRoutes, alertCheckScheduler } from "./modules/alert";
 import { createSshRoutes, healthCheckScheduler } from "./modules/ssh";
 import {
   createFileSyncSourceRoutes,
-  createFileSyncDestinationRoutes,
-  createFileSyncRuleRoutes,
-  createFileSyncScheduleRoutes,
   createFileSyncRunRoutes,
   createFileSyncJobRoutes,
   createFileSyncGoogleRoutes,
@@ -86,9 +83,6 @@ app.use("/api/ssh", createSshRoutes());
 
 // FileSync Module Routes
 app.use("/api/filesync/sources", createFileSyncSourceRoutes());
-app.use("/api/filesync/destinations", createFileSyncDestinationRoutes());
-app.use("/api/filesync/rules", createFileSyncRuleRoutes());
-app.use("/api/filesync/schedules", createFileSyncScheduleRoutes());
 app.use("/api/filesync/runs", createFileSyncRunRoutes());
 app.use("/api/filesync/jobs", createFileSyncJobRoutes());
 app.use("/api/filesync/google", createFileSyncGoogleRoutes());

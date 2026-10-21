@@ -391,3 +391,15 @@ Lịch sử (Runs)      - Lịch sử chạy (execution history)
 **Files Created/Modified**
 - backend: `database/models/FileSyncSource.ts`, `modules/filesync/connectors/{ftp.connector,index}.ts`, `modules/filesync/services/filesync-source.service.ts`, `modules/filesync/validators/filesync.validator.ts`, `modules/filesync/types/index.ts`
 - frontend: `services/filesyncApi.ts`, `modules/filesync/components/StorageTargetFormModal.tsx`, `modules/filesync/constants.ts`
+
+
+## Dọn kiến trúc FileSync cũ - Added 2026-10-21
+
+**Trạng thái:** done
+
+**Changes**
+- [2026-10-21T00:00:00+07:00] - Kiểm tra trước khi xoá - done - 4 bảng cũ `filesync_destinations`, `filesync_rules`, `filesync_schedules`, `filesync_job_files` đều 0 dòng; frontend không còn gọi API destinations/rules/schedules
+- [2026-10-21T00:00:00+07:00] - Backend - done - xoá model `FileSyncDestination`, `FileSyncRule`, `FileSyncSchedule`, `FileSyncJobFile`; repository/service/controller/route `filesync-destination`, `filesync-rule`, `filesync-schedule`; `createDestinationConnector`; schema/type cũ; mục `filesync_destinations` trong script xoay khoá
+- [2026-10-21T00:00:00+07:00] - Model - done - `FileSyncRun.scheduleId` bỏ `references` tới `filesync_schedules` (DB cài mới không có bảng này); giữ cột `schedule_id`, `destination_id` cho lịch sử. **Bảng cũ vẫn còn trong DB** (sync alter không xoá) — xoá thủ công nếu muốn
+- [2026-10-21T00:00:00+07:00] - Frontend - done - bỏ type/hàm API cũ; `syncDestination` (thực ra gọi `/filesync/jobs/:id/sync`) đổi tên `runJob`; bỏ `getJobsByDestination`, `getJob` không dùng
+- [2026-10-21T00:00:00+07:00] - Kiểm tra - done - build 2 phía; API sources/jobs/runs 200, destinations 404; sync trên DB trống mới tạo đủ 19 bảng (DB thử đã xoá)

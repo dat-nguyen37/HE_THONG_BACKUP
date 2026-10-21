@@ -19,9 +19,6 @@ import TwoFactorConfig from './TwoFactorConfig';
 import Alert from './Alert';
 import SshServer from './SshServer';
 import FileSyncSource from './FileSyncSource';
-import FileSyncDestination from './FileSyncDestination';
-import FileSyncRule from './FileSyncRule';
-import FileSyncSchedule from './FileSyncSchedule';
 import FileSyncRun from './FileSyncRun';
 import FileSyncRunFile from './FileSyncRunFile';
 import FileSyncJob from './FileSyncJob';
@@ -43,9 +40,6 @@ export {
   Alert,
   SshServer,
   FileSyncSource,
-  FileSyncDestination,
-  FileSyncRule,
-  FileSyncSchedule,
   FileSyncRun,
   FileSyncRunFile,
   FileSyncJob,
@@ -68,9 +62,6 @@ export default {
   Alert,
   SshServer,
   FileSyncSource,
-  FileSyncDestination,
-  FileSyncRule,
-  FileSyncSchedule,
   FileSyncRun,
   FileSyncRunFile,
   FileSyncJob,

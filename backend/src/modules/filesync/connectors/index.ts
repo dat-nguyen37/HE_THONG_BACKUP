@@ -4,7 +4,6 @@ import S3Connector, { S3Config } from './s3.connector';
 import GDriveConnector, { GDriveAuthType } from './gdrive.connector';
 import encryptionService from '../../connection/services/encryption.service';
 import FileSyncSource from '../../../database/models/FileSyncSource';
-import FileSyncDestination from '../../../database/models/FileSyncDestination';
 
 export type ConnectorType = 'sftp' | 'ftp' | 's3' | 'gdrive';
 export type Connector = SftpConnector | FtpConnector | S3Connector | GDriveConnector;
@@ -159,38 +158,6 @@ export function gdriveConfigFromSource(source: FileSyncSource): Partial<Connecto
     );
   }
   return out;
-}
-
-/**
- * Create connector from FileSyncDestination model
- */
-export function createDestinationConnector(destination: FileSyncDestination): Connector {
-  const config: ConnectorConfig = {
-    type: destination.type as ConnectorType,
-    host: destination.host,
-    port: destination.port,
-    username: destination.username,
-    basePath: destination.basePath,
-  };
-
-  // Decrypt credentials
-  if (destination.passwordEncrypted && destination.passwordIv && destination.passwordTag) {
-    config.password = encryptionService.decrypt(
-      destination.passwordEncrypted,
-      destination.passwordIv,
-      destination.passwordTag
-    );
-  }
-
-  if (destination.privateKeyEncrypted && destination.privateKeyIv && destination.privateKeyTag) {
-    config.privateKey = encryptionService.decrypt(
-      destination.privateKeyEncrypted,
-      destination.privateKeyIv,
-      destination.privateKeyTag
-    );
-  }
-
-  return createConnector(config);
 }
 
 export { SftpConnector, FtpConnector, S3Connector, GDriveConnector };

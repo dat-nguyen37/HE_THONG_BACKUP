@@ -21,7 +21,6 @@ import Connection from "../database/models/Connection";
 import EmailConfig from "../database/models/EmailConfig";
 import TwoFactorConfig from "../database/models/TwoFactorConfig";
 import FileSyncSource from "../database/models/FileSyncSource";
-import FileSyncDestination from "../database/models/FileSyncDestination";
 import SshServer from "../database/models/SshServer";
 import encryptionService, {
   LEGACY_DEFAULT_ENCRYPTION_KEY,
@@ -41,14 +40,6 @@ const TARGETS: { name: string; model: any; triples: Triple[] }[] = [
       ["privateKeyEncrypted", "privateKeyIv", "privateKeyTag"],
       ["accessKeyEncrypted", "accessKeyIv", "accessKeyTag"],
       ["secretKeyEncrypted", "secretKeyIv", "secretKeyTag"],
-    ],
-  },
-  {
-    name: "filesync_destinations",
-    model: FileSyncDestination,
-    triples: [
-      ["passwordEncrypted", "passwordIv", "passwordTag"],
-      ["privateKeyEncrypted", "privateKeyIv", "privateKeyTag"],
     ],
   },
   {

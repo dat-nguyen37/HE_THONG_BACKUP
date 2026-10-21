@@ -52,13 +52,10 @@ FileSyncRun.init(
       defaultValue: DataTypes.UUIDV4,
       primaryKey: true,
     },
+    // Cột của kiến trúc cũ (filesync_schedules / filesync_destinations, đã bỏ 2026-10-21) — giữ để không mất lịch sử
     scheduleId: {
       type: DataTypes.UUID,
       allowNull: true,
-      references: {
-        model: 'filesync_schedules',
-        key: 'id',
-      },
     },
     destinationId: {
       type: DataTypes.UUID,

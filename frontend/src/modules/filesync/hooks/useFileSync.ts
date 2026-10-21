@@ -110,7 +110,7 @@ export function useToggleJobConfig() {
 export function useRunSyncJob() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (jobId: string) => filesyncApi.syncDestination(jobId),
+    mutationFn: (jobId: string) => filesyncApi.runJob(jobId),
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["filesync", "job-configs"] });
       queryClient.invalidateQueries({ queryKey: ["filesync", "runs"] });
