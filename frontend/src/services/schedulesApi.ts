@@ -24,6 +24,8 @@ export interface Schedule {
   lastRunStatus: ScheduleStatus | null;
   nextRunAt: string | null;
   consecutiveFailures: number;
+  /** >0: lần chạy trước lỗi, đang chờ tự thử lại (tối đa 3 lần: 5 → 15 → 30 phút) */
+  retryAttempt?: number;
   lastErrorMessage: string | null;
   createdBy: string;
   createdAt: string;

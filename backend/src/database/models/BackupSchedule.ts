@@ -19,6 +19,8 @@ class BackupSchedule extends Model {
   declare lastRunStatus: string | null;
   declare nextRunAt: Date | null;
   declare consecutiveFailures: number;
+  /** Số lần đã tự thử lại cho lần chạy đang lỗi (0 = không trong vòng thử lại) */
+  declare retryAttempt: number;
   declare lastErrorMessage: string | null;
   declare createdBy: string;
   declare createdAt: Date;
@@ -80,6 +82,11 @@ BackupSchedule.init(
       allowNull: true,
     },
     consecutiveFailures: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+    },
+    retryAttempt: {
       type: DataTypes.INTEGER,
       allowNull: false,
       defaultValue: 0,

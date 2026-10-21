@@ -138,7 +138,7 @@
 ## C. Cần làm tiếp — tính năng (theo PRD `docs/mota.md`)
 
 - [x] Cảnh báo khi một CSDL **chưa được backup quá X ngày** — `alert-check-scheduler` mỗi giờ, ngưỡng ở Cài đặt → Thông báo (mặc định 7 ngày, 0 = tắt), tự đóng khi có bản mới — 2026-10-21
-- [ ] **Retry** tự động khi backup theo lịch thất bại (PRD: "có retry khi thất bại")
+- [x] **Retry** tự động khi chạy theo lịch thất bại (sao lưu CSDL + đồng bộ file): sau 5 → 15 → 30 phút, không vượt lần chạy chính kế tiếp; chỉ email/cảnh báo khi hết lượt; tab Lịch chạy hiện "Thử lại lần x/3" — 2026-10-21
 - [ ] Hiển thị dung lượng hiện tại của từng CSDL đã kết nối (kiểm tra lại mức hoàn thiện)
 - [ ] Kiểm thử Definition of Done: backup/restore file ≥ 1GB cho cả 3 loại DB; restore so khớp checksum/số bản ghi
 - [ ] Module Users: quản lý tài khoản — **chưa có gì** (cả backend lẫn frontend; thư mục rỗng đã xoá)

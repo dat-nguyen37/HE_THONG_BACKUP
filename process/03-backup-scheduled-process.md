@@ -119,3 +119,19 @@ Backup complete → update schedule (nextRunAt, lastRunAt, status)
 - **Mô tả:** Tính SHA256 checksum khi scheduled backup để verify tính toàn vẹn file
 - **Files:**
   - `backend/src/services/scheduler.service.ts` - Thêm checksum calculation
+
+
+## Tự thử lại khi chạy theo lịch thất bại - Added 2026-10-21
+
+**Trạng thái:** done
+
+**Changes**
+- [2026-10-21T00:00:00+07:00] - Model - done - `backup_schedules.retry_attempt` (INTEGER, mặc định 0) — số lần đã thử lại cho lần chạy đang lỗi, lưu DB nên khởi động lại server không mất
+- [2026-10-21T00:00:00+07:00] - Kế hoạch thử lại - done - `services/schedule-retry.ts` `planRetry()`: 5 → 15 → 30 phút (tối đa 3 lần); lần chạy chính kế tiếp sớm hơn → bỏ thử lại riêng; hết lượt → về lịch cron, đặt lại 0
+- [2026-10-21T00:00:00+07:00] - Scheduler - done - `updateScheduleFailure(..., retryable)`: còn lượt → chỉ ghi log, chưa gửi email/cảnh báo; hết lượt → email + cảnh báo "… (đã thử lại N lần)". Lỗi cấu hình (lịch mất kết nối CSDL / tác vụ đồng bộ) → `retryable=false`. Thành công → `retryAttempt = 0`
+- [2026-10-21T00:00:00+07:00] - Frontend - done - tab Lịch chạy hiện "Thử lại lần x/3" dưới "Lần chạy tới"
+- [2026-10-21T00:00:00+07:00] - Kiểm tra - done - 7 test `planRetry`; test DB với lịch tạm: 5/15/30 phút, lần 4 về lịch 02:00, đúng 1 cảnh báo khi hết lượt, lỗi cấu hình không thử lại (lịch tạm đã xoá)
+
+**Files Created/Modified**
+- backend: `database/models/BackupSchedule.ts`, `modules/backup/services/{schedule-retry.ts,scheduler.service.ts}`, `modules/backup/repositories/schedule.repository.ts`
+- frontend: `services/schedulesApi.ts`, `modules/backups/components/ScheduleTab.tsx`

@@ -89,6 +89,7 @@ const scheduleRepository = {
       lastRunAt: Date;
       lastRunStatus: string;
       consecutiveFailures: number;
+      retryAttempt: number;
       lastErrorMessage: string | null;
     }>,
   ): Promise<any | null> {

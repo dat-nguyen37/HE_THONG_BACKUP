@@ -9,6 +9,7 @@ import Pagination from "../../../shared/components/Pagination";
 import Tabs from "../../../shared/components/Tabs";
 import Button, { IconButton } from "../../../shared/components/Button";
 import StatusBadge from "../../../shared/components/StatusBadge";
+import Icon from "../../../shared/components/Icon";
 import DbTypeTag from "../../../shared/components/DbTypeTag";
 import { Switch } from "../../../shared/components/Field";
 import { EmptyState } from "../../../shared/components/States";
@@ -93,7 +94,15 @@ export default function ScheduleTab({ connections }: { connections: Connection[]
       header: "Lần chạy tới",
       render: (s) =>
         s.isActive ? (
-          <span title={formatTimestamp(s.nextRunAt)}>{formatNextRun(s.nextRunAt)}</span>
+          <div className="flex flex-col items-start gap-0.5">
+            <span title={formatTimestamp(s.nextRunAt)}>{formatNextRun(s.nextRunAt)}</span>
+            {!!s.retryAttempt && (
+              <span className="inline-flex items-center gap-1 text-body-sm text-warning" title={s.lastErrorMessage ?? undefined}>
+                <Icon name="replay" size={14} />
+                Thử lại lần {s.retryAttempt}/3
+              </span>
+            )}
+          </div>
         ) : (
           <span className="text-outline">Đang tắt</span>
         ),

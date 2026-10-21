@@ -3,6 +3,7 @@ import connectionRepository from "../repositories/connection.repository";
 import backupRepository from "../repositories/backup.repository";
 import encryptionService from "../../connection/services/encryption.service";
 import { getNextRunTime } from "./cron.service";
+import { planRetry, RETRY_DELAYS_MIN } from "./schedule-retry";
 import { AppError } from "../../auth/types/auth.types";
 import { spawn, execFile } from "child_process";
 import { promisify } from "util";
@@ -138,7 +139,7 @@ const schedulerService = {
 
     if (!connection) {
       console.error(`❌ Schedule "${schedule.name}" has no connection`);
-      await this.updateScheduleFailure(scheduleId, "No connection found");
+      await this.updateScheduleFailure(scheduleId, "Lịch không còn kết nối CSDL (kết nối đã bị xoá?)", undefined, null, false);
       return;
     }
 
@@ -248,10 +249,11 @@ const schedulerService = {
         lastRunStatus: "completed",
         nextRunAt,
         consecutiveFailures: 0,
+        retryAttempt: 0,
         lastErrorMessage: null,
       });
 
-      console.log(`✅ Scheduled backup completed: "${schedule.name}"`);
+      console.log(`✅ Scheduled backup completed: "${schedule.name}"${schedule.retryAttempt ? ` (sau ${schedule.retryAttempt} lần thử lại)` : ""}`);
 
       // Send success notification
       try {
@@ -326,10 +328,7 @@ const schedulerService = {
         console.error(
           `❌ File sync job ID is undefined for schedule: ${scheduleId}`,
         );
-        await this.updateScheduleFailure(
-          scheduleId,
-          "File sync job ID is undefined",
-        );
+        await this.updateScheduleFailure(scheduleId, "Lịch không gắn với tác vụ đồng bộ nào", undefined, null, false);
         return;
       }
 
@@ -341,7 +340,7 @@ const schedulerService = {
 
       if (!job) {
         console.error(`❌ File sync job not found: ${schedule.filesyncJobId}`);
-        await this.updateScheduleFailure(scheduleId, "File sync job not found");
+        await this.updateScheduleFailure(scheduleId, "Không tìm thấy tác vụ đồng bộ (đã bị xoá?)", undefined, null, false);
         return;
       }
 
@@ -406,6 +405,7 @@ const schedulerService = {
         lastRunStatus: status,
         nextRunAt,
         consecutiveFailures: 0,
+        retryAttempt: 0,
         lastErrorMessage: null,
       });
     } catch (error) {
@@ -421,6 +421,8 @@ const schedulerService = {
     errorMessage: string,
     createdBy?: string,
     backupId?: string | null,
+    /** false = lỗi cấu hình (thiếu kết nối/tác vụ) — thử lại cũng vô ích */
+    retryable = true,
   ): Promise<void> {
     try {
       // If createdBy not provided, we need to find it from the schedule
@@ -439,15 +441,28 @@ const schedulerService = {
       if (!schedule) return;
 
       const consecutiveFailures = (schedule.consecutiveFailures || 0) + 1;
-      const nextRunAt = getNextRunTime(schedule.cronExpression, new Date(), schedule.timezone);
+      const now = new Date();
+      const nextCronRun = getNextRunTime(schedule.cronExpression, now, schedule.timezone);
+      const plan = planRetry(schedule.retryAttempt || 0, now, nextCronRun, retryable);
 
       await scheduleRepository.update(scheduleId, userId, {
-        lastRunAt: new Date(),
+        lastRunAt: now,
         lastRunStatus: "failed",
-        nextRunAt,
+        nextRunAt: plan.nextRunAt,
         consecutiveFailures,
+        retryAttempt: plan.retryAttempt,
         lastErrorMessage: errorMessage,
       });
+
+      // Còn lượt thử lại → chưa báo (tránh dồn email/cảnh báo); chỉ báo khi hết lượt
+      if (plan.retry) {
+        console.log(
+          `🔁 Lịch "${schedule.name}" lỗi, thử lại lần ${plan.retryAttempt}/${RETRY_DELAYS_MIN.length} lúc ${plan.nextRunAt?.toISOString()}: ${errorMessage}`,
+        );
+        return;
+      }
+      const attempts = schedule.retryAttempt || 0;
+      const failureText = attempts > 0 ? `${errorMessage} (đã thử lại ${attempts} lần)` : errorMessage;
 
       // Send failure notification
       try {
@@ -461,7 +476,7 @@ const schedulerService = {
               backupType: "scheduled",
             },
             userId,
-            new Error(errorMessage),
+            new Error(failureText),
           );
         }
       } catch (notifError) {
@@ -478,9 +493,9 @@ const schedulerService = {
           severity: "error",
           title: `Sao lưu theo lịch thất bại: ${connection?.name ?? schedule.name}`,
           message:
-            consecutiveFailures > 1
-              ? `${errorMessage} (lỗi ${consecutiveFailures} lần liên tiếp)`
-              : errorMessage,
+            consecutiveFailures > 1 && attempts === 0
+              ? `${failureText} (lỗi ${consecutiveFailures} lần liên tiếp)`
+              : failureText,
           connectionId: schedule.connectionId ?? undefined,
           backupId: backupId ?? undefined,
         });
