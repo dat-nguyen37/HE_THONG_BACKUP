@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import {
   filesApi,
   StorageStats,
@@ -7,7 +7,7 @@ import {
   PaginatedFiles,
 } from "../../../services/filesApi";
 import { connectionsApi, Connection } from "../../../services/connectionsApi";
-import { retentionApi, RetentionConfig } from "../../../services/retentionApi";
+import { retentionApi, PaginatedRetentions } from "../../../services/retentionApi";
 
 // ─── Queries ────────────────────────────────────────────────────────────────
 
@@ -53,10 +53,11 @@ export function useConnections() {
   });
 }
 
-export function useRetentions() {
-  return useQuery<RetentionConfig[]>({
-    queryKey: ["retentions"],
-    queryFn: retentionApi.getAll,
+export function useRetentions(page = 1, limit = 10) {
+  return useQuery<PaginatedRetentions>({
+    queryKey: ["retentions", page, limit],
+    queryFn: () => retentionApi.getAll(page, limit),
+    placeholderData: keepPreviousData,
   });
 }
 

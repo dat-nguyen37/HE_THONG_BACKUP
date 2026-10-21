@@ -12,9 +12,14 @@ import {
  * Quản lý cấu hình tự động xóa file backup
  */
 const retentionService = {
-  async getAll(userId: string): Promise<RetentionConfigType[]> {
-    const configs = await retentionRepository.findAllByUser(userId);
-    return configs.map(this.toResponse);
+  async getAll(userId: string, page = 1, limit = 10) {
+    const { count, rows } = await retentionRepository.findPageByUser(userId, limit, (page - 1) * limit);
+    return {
+      items: rows.map((r) => this.toResponse(r)) as RetentionConfigType[],
+      total: count,
+      page,
+      totalPages: Math.ceil(count / limit),
+    };
   },
 
   async getById(id: string, userId: string): Promise<RetentionConfigType> {

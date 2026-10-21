@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Connection } from "../../../services/connectionsApi";
 import { RetentionConfig } from "../../../services/retentionApi";
 import { useRetentions, useToggleRetention, useDeleteRetention } from "../hooks/useFiles";
 import RetentionFormModal from "./RetentionFormModal";
 import DataTable, { Column } from "../../../shared/components/DataTable";
+import Pagination from "../../../shared/components/Pagination";
 import Button, { IconButton } from "../../../shared/components/Button";
 import { Switch } from "../../../shared/components/Field";
 import { EmptyState } from "../../../shared/components/States";
@@ -13,8 +14,17 @@ import { useCanWrite } from "../../../shared/hooks/useCanWrite";
 import { formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
 import { fileTypesLabel } from "../constants";
 
+const RETENTION_PAGE_SIZE = 10;
+
 export default function RetentionTab({ connections }: { connections: Connection[] }) {
-  const retentionsQuery = useRetentions();
+  const [page, setPage] = useState(1);
+  const retentionsQuery = useRetentions(page, RETENTION_PAGE_SIZE);
+  const data = retentionsQuery.data;
+
+  // Xoá bản ghi cuối của trang cuối → lùi về trang còn dữ liệu
+  useEffect(() => {
+    if (data && data.totalPages > 0 && page > data.totalPages) setPage(data.totalPages);
+  }, [data, page]);
   const toggleMutation = useToggleRetention();
   const deleteMutation = useDeleteRetention();
   const confirm = useConfirm();
@@ -115,13 +125,16 @@ export default function RetentionTab({ connections }: { connections: Connection[
       </div>
       <DataTable
         columns={columns}
-        rows={retentionsQuery.data}
+        rows={data?.items}
         rowKey={(r) => r.id}
         loading={retentionsQuery.isPending}
         error={retentionsQuery.error}
         onRetry={() => retentionsQuery.refetch()}
         empty={<EmptyState compact icon="auto_delete" title="Chưa có quy tắc lưu giữ" description="Không có quy tắc nào → bản sao lưu được giữ mãi." />}
       />
+      {data && data.totalPages > 1 && (
+        <Pagination page={data.page} totalPages={data.totalPages} total={data.total} pageSize={RETENTION_PAGE_SIZE} onPageChange={setPage} className="px-0" />
+      )}
       <RetentionFormModal open={formOpen} editing={editing} connections={connections} onClose={() => setFormOpen(false)} />
     </div>
   );

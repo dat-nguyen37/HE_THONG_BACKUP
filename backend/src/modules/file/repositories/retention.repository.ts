@@ -24,6 +24,18 @@ const retentionRepository = {
     });
   },
 
+  async findPageByUser(userId: string, limit: number, offset: number): Promise<{ count: number; rows: any[] }> {
+    return RetentionConfig.findAndCountAll({
+      where: { createdBy: userId },
+      include: [
+        { model: Connection, as: 'connection', attributes: ['name', 'type'] },
+      ],
+      order: [['createdAt', 'DESC']],
+      limit,
+      offset,
+    });
+  },
+
   async findById(id: string): Promise<any | null> {
     return RetentionConfig.findByPk(id);
   },

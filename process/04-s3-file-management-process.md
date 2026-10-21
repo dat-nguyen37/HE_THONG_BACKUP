@@ -91,7 +91,7 @@ MINIO_REGION=us-east-1
 
 ## Pagination Feature - Added 2026-08-09
 
-- **Trạng thái:** In Progress
+- **Trạng thái:** Done 2026-10-21 (thư mục + file đã có từ trước; danh sách quy tắc lưu giữ bổ sung 2026-10-21 — xem mục cuối)
 - **Mô tả:** Thêm phân trang cho directories và files trong Files tab, và retention rules trong Retention tab
 
 ### Changes:
@@ -174,3 +174,17 @@ MINIO_REGION=us-east-1
 **Files Created/Modified**
 - backend: `modules/file/services/file.service.ts`, `modules/file/types/file.types.ts`
 - frontend: `services/filesApi.ts`, `modules/files/components/StorageStatsCard.tsx`, `modules/files/pages/FilesPage.tsx`
+
+## Phân trang quy tắc lưu giữ - Added 2026-10-21
+
+**Trạng thái:** done
+
+**Changes**
+- [2026-10-21T00:00:00+07:00] - Rà lại - done - Thư mục (`GET /files/directories`) và file theo CSDL (`GET /files/connection/:id`) đã phân trang + `<Pagination>` trên UI; `GET /retention` vẫn trả mảng thuần
+- [2026-10-21T00:00:00+07:00] - Backend - done - `GET /retention?page&limit` (mặc định 10, tối đa 100) trả `{ items, total, page, totalPages }` qua `retentionRepository.findPageByUser` (`findAndCountAll`); `findAllByUser` giữ cho chỗ cần đủ danh sách (thư mục, chạy retention)
+- [2026-10-21T00:00:00+07:00] - Frontend - done - `retentionApi.getAll(page, limit)`, `useRetentions(page)` (giữ dữ liệu trang trước khi chuyển trang), `RetentionTab` thêm `<Pagination>`; xoá dòng cuối của trang cuối tự lùi trang
+- [2026-10-21T00:00:00+07:00] - Kiểm tra - done - API: page 1/2, page/limit sai → mặc định; build 2 phía
+
+**Files Created/Modified**
+- backend: `modules/file/{controllers/retention.controller,services/retention.service,repositories/retention.repository}.ts`
+- frontend: `services/retentionApi.ts`, `modules/files/hooks/useFiles.ts`, `modules/files/components/RetentionTab.tsx`

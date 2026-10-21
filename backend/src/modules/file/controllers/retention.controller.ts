@@ -7,7 +7,9 @@ export class RetentionController {
     try {
       const userId = req.user?.userId;
       if (!userId) { res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } }); return; }
-      const data = await retentionService.getAll(userId);
+      const page = Math.max(1, parseInt(req.query.page as string) || 1);
+      const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 10));
+      const data = await retentionService.getAll(userId, page, limit);
       res.status(200).json({ success: true, data } as ApiResponse);
     } catch (error) { this.handleError(res, error); }
   };

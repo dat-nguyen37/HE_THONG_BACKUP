@@ -19,9 +19,16 @@ export interface RetentionConfig {
   updatedAt: string
 }
 
+export interface PaginatedRetentions {
+  items: RetentionConfig[]
+  total: number
+  page: number
+  totalPages: number
+}
+
 export const retentionApi = {
-  getAll: async () => {
-    const res = await request<{ success: boolean; data: RetentionConfig[] }>('/retention', { method: 'GET' })
+  getAll: async (page = 1, limit = 10) => {
+    const res = await request<{ success: boolean; data: PaginatedRetentions }>(`/retention?page=${page}&limit=${limit}`, { method: 'GET' })
     return res.data
   },
 
