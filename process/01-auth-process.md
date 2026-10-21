@@ -3,7 +3,7 @@
 ## Trạng thái hiện tại
 - **Module:** Authentication & Authorization
 - **Bắt đầu:** 2026-07-23
-- **Trạng thái:** In Progress
+- **Trạng thái:** Done (Phase 5 kiểm thử xong 2026-10-21)
 
 ---
 
@@ -55,7 +55,7 @@
 2. [x] Phase 2: Middleware (auth.middleware.ts, role.middleware.ts) - DONE
 3. [x] Phase 3: API Layer (validators, controllers, routes) - DONE
 4. [x] Phase 4: Frontend (LoginForm, ProtectedRoute, etc.) - DONE
-5. [ ] Phase 5: Testing - IN PROGRESS
+5. [x] Phase 5: Testing - DONE 2026-10-21 (xem mục cuối)
 
 ---
 
@@ -77,3 +77,15 @@
 ### Files Modified:
 - `backend/src/modules/auth/services/auth.service.ts` - Dùng repository
 - `backend/src/modules/auth/services/two-factor.service.ts` - Dùng repository
+
+## Phase 5 — Kiểm thử đầu-cuối - Added 2026-10-21
+
+**Trạng thái:** done
+
+**Changes**
+- [2026-10-21T00:00:00+07:00] - Kiểm thử HTTP - done - backend dev thật, 2 tài khoản tạm (admin + viewer, xoá sau khi chạy): đăng nhập đúng/sai/thiếu trường/user không tồn tại; `/me` không lộ `password_hash`; không token/token rác → 401; refresh xoay vòng (dùng lại token cũ → 401); viewer đọc 200, ghi 403, SSH 403; đổi mật khẩu → access + refresh token cũ bị thu hồi ngay, mật khẩu cũ hết dùng; đăng xuất thu hồi refresh token; 2FA bật (mã sai từ chối) → login chỉ trả `tempToken`, tempToken không làm access token, `login/2fa` mã sai 400 `2FA_ERROR`, mã đúng ra token; sai 5 lần → khoá 15 phút (403), access token đang có cũng bị chặn 403 — **31/31 PASS**
+- [2026-10-21T00:00:00+07:00] - Sửa lỗi - done - `POST /auth/refresh` với refresh token hết hạn/sai chữ ký (hoặc gửi nhầm access token) trả **500 INTERNAL_ERROR** vì `verifyRefreshToken` ném `Error` thường → nay `UnauthorizedError` 401 ("Phiên đăng nhập đã hết hạn" / "Refresh token không hợp lệ"). Frontend không tự refresh lại cho `/auth/refresh` nên không lặp
+- Ghi chú: rate limit đăng nhập 10 lần/15 phút/IP chặn trước khi tới ngưỡng khoá tài khoản khi thử liên tục từ 1 IP — phần khoá tài khoản kiểm tra bằng cách gọi thẳng `authService.login`
+
+**Files Created/Modified**
+- backend: `modules/auth/services/auth.service.ts`

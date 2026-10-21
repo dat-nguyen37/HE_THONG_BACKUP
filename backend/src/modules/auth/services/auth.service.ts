@@ -340,7 +340,15 @@ export class AuthService {
    * Refresh access token
    */
   async refreshToken(refreshToken: string): Promise<TokenPair> {
-    const payload = TokenService.verifyRefreshToken(refreshToken);
+    // Token hết hạn / sai chữ ký → 401 (trước đây lọt ra 500 INTERNAL_ERROR)
+    let payload: ReturnType<typeof TokenService.verifyRefreshToken>;
+    try {
+      payload = TokenService.verifyRefreshToken(refreshToken);
+    } catch (err: any) {
+      throw new UnauthorizedError(
+        err?.message === 'REFRESH_TOKEN_EXPIRED' ? 'Phiên đăng nhập đã hết hạn' : 'Refresh token không hợp lệ'
+      );
+    }
 
     const user = await authRepository.findUserById(payload.userId);
 
