@@ -310,10 +310,20 @@ export async function streamCopyFile(
   }
 }
 
+const DISK_SPACE_TIMEOUT_MS = 15_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`quá ${ms / 1000}s không phản hồi`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 function formatFileSize(bytes: number): string {
   if (bytes === 0) return "0 B";
   const k = 1024;
-  const sizes = ["B", "KB", "MB", "GB"];
+  const sizes = ["B", "KB", "MB", "GB", "TB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
 }
@@ -500,6 +510,24 @@ async function runJobSyncUnlocked(job: any, userId: string): Promise<SyncResult>
       throw new Error(`Không thể kết nối đích: ${err.message}`);
     }
 
+    // Bước 6.5: Dung lượng trống ở đích — file vượt phần còn trống bị đánh lỗi luôn, không chép dở rồi hỏng giữa chừng
+    let destSpaceLeft = Infinity;
+    const neededBytes = filteredFiles.reduce((sum: number, f: any) => sum + (f.isDirectory ? 0 : f.size || 0), 0);
+    try {
+      const space = await withTimeout<{ total: number; available: number; used: number }>(destConnector.getDiskSpace(job.dest_path || undefined), DISK_SPACE_TIMEOUT_MS);
+      if (Number.isFinite(space.available)) {
+        destSpaceLeft = space.available;
+        addLog(`  💽 Đích còn trống ${formatFileSize(space.available)} · cần tối đa ${formatFileSize(neededBytes)}`);
+        if (neededBytes > space.available) {
+          addLog("  ⚠️ Có thể không đủ dung lượng — file vượt phần còn trống sẽ được đánh lỗi, không chép");
+        }
+      } else {
+        addLog("  💽 Kho đích không giới hạn dung lượng");
+      }
+    } catch (err: any) {
+      addLog(`  ℹ️ Không kiểm tra được dung lượng đích (${err.message}) — vẫn chép bình thường`);
+    }
+
     // Bước 7: Sao chép file
     addLog("");
     addLog("📤 BƯỚC 7: Sao chép file đến đích");
@@ -570,6 +598,12 @@ async function runJobSyncUnlocked(job: any, userId: string): Promise<SyncResult>
           }
         }
 
+        if ((file.size || 0) > destSpaceLeft) {
+          throw new Error(
+            `Đích không đủ dung lượng: cần ${formatFileSize(file.size)}, còn ${formatFileSize(destSpaceLeft)}`,
+          );
+        }
+
         // Tạo thư mục con ở đích nếu cần
         const destDir = destPath.includes("/") ? destPath.slice(0, destPath.lastIndexOf("/")) : "";
         if (destDir) {
@@ -591,6 +625,7 @@ async function runJobSyncUnlocked(job: any, userId: string): Promise<SyncResult>
           },
         );
         addLog(`    ✅ Đã chép ${formatFileSize(copiedBytes)} → ${destPath}`);
+        destSpaceLeft = Math.max(0, destSpaceLeft - (copiedBytes || file.size || 0));
 
         successCount++;
         syncedFiles.push(file); // Lưu file đã sync thành công

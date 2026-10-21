@@ -125,13 +125,14 @@
 
 ## B. Đang làm / làm dở
 
-- [~] **Auth — Phase 5 Testing** (`process/01-auth-process.md`)
-- [~] **Files — phân trang** directories / files / retention (`process/04-s3-file-management-process.md` ghi "In Progress" — cần xác nhận lại UI)
+- [x] **Auth — Phase 5 Testing** — 2026-10-21 (`process/01-auth-process.md`): kiểm thử HTTP đầu-cuối 31/31 (đăng nhập, refresh xoay vòng, phân quyền, đổi mật khẩu thu hồi phiên, đăng xuất, 2FA, khoá tài khoản); sửa `/auth/refresh` trả 500 khi token hết hạn/sai → 401
+- [x] **Files — phân trang** — 2026-10-21 (`process/04-s3-file-management-process.md`): thư mục + file đã có; bổ sung phân trang danh sách quy tắc lưu giữ (`GET /retention` trả `{ items, total, page, totalPages }`)
 - [x] **FileSync — dọn kiến trúc cũ** — 2026-10-21 (`process/10-filesync-module-process.md`)
   - [x] Xoá model/route/service cũ: `FileSyncDestination`, `FileSyncRule`, `FileSyncSchedule`, `FileSyncJobFile` và `/api/filesync/{destinations,rules,schedules}`; bỏ khoá ngoại `filesync_runs.schedule_id` → `filesync_schedules`
   - [x] Trang frontend cũ đã xoá từ đợt thiết kế lại; bỏ hàm API cũ trong `filesyncApi.ts`
-  - [ ] (Tuỳ chọn) Xoá hẳn 4 bảng rỗng còn trong DB: `DROP TABLE filesync_rules, filesync_job_files, filesync_destinations, filesync_schedules CASCADE;` — `sync alter` không tự xoá bảng
-  - [ ] Kiểm tra dung lượng đĩa đích trước khi chép (TODO cũ ở `filesync-destination.service.ts`, nay chuyển sang `getDiskSpace()` của connector)
+  - [x] Script xoá 4 bảng cũ: `npm run db:drop-legacy-filesync` (chạy thử) → thêm `-- --apply` để xoá; chỉ xoá khi cả 4 bảng rỗng. Bản build: `node dist/scripts/drop-legacy-filesync-tables.js --apply`
+    - [ ] Chạy `--apply` trên DB dev và DB thật (DB dev: 4 bảng đều 0 dòng, chưa xoá)
+  - [x] Kiểm tra dung lượng đĩa đích trước khi chép — 2026-10-21: SFTP đọc `statvfs`, Google Drive theo quota; file vượt phần còn trống bị đánh lỗi ngay, không chép dở. FTP không có lệnh chuẩn → bỏ qua kiểm tra
 
 ---
 

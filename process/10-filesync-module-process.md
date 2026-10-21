@@ -403,3 +403,17 @@ Lịch sử (Runs)      - Lịch sử chạy (execution history)
 - [2026-10-21T00:00:00+07:00] - Model - done - `FileSyncRun.scheduleId` bỏ `references` tới `filesync_schedules` (DB cài mới không có bảng này); giữ cột `schedule_id`, `destination_id` cho lịch sử. **Bảng cũ vẫn còn trong DB** (sync alter không xoá) — xoá thủ công nếu muốn
 - [2026-10-21T00:00:00+07:00] - Frontend - done - bỏ type/hàm API cũ; `syncDestination` (thực ra gọi `/filesync/jobs/:id/sync`) đổi tên `runJob`; bỏ `getJobsByDestination`, `getJob` không dùng
 - [2026-10-21T00:00:00+07:00] - Kiểm tra - done - build 2 phía; API sources/jobs/runs 200, destinations 404; sync trên DB trống mới tạo đủ 19 bảng (DB thử đã xoá)
+
+## Kiểm tra dung lượng đích + script xoá bảng cũ - Added 2026-10-21
+
+**Trạng thái:** done
+
+**Changes**
+- [2026-10-21T00:00:00+07:00] - SFTP getDiskSpace - done - dùng `statvfs@openssh.com` (OpenSSH trên Linux/Windows) cho đường dẫn đích (mặc định `basePath` hoặc `/`); server không hỗ trợ → reject. FTP vẫn không hỗ trợ (không có lệnh chuẩn); S3/Shared Drive = không giới hạn; Drive cá nhân theo `storageQuota`
+- [2026-10-21T00:00:00+07:00] - Engine - done - bước 6.5 trước khi chép: đọc dung lượng trống ở đích (timeout 15s), log "còn trống X · cần tối đa Y". Không đọc được → ghi chú rồi chép bình thường. Trong vòng chép, file lớn hơn phần còn trống (trừ dần theo byte đã chép) bị đánh lỗi "Đích không đủ dung lượng" ngay, không chép dở → run `partial`. Không chặn cả run vì file trùng tên có thể bị bỏ qua (`skip`)
+- [2026-10-21T00:00:00+07:00] - `formatFileSize` trong engine thêm đơn vị TB
+- [2026-10-21T00:00:00+07:00] - Script `npm run db:drop-legacy-filesync` (`src/scripts/drop-legacy-filesync-tables.ts`) - done - chạy thử in số dòng; `--apply` xoá 4 bảng cũ trong 1 transaction (CASCADE chỉ gỡ khoá ngoại, không xoá dữ liệu bảng khác); bảng còn dữ liệu → dừng trừ khi `--force`
+- [2026-10-21T00:00:00+07:00] - Kiểm tra - done - statvfs với SFTP giả (4/4); engine với connector giả: đích còn 2,5 MB + 3 file 1 MB → 2 chép, 1 lỗi thiếu dung lượng, run partial; đủ chỗ / không giới hạn / không đọc được → chép đủ (5/5). Script xoá bảng: DB tạm có dữ liệu → dừng; rỗng → xoá 4 bảng, `filesync_runs` giữ nguyên dữ liệu (DB tạm đã xoá). DB dev: chạy thử thấy 4 bảng đều 0 dòng, **chưa chạy `--apply`** (để người dùng tự chạy)
+
+**Files Created/Modified**
+- backend: `modules/filesync/connectors/sftp.connector.ts`, `modules/filesync/services/filesync-engine.service.ts`, `scripts/drop-legacy-filesync-tables.ts` (mới), `package.json`

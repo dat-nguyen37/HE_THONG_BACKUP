@@ -12,7 +12,8 @@
     "test:coverage": "jest --coverage",
     "db:sync": "ts-node src/database/sync.ts",
     "db:seed": "ts-node src/database/seed.ts",
-    "db:rotate-key": "ts-node src/scripts/rotate-encryption-key.ts"
+    "db:rotate-key": "ts-node src/scripts/rotate-encryption-key.ts",
+    "db:drop-legacy-filesync": "ts-node src/scripts/drop-legacy-filesync-tables.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1093.0",

@@ -272,14 +272,27 @@ class SftpConnector {
   /**
    * Get available disk space
    */
-  async getDiskSpace(): Promise<{
+  async getDiskSpace(remotePath?: string): Promise<{
     total: number;
     available: number;
     used: number;
   }> {
-    // SFTP doesn't have a direct way to get disk space
-    // We'll use df command via exec if needed
-    throw new Error("Disk space check not supported via SFTP");
+    if (!this.sftp) throw new Error("Not connected");
+    const target = remotePath || this.config.basePath || "/";
+    // statvfs@openssh.com — có trên OpenSSH (Linux, Windows OpenSSH); server khác báo lỗi → người gọi bỏ qua bước kiểm tra
+    return new Promise((resolve, reject) => {
+      try {
+        this.sftp!.ext_openssh_statvfs(target, (err, fs) => {
+          if (err) return reject(err);
+          const unit = Number(fs.f_frsize) || Number(fs.f_bsize) || 0;
+          const total = Number(fs.f_blocks) * unit;
+          const available = Number(fs.f_bavail) * unit;
+          resolve({ total, available, used: Math.max(0, total - Number(fs.f_bfree) * unit) });
+        });
+      } catch (err) {
+        reject(err);
+      }
+    });
   }
 }
 
