@@ -29,6 +29,23 @@ export class RestoreController {
   /**
    * GET /api/restores
    */
+  /**
+   * GET /api/restores/stats
+   */
+  getStats = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.userId;
+      if (!userId) {
+        res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } });
+        return;
+      }
+      const data = await restoreService.getStats(userId);
+      res.status(200).json({ success: true, data } as ApiResponse);
+    } catch (error) {
+      this.handleError(res, error);
+    }
+  };
+
   getAll = async (req: Request, res: Response): Promise<void> => {
     try {
       const userId = req.user?.userId;

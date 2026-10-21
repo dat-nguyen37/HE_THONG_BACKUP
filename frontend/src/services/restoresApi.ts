@@ -61,7 +61,24 @@ export interface PaginatedRestores {
   totalPages: number
 }
 
+export interface RestoreStats {
+  total: number
+  completed: number
+  failed: number
+  cancelled: number
+  running: number
+  /** % thành công trên số lượt đã kết thúc (null khi chưa có lượt nào) */
+  successRate: number | null
+  avgDurationMs: number | null
+}
+
 export const restoresApi = {
+  /** GET /api/restores/stats */
+  getStats: async () => {
+    const res = await request<{ success: boolean; data: RestoreStats }>('/restores/stats', { method: 'GET' })
+    return res.data
+  },
+
   /** POST /api/restores */
   create: async (data: { backupId: string; targetConnectionId: string; targetDatabaseName: string; confirmDatabaseName: string }) => {
     const res = await request<{ success: boolean; data: Restore }>('/restores', { method: 'POST', body: data })

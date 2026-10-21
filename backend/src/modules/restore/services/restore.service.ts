@@ -648,6 +648,24 @@ const restoreService = {
     await restoreRepository.updateStatus(id, "cancelled");
   },
 
+  /** Dải thống kê trang Khôi phục */
+  async getStats(userId: string) {
+    const rows = await restoreRepository.countByStatus(userId);
+    const sum = (statuses: string[]) => rows.filter((r) => statuses.includes(r.status)).reduce((s, r) => s + r.count, 0);
+    const completed = sum(["completed"]);
+    const failed = sum(["failed"]);
+    const finished = completed + failed;
+    return {
+      total: rows.reduce((s, r) => s + r.count, 0),
+      completed,
+      failed,
+      cancelled: sum(["cancelled"]),
+      running: sum(["pending", "downloading", "creating_safety_snapshot", "restoring"]),
+      successRate: finished ? Math.round((completed / finished) * 100) : null,
+      avgDurationMs: rows.find((r) => r.status === "completed")?.avgDurationMs ?? null,
+    };
+  },
+
   async getAll(userId: string, page = 1, limit = 20): Promise<{ items: Restore[]; total: number; page: number; totalPages: number }> {
     const offset = (page - 1) * limit;
     const { items, total } = await restoreRepository.findAll(userId, limit, offset);

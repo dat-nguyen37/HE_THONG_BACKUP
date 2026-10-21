@@ -176,7 +176,7 @@ Bảng màu B "Graphite + xanh dương" (người dùng chọn qua trang so sán
 - [x] Kho lưu trữ: `GET /api/files/stats` treo vô hạn khi MinIO không phản hồi (thẻ dung lượng trống mãi) → giới hạn 10s, trả `minioAvailable: false`; thẻ có skeleton, trạng thái lỗi và cảnh báo "MinIO không phản hồi"
 - [x] Timeout cho mọi lời gọi MinIO — 2026-10-21: `config/minio.ts` `requestHandler { connectionTimeout: 5s, socketTimeout: 120s không có dữ liệu }`. Đo: không kết nối được → lỗi sau 16s, MinIO nhận kết nối nhưng treo → lỗi sau ~6 phút (3 lần thử × 120s, trước đây chờ mãi); 200 MB lên/xuống bình thường
 - [ ] Khi nhiều request song song, backend dev trên máy 4 nhân (CPU 100%) trả 2–7s dù gọi lẻ chỉ 10–500ms — cần đo lại trên server thật
-- [ ] Dải thống kê/biểu đồ nhỏ cho Khôi phục, Cảnh báo, Kho lưu trữ (cần API đếm theo trạng thái)
+- [x] Dải thống kê cho Khôi phục (`GET /restores/stats`) và Cảnh báo (`GET /alerts/stats`); Kho lưu trữ thêm thanh phân bổ dung lượng theo CSDL (hiện khi ≥ 2 CSDL có bản sao lưu — chưa xem thực tế vì DB dev chỉ có 1) — 2026-10-21
 
 ### Phát hiện khi làm lại giao diện
 - [x] Lịch chạy chỉ hiện tối đa 3 lịch (page size cứng) — đã sửa

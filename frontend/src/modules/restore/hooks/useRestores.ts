@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { restoresApi, Restore, RestoreProgress, RestoreLog, PaginatedRestores } from "../../../services/restoresApi";
+import { restoresApi, Restore, RestoreProgress, RestoreLog, PaginatedRestores, RestoreStats } from "../../../services/restoresApi";
 import { backupsApi, PaginatedBackups } from "../../../services/backupsApi";
 import { connectionsApi, Connection } from "../../../services/connectionsApi";
 import { isInProgress } from "../../../shared/constants/status";
@@ -12,6 +12,14 @@ export function useRestores(page = 1, limit = 10) {
     queryFn: () => restoresApi.getAll(page, limit),
     placeholderData: (prev) => prev,
     refetchInterval: (query) => (query.state.data?.items.some((r) => isInProgress(r.status)) ? 3000 : false),
+  });
+}
+
+export function useRestoreStats() {
+  return useQuery<RestoreStats>({
+    queryKey: ["restores", "stats"],
+    queryFn: restoresApi.getStats,
+    refetchInterval: (query) => ((query.state.data?.running ?? 0) > 0 ? 3000 : false),
   });
 }
 

@@ -25,6 +25,16 @@ export interface PaginatedAlerts {
   totalPages: number
 }
 
+/** Thống kê trên cảnh báo chưa ẩn */
+export interface AlertStats {
+  total: number
+  unread: number
+  error: number
+  warning: number
+  info: number
+  last7Days: number
+}
+
 export const alertsApi = {
   getAll: async (params?: { unreadOnly?: boolean; page?: number; limit?: number; severity?: string }) => {
     const query = new URLSearchParams()
@@ -34,6 +44,11 @@ export const alertsApi = {
     if (params?.severity) query.set('severity', params.severity)
     const queryString = query.toString()
     const res = await request<{ success: boolean; data: PaginatedAlerts }>(`/alerts${queryString ? `?${queryString}` : ''}`, { method: 'GET' })
+    return res.data
+  },
+
+  getStats: async () => {
+    const res = await request<{ success: boolean; data: AlertStats }>('/alerts/stats', { method: 'GET' })
     return res.data
   },
 

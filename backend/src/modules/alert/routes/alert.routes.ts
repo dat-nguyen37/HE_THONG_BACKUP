@@ -10,6 +10,7 @@ export const createAlertRoutes = (): Router => {
 
   router.get("/", controller.getAll);
   router.get("/unread-count", controller.getUnreadCount);
+  router.get("/stats", controller.getStats);
   router.patch("/:id/read", controller.markAsRead);
   router.patch("/read-all", controller.markAllAsRead);
   router.patch("/:id/dismiss", controller.dismiss);

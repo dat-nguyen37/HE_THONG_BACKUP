@@ -1,4 +1,4 @@
-import { Op, fn, col } from 'sequelize';
+import { Op, fn, col, literal } from 'sequelize';
 import Alert from '../../../database/models/Alert';
 import Backup from '../../../database/models/Backup';
 import Connection from '../../../database/models/Connection';
@@ -31,6 +31,25 @@ const alertRepository = {
       limit,
       offset,
     });
+  },
+
+  /** Cảnh báo đang hiển thị (chưa ẩn) theo mức độ + số chưa đọc */
+  async countBySeverity(userId: string): Promise<{ severity: string; count: number; unread: number }[]> {
+    const rows: any[] = await Alert.findAll({
+      where: { userId, isDismissed: false },
+      attributes: [
+        'severity',
+        [fn('COUNT', col('id')), 'count'],
+        [fn('SUM', literal('CASE WHEN is_read = false THEN 1 ELSE 0 END')), 'unread'],
+      ],
+      group: ['severity'],
+      raw: true,
+    });
+    return rows.map((r) => ({ severity: r.severity, count: Number(r.count), unread: Number(r.unread) }));
+  },
+
+  async countCreatedSince(userId: string, since: Date): Promise<number> {
+    return Alert.count({ where: { userId, isDismissed: false, createdAt: { [Op.gte]: since } } });
   },
 
   async countUnread(userId: string): Promise<number> {

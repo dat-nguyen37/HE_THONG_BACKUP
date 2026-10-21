@@ -14,6 +14,7 @@ export const createRestoreRoutes = (): Router => {
   router.use(roleMiddleware.requireWriteAccess);
 
   router.get('/', controller.getAll);
+  router.get('/stats', controller.getStats);
   router.post('/', validateBody(createRestoreSchema), controller.create);
   router.get('/:id', controller.getById);
   router.get('/:id/progress', controller.getProgress);

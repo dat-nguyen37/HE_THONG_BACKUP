@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "../../../shared/components/DashboardLayout";
 import { Alert } from "../../../services/alertsApi";
-import { useAlerts, useMarkAsRead, useMarkAllAsRead, useDismissAlert, useUnreadCount } from "../hooks/useAlerts";
+import { useAlerts, useAlertStats, useMarkAsRead, useMarkAllAsRead, useDismissAlert, useUnreadCount } from "../hooks/useAlerts";
+import StatStrip from "../../../shared/components/StatStrip";
 import PageHeader from "../../../shared/components/PageHeader";
 import Tabs from "../../../shared/components/Tabs";
 import Button, { IconButton } from "../../../shared/components/Button";
@@ -38,6 +39,8 @@ export default function AlertsPage() {
   };
   const alertsQuery = useAlerts(params);
   const unreadQuery = useUnreadCount();
+  const statsQuery = useAlertStats();
+  const stats = statsQuery.data;
   const markAsRead = useMarkAsRead();
   const markAll = useMarkAllAsRead();
   const dismiss = useDismissAlert();
@@ -52,7 +55,14 @@ export default function AlertsPage() {
   }
 
   return (
-    <DashboardLayout title="Cảnh báo" onRefresh={() => alertsQuery.refetch()} isRefreshing={alertsQuery.isFetching}>
+    <DashboardLayout
+      title="Cảnh báo"
+      onRefresh={() => {
+        alertsQuery.refetch();
+        statsQuery.refetch();
+      }}
+      isRefreshing={alertsQuery.isFetching}
+    >
       <div className="flex flex-col gap-5">
         <PageHeader
           description={`Sao lưu / khôi phục thất bại, CSDL lâu chưa sao lưu, kho sắp đầy. ${unread > 0 ? `${unread} chưa đọc.` : "Đã đọc hết."}`}
@@ -68,6 +78,19 @@ export default function AlertsPage() {
             )
           }
         />
+
+        {!statsQuery.isError && (
+          <StatStrip
+            items={
+              stats && [
+                { label: "Chưa đọc", icon: "mark_email_unread", tone: stats.unread > 0 ? "primary" : "neutral", value: stats.unread },
+                { label: "Lỗi", icon: "error", tone: stats.error > 0 ? "error" : "neutral", value: stats.error },
+                { label: "Cảnh báo", icon: "warning", tone: stats.warning > 0 ? "warning" : "neutral", value: stats.warning },
+                { label: "7 ngày qua", icon: "history", tone: "tertiary", value: stats.last7Days, hint: `/ ${stats.total}` },
+              ]
+            }
+          />
+        )}
 
         <Tabs<Filter>
           tabs={[

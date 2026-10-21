@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { alertsApi, PaginatedAlerts } from "../../../services/alertsApi";
+import { alertsApi, AlertStats, PaginatedAlerts } from "../../../services/alertsApi";
 
 export interface AlertParams {
   page?: number;
@@ -14,6 +14,14 @@ export function useAlerts(params: AlertParams, options?: { enabled?: boolean }) 
     queryFn: () => alertsApi.getAll(params),
     enabled: options?.enabled ?? true,
     placeholderData: (prev) => prev,
+  });
+}
+
+export function useAlertStats() {
+  return useQuery<AlertStats>({
+    queryKey: ["alerts", "stats"],
+    queryFn: alertsApi.getStats,
+    refetchInterval: 30000,
   });
 }
 

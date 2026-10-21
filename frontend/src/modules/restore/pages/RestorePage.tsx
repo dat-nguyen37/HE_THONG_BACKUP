@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import DashboardLayout from "../../../shared/components/DashboardLayout";
 import { Restore } from "../../../services/restoresApi";
-import { useRestores } from "../hooks/useRestores";
+import { useRestores, useRestoreStats } from "../hooks/useRestores";
+import StatStrip from "../../../shared/components/StatStrip";
 import CreateRestoreModal from "../components/CreateRestoreModal";
 import PageHeader from "../../../shared/components/PageHeader";
 import Button from "../../../shared/components/Button";
@@ -23,6 +24,8 @@ export default function RestorePage() {
   const [page, setPage] = useState(1);
   const restoresQuery = useRestores(page, PAGE_SIZE);
   const data = restoresQuery.data;
+  const statsQuery = useRestoreStats();
+  const stats = statsQuery.data;
 
   // ?backupId=... (từ Kho lưu trữ) → mở sẵn form với bản sao lưu đó
   const presetBackupId = params.get("backupId");
@@ -90,7 +93,14 @@ export default function RestorePage() {
   ];
 
   return (
-    <DashboardLayout title="Khôi phục" onRefresh={() => restoresQuery.refetch()} isRefreshing={restoresQuery.isFetching}>
+    <DashboardLayout
+      title="Khôi phục"
+      onRefresh={() => {
+        restoresQuery.refetch();
+        statsQuery.refetch();
+      }}
+      isRefreshing={restoresQuery.isFetching}
+    >
       <div className="flex flex-col gap-5">
         <PageHeader
           description="Khôi phục CSDL từ bản sao lưu trên MinIO. Trước khi ghi đè, hệ thống luôn chụp snapshot an toàn của CSDL đích."
@@ -102,6 +112,26 @@ export default function RestorePage() {
             )
           }
         />
+        {!statsQuery.isError && (
+          <StatStrip
+            items={
+              stats && [
+                { label: "Tổng lượt khôi phục", icon: "settings_backup_restore", value: stats.total },
+                {
+                  label: "Thành công",
+                  icon: "check_circle",
+                  tone: "success",
+                  value: stats.completed,
+                  hint: stats.successRate !== null ? `${stats.successRate}%` : undefined,
+                },
+                { label: "Thất bại", icon: "error", tone: stats.failed > 0 ? "error" : "neutral", value: stats.failed },
+                stats.running > 0
+                  ? { label: "Đang chạy", icon: "sync", tone: "warning", value: stats.running }
+                  : { label: "Thời gian TB", icon: "timer", tone: "tertiary", value: formatDuration(stats.avgDurationMs) },
+              ]
+            }
+          />
+        )}
         <DataTable
           columns={columns}
           rows={data?.items}

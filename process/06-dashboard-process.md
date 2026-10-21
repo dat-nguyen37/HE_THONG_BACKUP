@@ -177,3 +177,16 @@
 **Files Created/Modified**
 - backend: `modules/alert/{index.ts,services/alert.service.ts,services/alert-check-scheduler.service.ts,repositories/alert.repository.ts}`, `database/models/NotificationPreference.ts`, `modules/email/{types,validators,services}`, `index.ts`
 - frontend: `services/settingsApi.ts`, `modules/settings/{hooks/useSettings.ts,components/NotificationsTab.tsx,components/AutoAlertsCard.tsx}`, `modules/logs/pages/AlertsPage.tsx`, `shared/components/AppShell.tsx`
+
+## Dải thống kê Khôi phục / Cảnh báo / Kho lưu trữ - Added 2026-10-21
+
+**Trạng thái:** done
+
+**Changes**
+- [2026-10-21T00:00:00+07:00] - Backend - done - `GET /api/restores/stats` (`total, completed, failed, cancelled, running, successRate` trên lượt đã kết thúc, `avgDurationMs` của lượt thành công; một truy vấn GROUP BY status). `GET /api/alerts/stats` (`total, unread, error, warning, info, last7Days` — tính trên cảnh báo chưa ẩn)
+- [2026-10-21T00:00:00+07:00] - Frontend - done - `StatStrip` trên trang Khôi phục (ô thứ 4: "Đang chạy" khi có lượt chạy, tự làm mới 3s; nếu không thì "Thời gian TB") và Cảnh báo (Chưa đọc / Lỗi / Cảnh báo / 7 ngày qua, làm mới 30s; các thao tác đọc/ẩn invalidate `['alerts']` nên số cập nhật ngay). API thống kê lỗi → ẩn dải, không chặn danh sách. Kho lưu trữ: thanh phân bổ dung lượng theo CSDL (4 lớn nhất + Khác) trong `StorageStatsCard`, dùng `byConnection` sẵn có
+- [2026-10-21T00:00:00+07:00] - Kiểm tra - done - gọi API với dữ liệu dev; chụp màn hình sáng/tối 2 trang
+
+**Files Created/Modified**
+- backend: `modules/restore/{routes,controllers,services,repositories}/restore.*.ts`, `modules/alert/{routes,controllers,services,repositories}/alert.*.ts`
+- frontend: `services/{restoresApi,alertsApi,filesApi}.ts`, `modules/restore/{hooks/useRestores.ts,pages/RestorePage.tsx}`, `modules/logs/{hooks/useAlerts.ts,pages/AlertsPage.tsx}`, `modules/files/components/StorageStatsCard.tsx`

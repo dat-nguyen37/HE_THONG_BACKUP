@@ -27,6 +27,24 @@ const alertService = {
     };
   },
 
+  /** Dải thống kê trang Cảnh báo: tính trên cảnh báo chưa ẩn */
+  async getStats(userId: string) {
+    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const [rows, last7Days] = await Promise.all([
+      alertRepository.countBySeverity(userId),
+      alertRepository.countCreatedSince(userId, since),
+    ]);
+    const of = (severity: string) => rows.find((r) => r.severity === severity)?.count ?? 0;
+    return {
+      total: rows.reduce((s, r) => s + r.count, 0),
+      unread: rows.reduce((s, r) => s + r.unread, 0),
+      error: of("error"),
+      warning: of("warning"),
+      info: of("info"),
+      last7Days,
+    };
+  },
+
   async getUnreadCount(userId: string): Promise<number> {
     return alertRepository.countUnread(userId);
   },

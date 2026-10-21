@@ -23,6 +23,21 @@ export class AlertController {
     }
   };
 
+  getStats = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = (req as any).user?.userId;
+      if (!userId) {
+        res.status(401).json({ success: false, error: { code: "UNAUTHORIZED", message: "Authentication required" } });
+        return;
+      }
+      const data = await alertService.getStats(userId);
+      res.json({ success: true, data });
+    } catch (error: any) {
+      console.error("❌ Alert stats error:", error);
+      res.status(500).json({ success: false, error: { code: "INTERNAL_ERROR", message: "Không lấy được thống kê cảnh báo" } });
+    }
+  };
+
   getUnreadCount = async (req: Request, res: Response): Promise<void> => {
     try {
       const userId = (req as any).user?.userId;

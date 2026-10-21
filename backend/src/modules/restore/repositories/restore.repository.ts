@@ -1,3 +1,4 @@
+import { fn, col } from 'sequelize';
 import Restore from '../../../database/models/Restore';
 import RestoreLog from '../../../database/models/RestoreLog';
 import Connection from '../../../database/models/Connection';
@@ -70,6 +71,21 @@ const restoreRepository = {
 
     await restore.update(updateData);
     return restore;
+  },
+
+  /** Số lượt theo trạng thái + thời gian TB của lượt thành công */
+  async countByStatus(userId: string): Promise<{ status: string; count: number; avgDurationMs: number | null }[]> {
+    const rows: any[] = await Restore.findAll({
+      where: { createdBy: userId },
+      attributes: ['status', [fn('COUNT', col('id')), 'count'], [fn('AVG', col('duration_ms')), 'avgDurationMs']],
+      group: ['status'],
+      raw: true,
+    });
+    return rows.map((r) => ({
+      status: r.status,
+      count: Number(r.count),
+      avgDurationMs: r.avgDurationMs === null ? null : Number(r.avgDurationMs),
+    }));
   },
 
   async count(userId: string): Promise<number> {
