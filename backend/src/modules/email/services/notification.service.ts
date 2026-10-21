@@ -29,6 +29,8 @@ const notificationService = {
       notifyOnRestoreFailure: boolean;
       notifyOnScheduleMissed: boolean;
       maxEmailsPerHour: number;
+      missingBackupDays: number;
+      storageWarningPercent: number;
     }>,
   ) {
     const prefs = await this.ensurePreferences(userId);

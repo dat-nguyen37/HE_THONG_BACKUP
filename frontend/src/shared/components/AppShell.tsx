@@ -44,7 +44,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Hệ thống",
     items: [
-      { path: "/alerts", label: "Cảnh báo", icon: "notifications", help: "Cảnh báo khi sao lưu hoặc khôi phục thất bại; bấm để mở bản ghi liên quan." },
+      { path: "/alerts", label: "Cảnh báo", icon: "notifications", help: "Sao lưu/khôi phục thất bại, CSDL lâu chưa sao lưu, kho sắp đầy (ngưỡng ở Cài đặt → Thông báo); bấm để mở bản ghi liên quan." },
       { path: "/settings", label: "Cài đặt", icon: "settings", help: "SMTP, người nhận email, thông báo, bảo mật tài khoản (mật khẩu, 2FA)." },
     ],
   },

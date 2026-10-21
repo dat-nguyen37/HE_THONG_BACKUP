@@ -59,6 +59,8 @@ export const updateNotificationPreferenceSchema = Joi.object({
   notifyOnRestoreFailure: Joi.boolean(),
   notifyOnScheduleMissed: Joi.boolean(),
   maxEmailsPerHour: Joi.number().integer().min(1).max(100),
+  missingBackupDays: Joi.number().integer().min(0).max(365),
+  storageWarningPercent: Joi.number().integer().min(0).max(100),
 }).min(1);
 
 // ============================================

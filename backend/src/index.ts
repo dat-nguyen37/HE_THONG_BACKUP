@@ -22,7 +22,7 @@ import {
 } from "./modules/file";
 import { createDashboardRoutes } from "./modules/dashboard";
 import { createEmailRoutes } from "./modules/email";
-import { createAlertRoutes } from "./modules/alert";
+import { createAlertRoutes, alertCheckScheduler } from "./modules/alert";
 import { createSshRoutes, healthCheckScheduler } from "./modules/ssh";
 import {
   createFileSyncSourceRoutes,
@@ -183,6 +183,9 @@ const startServer = async (): Promise<void> => {
       console.log("🏥 Starting health check scheduler (every 30 minutes)...");
       healthCheckScheduler.start();
 
+      console.log("🔔 Starting alert check scheduler (every hour)...");
+      alertCheckScheduler.start();
+
       // Lịch FileSync chạy qua backup scheduler (BackupSchedule type="file")
 
       seedAdminUser();
@@ -214,6 +217,7 @@ const shutdown = (signal: string) => {
   schedulerService.stop();
   retentionScheduler.stop();
   healthCheckScheduler.stop();
+  alertCheckScheduler.stop();
   process.exit(0);
 };
 

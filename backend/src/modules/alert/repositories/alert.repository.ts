@@ -2,6 +2,7 @@ import { Op, fn, col } from 'sequelize';
 import Alert from '../../../database/models/Alert';
 import Backup from '../../../database/models/Backup';
 import Connection from '../../../database/models/Connection';
+import User from '../../../database/models/User';
 
 /**
  * Alert Repository
@@ -74,6 +75,29 @@ const alertRepository = {
         createdAt: { [Op.gte]: since },
       },
     });
+  },
+
+  /** Bản sao lưu thành công gần nhất của một CSDL (null nếu chưa có) */
+  async findLastCompletedBackup(userId: string, connectionId: string): Promise<any | null> {
+    return Backup.findOne({
+      where: { createdBy: userId, connectionId, status: 'completed' },
+      attributes: ['id', 'createdAt'],
+      order: [['createdAt', 'DESC']],
+    });
+  },
+
+  /** Đóng các cảnh báo còn mở (đã có điều kiện mới, vd. CSDL vừa được sao lưu) */
+  async resolveOpenAlerts(userId: string, type: string, connectionId: string): Promise<number> {
+    const [count] = await Alert.update(
+      { isDismissed: true, isRead: true },
+      { where: { userId, type, connectionId, isDismissed: false } },
+    );
+    return count;
+  },
+
+  async findActiveUserIds(): Promise<string[]> {
+    const users = await User.findAll({ attributes: ['id'], where: { status: 'active' } as any });
+    return users.map((u: any) => u.id);
   },
 
   async findRecentBackup(userId: string, connectionId: string, since: Date): Promise<any | null> {

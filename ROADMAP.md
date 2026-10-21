@@ -137,7 +137,7 @@
 
 ## C. Cần làm tiếp — tính năng (theo PRD `docs/mota.md`)
 
-- [ ] Cảnh báo khi một CSDL **chưa được backup quá X ngày**
+- [x] Cảnh báo khi một CSDL **chưa được backup quá X ngày** — `alert-check-scheduler` mỗi giờ, ngưỡng ở Cài đặt → Thông báo (mặc định 7 ngày, 0 = tắt), tự đóng khi có bản mới — 2026-10-21
 - [ ] **Retry** tự động khi backup theo lịch thất bại (PRD: "có retry khi thất bại")
 - [ ] Hiển thị dung lượng hiện tại của từng CSDL đã kết nối (kiểm tra lại mức hoàn thiện)
 - [ ] Kiểm thử Definition of Done: backup/restore file ≥ 1GB cho cả 3 loại DB; restore so khớp checksum/số bản ghi
@@ -182,7 +182,7 @@ Bảng màu B "Graphite + xanh dương" (người dùng chọn qua trang so sán
 - [x] Stream log container dùng token trên URL và bị middleware từ chối → fetch + header Authorization
 - [x] Đổi/đặt lại mật khẩu yếu trả 500 tiếng Anh → 400 tiếng Việt
 - [x] Sao lưu theo lịch thất bại không tạo cảnh báo → đã thêm
-- [ ] `alertService.checkMissingBackups` / `checkStorageWarnings` có sẵn nhưng **không được gọi ở đâu** → nối vào scheduler (liên quan mục C "chưa backup quá X ngày")
+- [x] `checkMissingBackups` / `checkStorageWarnings` đã nối vào `alert-check-scheduler` (mỗi giờ); cảnh báo dung lượng dùng `STORAGE_CAPACITY_GB` (trước cứng 50 GB), ngưỡng % chỉnh được — 2026-10-21
 - [ ] Tuỳ chọn `notifyOnScheduleMissed`, `maxEmailsPerHour` có trong DB nhưng backend không dùng (đã ẩn khỏi UI)
 - [ ] Dung lượng ở Tổng quan (tổng file sao lưu trong DB) khác dung lượng Kho lưu trữ (toàn bucket MinIO, gồm cả dữ liệu FileSync) — cân nhắc tách bucket
 
@@ -194,7 +194,7 @@ Bảng màu B "Graphite + xanh dương" (người dùng chọn qua trang so sán
 - [ ] Helper `validate()` bị copy ở nhiều file route → gom vào `middlewares/validate.middleware.ts`; một số schema Joi filesync đang viết inline trong route
 - [ ] Auth còn dùng `express-validator` → chuyển sang Joi cho đồng nhất
 - [ ] `database/config.ts` nối chuỗi `dbName` vào câu SQL kiểm tra `pg_database` → tham số hoá
-- [ ] SIGTERM/SIGINT chưa `stop()` health-check scheduler và FileSync scheduler
+- [x] SIGTERM/SIGINT `stop()` mọi scheduler (backup — gồm lịch FileSync —, retention, health-check, alert-check)
 - [ ] Chưa có module config tập trung; `PORT` mặc định 8080 nhưng `.env.example` ghi 3000; biến `SMTP_*`, `REDIS_*`, `JWT_*_EXPIRES_IN` trong `.env.example` không dùng; bỏ dependency `redis` không dùng
 - [x] File rác: `backend/20`, `backend/30`, `frontend/20`, `frontend/30`, `frontend/tsconfig.tsbuildinfo` — đã xoá, thêm `*.tsbuildinfo` vào `.gitignore` (2026-10-19)
 - [ ] Cân nhắc logger có cấp độ (pino/winston) thay `console.log`

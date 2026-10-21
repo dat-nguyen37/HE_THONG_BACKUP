@@ -161,3 +161,19 @@
 - backend: `modules/dashboard/{repositories,services,controllers,routes,types}/*`
 - frontend: `modules/dashboard/**`, `services/dashboardApi.ts`, `shared/components/Charts.tsx`, `shared/hooks/useCountUp.ts`
 - [2026-10-19T00:00:00+07:00] - Health summary - done - `healthCheckService.getHealthSummary` đọc `connections.status` / `ssh_servers.status` trong DB, `lastCheckedAt` lấy từ cache theo user; không còn kết nối thử CSDL/SSH trong request Tổng quan. Cache `healthCache` đổi từ biến toàn cục sang `Map<userId, …>`
+
+
+## Cảnh báo tự động - Added 2026-10-21
+
+**Trạng thái:** done
+
+**Changes**
+- [2026-10-21T00:00:00+07:00] - Scheduler - done - `modules/alert/services/alert-check-scheduler.service.ts`: lần đầu sau 2 phút, sau đó mỗi giờ; chạy `alertService.runChecks` cho mọi user `active`; stop() trong SIGTERM/SIGINT
+- [2026-10-21T00:00:00+07:00] - Lâu chưa sao lưu - done - `checkMissingBackups`: mỗi CSDL tối đa 1 cảnh báo đang mở, bỏ qua CSDL thêm chưa đủ N ngày, có bản sao lưu mới → tự đóng cảnh báo cũ; nội dung tiếng Việt kèm thời điểm sao lưu thành công gần nhất
+- [2026-10-21T00:00:00+07:00] - Kho sắp đầy - done - `checkStorageWarnings`: hạn mức `STORAGE_CAPACITY_GB` (trước cứng 50 GB), ≥95% → mức lỗi, tối đa 1 cảnh báo/ngày
+- [2026-10-21T00:00:00+07:00] - Cài đặt - done - `NotificationPreference.missingBackupDays` (mặc định 7) và `storageWarningPercent` (mặc định 80), 0 = tắt; thẻ "Cảnh báo tự động" ở Cài đặt → Thông báo
+- [2026-10-21T00:00:00+07:00] - Kiểm tra - done - DB thật: lần 1 tạo 2 cảnh báo "Lâu chưa sao lưu", lần 2 không tạo trùng; dung lượng ngưỡng thấp tạo 1 lần/ngày, 0 = tắt (bản ghi thử đã xoá)
+
+**Files Created/Modified**
+- backend: `modules/alert/{index.ts,services/alert.service.ts,services/alert-check-scheduler.service.ts,repositories/alert.repository.ts}`, `database/models/NotificationPreference.ts`, `modules/email/{types,validators,services}`, `index.ts`
+- frontend: `services/settingsApi.ts`, `modules/settings/{hooks/useSettings.ts,components/NotificationsTab.tsx,components/AutoAlertsCard.tsx}`, `modules/logs/pages/AlertsPage.tsx`, `shared/components/AppShell.tsx`

@@ -97,6 +97,8 @@ export interface NotificationPreference {
   notifyOnRestoreFailure: boolean;
   notifyOnScheduleMissed: boolean;
   maxEmailsPerHour: number;
+  missingBackupDays: number;
+  storageWarningPercent: number;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -109,6 +111,8 @@ export interface UpdateNotificationPreferenceDTO {
   notifyOnRestoreFailure?: boolean;
   notifyOnScheduleMissed?: boolean;
   maxEmailsPerHour?: number;
+  missingBackupDays?: number;
+  storageWarningPercent?: number;
 }
 
 // ============================================

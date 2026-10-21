@@ -13,6 +13,8 @@ interface NotificationPreferenceAttributes {
   notifyOnRestoreFailure: boolean;
   notifyOnScheduleMissed: boolean;
   maxEmailsPerHour: number;
+  missingBackupDays: number;
+  storageWarningPercent: number;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -28,6 +30,8 @@ interface NotificationPreferenceCreationAttributes
     | "notifyOnRestoreFailure"
     | "notifyOnScheduleMissed"
     | "maxEmailsPerHour"
+    | "missingBackupDays"
+    | "storageWarningPercent"
     | "createdAt"
     | "updatedAt"
   > {}
@@ -46,6 +50,10 @@ class NotificationPreference
   declare notifyOnRestoreFailure: boolean;
   declare notifyOnScheduleMissed: boolean;
   declare maxEmailsPerHour: number;
+  /** Cảnh báo khi CSDL không có bản sao lưu thành công trong N ngày (0 = tắt) */
+  declare missingBackupDays: number;
+  /** Cảnh báo khi kho MinIO dùng quá N% (0 = tắt) */
+  declare storageWarningPercent: number;
   declare createdBy: string;
   declare createdAt: Date;
   declare updatedAt: Date;
@@ -88,6 +96,18 @@ NotificationPreference.init(
       allowNull: false,
       defaultValue: 10,
       validate: { min: 1, max: 100 },
+    },
+    missingBackupDays: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 7,
+      validate: { min: 0, max: 365 },
+    },
+    storageWarningPercent: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 80,
+      validate: { min: 0, max: 100 },
     },
     createdBy: {
       type: DataTypes.UUID,

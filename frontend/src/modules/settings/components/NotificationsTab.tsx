@@ -8,6 +8,7 @@ import {
   useDeleteRecipient,
 } from "../hooks/useSettings";
 import RecipientFormModal from "./RecipientFormModal";
+import AutoAlertsCard from "./AutoAlertsCard";
 import Card, { CardHeader } from "../../../shared/components/Card";
 import Button, { IconButton } from "../../../shared/components/Button";
 import { Switch } from "../../../shared/components/Field";
@@ -60,6 +61,7 @@ export default function NotificationsTab() {
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[360px_1fr] gap-4 items-start">
+      <div className="flex flex-col gap-4 min-w-0">
       <Card className="flex flex-col gap-4">
         <CardHeader title="Loại thông báo" description="Tắt ở đây thì không ai nhận loại thông báo đó, bất kể lựa chọn của từng người." />
         {prefsQuery.isPending ? (
@@ -74,6 +76,8 @@ export default function NotificationsTab() {
           </div>
         )}
       </Card>
+      <AutoAlertsCard />
+      </div>
 
       <Card flush className="overflow-hidden">
         <CardHeader

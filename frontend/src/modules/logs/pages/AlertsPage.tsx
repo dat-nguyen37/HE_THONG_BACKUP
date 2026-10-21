@@ -55,7 +55,7 @@ export default function AlertsPage() {
     <DashboardLayout title="Cảnh báo" onRefresh={() => alertsQuery.refetch()} isRefreshing={alertsQuery.isFetching}>
       <div className="flex flex-col gap-5">
         <PageHeader
-          description={`Cảnh báo khi sao lưu hoặc khôi phục thất bại. ${unread > 0 ? `${unread} chưa đọc.` : "Đã đọc hết."}`}
+          description={`Sao lưu / khôi phục thất bại, CSDL lâu chưa sao lưu, kho sắp đầy. ${unread > 0 ? `${unread} chưa đọc.` : "Đã đọc hết."}`}
           actions={
             unread > 0 && (
               <Button

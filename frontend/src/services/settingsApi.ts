@@ -48,6 +48,10 @@ export interface NotificationPreference {
   notifyOnRestoreFailure: boolean
   notifyOnScheduleMissed: boolean
   maxEmailsPerHour: number
+  /** Cảnh báo CSDL không có bản sao lưu thành công trong N ngày (0 = tắt) */
+  missingBackupDays: number
+  /** Cảnh báo khi kho dùng quá N% (0 = tắt) */
+  storageWarningPercent: number
   createdAt: string
   updatedAt: string
 }
@@ -168,6 +172,8 @@ export const settingsApi = {
     notifyOnRestoreFailure?: boolean
     notifyOnScheduleMissed?: boolean
     maxEmailsPerHour?: number
+    missingBackupDays?: number
+    storageWarningPercent?: number
   }) => {
     const res = await request<{ success: boolean; data: NotificationPreference; message: string }>('/settings/notifications', {
       method: 'PUT',

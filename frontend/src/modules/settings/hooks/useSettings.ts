@@ -144,6 +144,8 @@ export function useUpdateNotificationPreferences() {
       notifyOnRestoreFailure?: boolean;
       notifyOnScheduleMissed?: boolean;
       maxEmailsPerHour?: number;
+      missingBackupDays?: number;
+      storageWarningPercent?: number;
     }) => settingsApi.updateNotificationPreferences(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["settings", "notifications"] });
