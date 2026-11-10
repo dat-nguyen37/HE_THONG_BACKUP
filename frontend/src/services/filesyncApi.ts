@@ -3,7 +3,7 @@
  * Matches backend filesync routes
  */
 
-import { request } from './api'
+import { request, getAccessToken } from './api'
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -11,7 +11,7 @@ export type CloudSourceType = 'sftp' | 'ftp' | 's3' | 'gdrive'
 export type GDriveAuthType = 'service_account' | 'oauth'
 export type ConflictStrategy = 'overwrite' | 'skip' | 'rename'
 export type JobStatus = 'running' | 'completed' | 'failed' | 'partial'
-export type FileStatus = 'pending' | 'transferring' | 'completed' | 'failed'
+export type FileStatus = 'pending' | 'running' | 'transferring' | 'completed' | 'failed'
 
 export interface CloudSource {
   id: string
@@ -131,6 +131,7 @@ export interface JobFile {
   source_path: string
   dest_path: string
   status: FileStatus
+  transferred_bytes?: number
   error_message: string | null
   retry_count: number
   started_at: string | null
@@ -238,6 +239,38 @@ export const filesyncApi = {
   getRun: async (id: string) => {
     const res = await request<{ success: boolean; data: Job & { files: JobFile[] } }>(`/filesync/runs/${id}`, { method: 'GET' })
     return res.data
+  },
+
+  /** Stream tiến trình thời gian thực qua SSE */
+  streamRun: (
+    id: string,
+    onData: (run: Job & { files: JobFile[] }) => void,
+    onError: (err: any) => void,
+  ): (() => void) => {
+    const token = getAccessToken() || '';
+    const eventSource = new EventSource(`/api/filesync/runs/${id}/stream?token=${encodeURIComponent(token)}`);
+    eventSource.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.error) {
+          onError(new Error(data.error));
+        } else {
+          onData(data);
+          if (data.status !== 'running') {
+            eventSource.close();
+          }
+        }
+      } catch (e) {
+        // ignore parse error
+      }
+    };
+    eventSource.onerror = (err) => {
+      onError(err);
+      eventSource.close();
+    };
+    return () => {
+      eventSource.close();
+    };
   },
 
   // ─── Job Configs (Sync Configs) ────────────────────────────────────────

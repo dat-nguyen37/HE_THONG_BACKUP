@@ -1,4 +1,5 @@
 import filesyncRunRepository from '../repositories/filesync-run.repository';
+import filesyncEngineService from './filesync-engine.service';
 import { NotFoundError } from '../../auth/types/auth.types';
 
 function toResponse(run: any) {
@@ -92,7 +93,36 @@ const filesyncRunService = {
   async getById(id: string, userId: string) {
     const run = await filesyncRunRepository.findById(id, userId);
     if (!run) throw new NotFoundError('Run not found');
-    return toResponse(run);
+    const resp = toResponse(run);
+
+    // Nếu job đang chạy (hoặc mới chạy xong), ưu tiên lấy tiến độ chi tiết từng byte từ In-Memory Cache
+    const activeProgress = filesyncEngineService.getActiveRunProgress(id);
+    if (activeProgress) {
+      resp.status = activeProgress.status;
+      resp.total_files = activeProgress.totalFiles;
+      resp.success_files = activeProgress.successFiles;
+      resp.failed_files = activeProgress.failedFiles;
+      resp.logs = activeProgress.logs;
+      resp.errors = activeProgress.errors;
+      // Trộn thông tin tiến độ từng byte vào mảng files
+      resp.files = activeProgress.files.map((f, idx) => ({
+        id: `active-${idx}`,
+        job_id: run.jobId,
+        run_id: run.id,
+        file_name: f.fileName,
+        file_size: f.fileSize,
+        source_path: f.fileName,
+        dest_path: f.fileName,
+        status: f.status,
+        transferred_bytes: f.transferredBytes,
+        error_message: f.errorMessage || null,
+        retry_count: 0,
+        started_at: null,
+        completed_at: null,
+      }));
+    }
+
+    return resp;
   },
 };
 

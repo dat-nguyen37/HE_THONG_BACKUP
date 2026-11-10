@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Job } from "../../../services/filesyncApi";
+import { useEffect, useState } from "react";
+import { Job, JobFile, filesyncApi } from "../../../services/filesyncApi";
 import { useSyncRuns, useSyncRun } from "../hooks/useFileSync";
 import DataTable, { Column } from "../../../shared/components/DataTable";
 import Pagination from "../../../shared/components/Pagination";
@@ -9,7 +9,7 @@ import Button from "../../../shared/components/Button";
 import LogViewer from "../../../shared/components/LogViewer";
 import Icon from "../../../shared/components/Icon";
 import { InfoItem } from "../../../shared/components/Card";
-import { EmptyState, ErrorState, LoadingBlock } from "../../../shared/components/States";
+import { EmptyState, ErrorState, LoadingBlock, ProgressBar, Spinner } from "../../../shared/components/States";
 import { Metric } from "./SyncResultModal";
 import { formatDuration, formatFileSize, formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
 
@@ -78,20 +78,68 @@ export default function SyncRunsTab() {
 
 export function RunDetailModal({ id, onClose }: { id: string | null; onClose: () => void }) {
   const runQuery = useSyncRun(id);
-  const run = runQuery.data;
+  const [streamedRun, setStreamedRun] = useState<(Job & { files: JobFile[] }) | null>(null);
+
+  // Khi modal mở và đang chạy, kích hoạt stream SSE nhận cập nhật từng giây
+  useEffect(() => {
+    if (!id) {
+      setStreamedRun(null);
+      return;
+    }
+    const closeStream = filesyncApi.streamRun(
+      id,
+      (data) => setStreamedRun(data),
+      () => {},
+    );
+    return () => {
+      closeStream();
+    };
+  }, [id]);
+
+  const run = streamedRun || runQuery.data;
+
+  // Tính tổng tiến độ % của tất cả các file
+  const totalBytes = run?.files?.reduce((sum, f) => sum + (f.file_size || 0), 0) || 0;
+  const currentTransferredBytes = run?.files?.reduce((sum, f) => {
+    if (f.status === "completed") return sum + (f.file_size || 0);
+    return sum + (f.transferred_bytes || 0);
+  }, 0) || 0;
+  const overallPercent = totalBytes > 0 ? Math.min(100, Math.round((currentTransferredBytes / totalBytes) * 100)) : 0;
 
   return (
     <Modal open={!!id} onClose={onClose} size="lg" title={run?.job_name || "Chi tiết lần đồng bộ"} footer={<Button onClick={onClose}>Đóng</Button>}>
-      {runQuery.isPending ? (
-        <LoadingBlock />
-      ) : runQuery.isError || !run ? (
-        <ErrorState message={runQuery.error instanceof Error ? runQuery.error.message : undefined} onRetry={() => runQuery.refetch()} />
+      {!run ? (
+        runQuery.isError ? (
+          <ErrorState message={runQuery.error instanceof Error ? runQuery.error.message : undefined} onRetry={() => runQuery.refetch()} />
+        ) : (
+          <LoadingBlock />
+        )
       ) : (
         <div className="flex flex-col gap-5">
-          <div className="flex flex-wrap items-center gap-3">
-            <StatusBadge status={run.status} />
-            <span className="text-body-sm text-on-surface-variant">Thời gian chạy {formatDuration(run.duration ?? null)}</span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <StatusBadge status={run.status} />
+              <span className="text-body-sm text-on-surface-variant">Thời gian chạy {formatDuration(run.duration ?? null)}</span>
+            </div>
+            {run.status === "running" && (
+              <span className="inline-flex items-center gap-1.5 text-body-sm text-primary font-medium">
+                <Spinner size={14} /> Đang đồng bộ thời gian thực
+              </span>
+            )}
           </div>
+
+          {/* Thanh tiến độ tổng thể */}
+          {run.status === "running" && totalBytes > 0 && (
+            <div className="p-3 bg-surface-container-low rounded-lg border border-outline-variant flex flex-col gap-2">
+              <div className="flex items-center justify-between text-body-sm">
+                <span className="font-medium text-on-surface">Tiến độ tổng thể</span>
+                <span className="text-on-surface-variant font-mono tabular-nums">
+                  {formatFileSize(currentTransferredBytes)} / {formatFileSize(totalBytes)} ({overallPercent}%)
+                </span>
+              </div>
+              <ProgressBar value={overallPercent} tone={run.failed_files > 0 ? "warning" : "primary"} />
+            </div>
+          )}
 
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <InfoItem label="Nguồn">
@@ -114,22 +162,55 @@ export function RunDetailModal({ id, onClose }: { id: string | null; onClose: ()
 
           {run.files && run.files.length > 0 && (
             <div className="flex flex-col gap-2">
-              <p className="text-label-md text-on-surface-variant">File đã xử lý ({run.files.length})</p>
-              <ul className="max-h-60 overflow-y-auto rounded-md border border-outline-variant divide-y divide-outline-variant">
-                {run.files.map((f) => {
-                  const ok = f.status === "completed";
+              <p className="text-label-md text-on-surface-variant font-medium">Danh sách file ({run.files.length})</p>
+              <ul className="max-h-72 overflow-y-auto rounded-md border border-outline-variant divide-y divide-outline-variant bg-surface-container-lowest">
+                {run.files.map((f, idx) => {
+                  const isDone = f.status === "completed";
+                  const isRunning = f.status === "running" || f.status === "transferring";
+                  const isFailed = f.status === "failed";
+                  const transferred = isDone ? f.file_size : (f.transferred_bytes || 0);
+                  const filePct = f.file_size > 0 ? Math.min(100, Math.round((transferred / f.file_size) * 100)) : (isDone ? 100 : 0);
+
                   return (
-                    <li key={f.id} className="flex items-center gap-2.5 px-3 py-2 text-body-sm">
-                      <Icon name={ok ? "check_circle" : "error"} size={16} className={ok ? "text-success" : "text-error"} />
-                      <span className="flex-1 min-w-0 font-mono text-on-surface truncate" title={f.file_name}>
-                        {f.file_name}
-                      </span>
-                      {f.error_message && (
-                        <span className="text-error truncate max-w-[40%]" title={f.error_message}>
-                          {f.error_message}
+                    <li key={f.id || idx} className="flex flex-col gap-1.5 p-3 text-body-sm">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {isDone ? (
+                          <Icon name="check_circle" size={18} className="text-success shrink-0" />
+                        ) : isRunning ? (
+                          <Spinner size={16} className="shrink-0" />
+                        ) : isFailed ? (
+                          <Icon name="error" size={18} className="text-error shrink-0" />
+                        ) : (
+                          <Icon name="schedule" size={18} className="text-outline shrink-0" />
+                        )}
+
+                        <span className="flex-1 min-w-0 font-mono text-on-surface truncate" title={f.file_name}>
+                          {f.file_name}
                         </span>
+
+                        {isFailed && f.error_message && (
+                          <span className="text-error truncate max-w-[40%]" title={f.error_message}>
+                            {f.error_message}
+                          </span>
+                        )}
+
+                        <span className="text-on-surface-variant tabular-nums font-mono shrink-0">
+                          {isRunning ? (
+                            <span className="text-primary font-medium">
+                              {formatFileSize(transferred)} / {formatFileSize(f.file_size)} ({filePct}%)
+                            </span>
+                          ) : (
+                            formatFileSize(f.file_size)
+                          )}
+                        </span>
+                      </div>
+
+                      {/* Thanh progress riêng cho file đang truyền */}
+                      {isRunning && (
+                        <div className="pl-7 pr-1">
+                          <ProgressBar value={filePct} tone="primary" />
+                        </div>
                       )}
-                      <span className="text-on-surface-variant tabular-nums shrink-0">{formatFileSize(f.file_size)}</span>
                     </li>
                   );
                 })}

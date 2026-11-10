@@ -22,21 +22,15 @@ export class AuthMiddleware {
    */
   requireAuth = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      // 1. Get token from header
+      // 1. Get token from header or query param (dành cho EventSource SSE)
+      let token: string | undefined;
       const authHeader = req.headers.authorization;
 
-      if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        res.status(401).json({
-          success: false,
-          error: {
-            code: 'UNAUTHORIZED',
-            message: 'Access token is required',
-          },
-        });
-        return;
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        token = authHeader.split(' ')[1];
+      } else if (req.query && typeof req.query.token === 'string') {
+        token = req.query.token;
       }
-
-      const token = authHeader.split(' ')[1];
 
       if (!token) {
         res.status(401).json({

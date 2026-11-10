@@ -38,6 +38,46 @@ export const createFileSyncRunRoutes = (): Router => {
     }
   });
 
+  // Stream tiến trình qua SSE (Server-Sent Events) - realtime siêu nhẹ
+  router.get('/:id/stream', (req: any, res: any) => {
+    try {
+      res.setHeader('Content-Type', 'text/event-stream');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Connection', 'keep-alive');
+      res.setHeader('X-Accel-Buffering', 'no');
+
+      const sendUpdate = async () => {
+        try {
+          const run = await filesyncRunService.getById(req.params.id, req.user.userId);
+          if (res.writableEnded) return;
+          res.write(`data: ${JSON.stringify(run)}\n\n`);
+          if (run.status !== 'running') {
+            res.end();
+          }
+        } catch (err: any) {
+          if (!res.writableEnded) {
+            res.write(`data: ${JSON.stringify({ error: err.message })}\n\n`);
+            res.end();
+          }
+        }
+      };
+
+      // Gửi ngay trạng thái ban đầu từ RAM
+      void sendUpdate();
+
+      // Cứ mỗi 1 giây push một gói tin tiến trình từ RAM xuống trình duyệt
+      const interval = setInterval(() => {
+        void sendUpdate();
+      }, 1000);
+
+      req.on('close', () => {
+        clearInterval(interval);
+      });
+    } catch (error: any) {
+      res.status(500).json({ success: false, error: { code: 'ERROR', message: error.message } });
+    }
+  });
+
   return router;
 };
 
