@@ -89,7 +89,10 @@ export function useConnectServer() {
   return useMutation({
     mutationFn: (id: string) => sshApi.connect(id),
     // Kết nối xong → tải lại trạng thái + toàn bộ thông tin máy (container, hệ thống, ổ đĩa)
-    onSettled: (_res, _err, id) => queryClient.invalidateQueries({ queryKey: ["ssh-servers", id] }),
+    onSettled: (_res, _err, id) => {
+      queryClient.invalidateQueries({ queryKey: ["ssh-servers"] });
+      queryClient.invalidateQueries({ queryKey: ["ssh-servers", id] });
+    },
   });
 }
 

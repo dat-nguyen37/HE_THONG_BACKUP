@@ -13,6 +13,7 @@ export interface SshServer {
   port: number
   username: string
   auth_type: 'password' | 'key'
+  has_passphrase?: boolean
   status: 'connected' | 'disconnected' | 'error'
   last_connected_at: string | null
   created_by: string
@@ -164,8 +165,8 @@ export const sshApi = {
   getContainerLogs: async (serverId: string, containerId: string, tail: number = 100, since?: string, until?: string) => {
     let url = `/ssh/servers/${serverId}/containers/${containerId}/logs`
     const params = new URLSearchParams()
-    // tail = -1 means "all logs", don't send tail param
-    if (tail > 0) params.set('tail', tail.toString())
+    // tail = -1 means "all logs"
+    params.set('tail', tail.toString())
     if (since) params.set('since', since)
     if (until) params.set('until', until)
     const queryString = params.toString()
@@ -238,5 +239,60 @@ export const sshApi = {
   getSystemInfo: async (serverId: string) => {
     const res = await request<{ success: boolean; data: SystemInfo }>(`/ssh/servers/${serverId}/system-info`, { method: 'GET' })
     return res.data
+  },
+
+  // ── Password Verification & Interactive Terminal ─────────────────────
+
+  verifyPassword: async (serverId: string, password: string) => {
+    const res = await request<{ success: boolean; data: { verified: boolean } }>(`/ssh/servers/${serverId}/verify-password`, {
+      method: 'POST',
+      body: { password },
+    })
+    return res.data
+  },
+
+  streamTerminal: async (
+    serverId: string,
+    cols: number,
+    rows: number,
+    onEvent: (evt: { type: 'session' | 'output' | 'exit' | 'error'; sessionId?: string; data?: string; message?: string }) => void,
+    signal: AbortSignal,
+  ): Promise<void> => {
+    const res = await fetch(`${API_BASE}/ssh/servers/${serverId}/terminal/stream?cols=${cols}&rows=${rows}`, {
+      headers: { Authorization: `Bearer ${getAccessToken() || ''}`, Accept: 'text/event-stream' },
+      signal,
+    })
+    if (!res.ok || !res.body) throw new Error(`Không mở được phiên terminal (HTTP ${res.status})`)
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) return
+      buffer += decoder.decode(value, { stream: true })
+      const events = buffer.split('\n\n')
+      buffer = events.pop() ?? ''
+      for (const evt of events) {
+        const data = evt.split('\n').filter((l) => l.startsWith('data: ')).map((l) => l.slice(6)).join('\n')
+        if (!data) continue
+        const parsed = JSON.parse(data)
+        onEvent(parsed)
+        if (parsed.type === 'exit' || parsed.type === 'error') return
+      }
+    }
+  },
+
+  sendTerminalInput: async (serverId: string, sessionId: string, data: string) => {
+    await request(`/ssh/servers/${serverId}/terminal/${sessionId}/input`, {
+      method: 'POST',
+      body: { data },
+    })
+  },
+
+  resizeTerminal: async (serverId: string, sessionId: string, cols: number, rows: number) => {
+    await request(`/ssh/servers/${serverId}/terminal/${sessionId}/resize`, {
+      method: 'POST',
+      body: { cols, rows },
+    })
   },
 }

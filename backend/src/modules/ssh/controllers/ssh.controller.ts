@@ -183,7 +183,8 @@ class SshController {
         res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } })
         return
       }
-      const tail = parseInt(req.query.tail as string) || 100
+      const rawTail = req.query.tail !== undefined ? parseInt(req.query.tail as string, 10) : -1
+      const tail = Number.isNaN(rawTail) ? 100 : rawTail
       const since = req.query.since as string | undefined
       const until = req.query.until as string | undefined
       const logs = await sshService.getContainerLogs(userId, req.params.id, req.params.containerId, tail, since, until)
@@ -304,6 +305,82 @@ class SshController {
       }
       await sshService.setPermissions(userId, req.params.id, req.body.path, req.body.permissions, req.body.recursive)
       res.status(200).json({ success: true, data: { message: 'Permissions updated' } })
+    } catch (error) {
+      this.handleError(res, error)
+    }
+  }
+
+  // ── Password Gate Verification & Terminal ────────────────────────────
+
+  verifyPassword = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.userId
+      if (!userId) {
+        res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } })
+        return
+      }
+      await sshService.verifyServerPassword(userId, req.params.id, req.body.password)
+      res.status(200).json({ success: true, data: { verified: true } })
+    } catch (error) {
+      this.handleError(res, error)
+    }
+  }
+
+  streamTerminal = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.userId
+      if (!userId) {
+        res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } })
+        return
+      }
+
+      res.setHeader('Content-Type', 'text/event-stream')
+      res.setHeader('Cache-Control', 'no-cache')
+      res.setHeader('Connection', 'keep-alive')
+      res.setHeader('X-Accel-Buffering', 'no')
+
+      const cols = parseInt(req.query.cols as string, 10) || 80
+      const rows = parseInt(req.query.rows as string, 10) || 24
+
+      const closeSession = sshService.openTerminalSession(userId, req.params.id, cols, rows, (evt) => {
+        if (res.writableEnded) return
+        res.write(`data: ${JSON.stringify(evt)}\n\n`)
+        if (evt.type === 'exit' || evt.type === 'error') {
+          res.end()
+        }
+      })
+
+      req.on('close', () => {
+        closeSession()
+      })
+    } catch (error) {
+      this.handleError(res, error)
+    }
+  }
+
+  sendTerminalInput = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.userId
+      if (!userId) {
+        res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } })
+        return
+      }
+      sshService.sendTerminalInput(userId, req.params.id, req.params.sessionId, req.body.data)
+      res.status(200).json({ success: true })
+    } catch (error) {
+      this.handleError(res, error)
+    }
+  }
+
+  resizeTerminal = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.userId
+      if (!userId) {
+        res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } })
+        return
+      }
+      sshService.resizeTerminal(userId, req.params.id, req.params.sessionId, req.body.cols, req.body.rows)
+      res.status(200).json({ success: true })
     } catch (error) {
       this.handleError(res, error)
     }

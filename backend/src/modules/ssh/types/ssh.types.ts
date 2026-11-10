@@ -49,6 +49,7 @@ export interface SshServerResponse {
   port: number
   username: string
   auth_type: 'password' | 'key'
+  has_passphrase?: boolean
   status: 'connected' | 'disconnected' | 'error'
   last_connected_at: string | null
   host_key_fingerprint: string | null

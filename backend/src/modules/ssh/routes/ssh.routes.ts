@@ -13,6 +13,9 @@ import {
   testConnectionSchema,
   createDirectorySchema,
   setPermissionsSchema,
+  verifyServerPasswordSchema,
+  terminalInputSchema,
+  terminalResizeSchema,
 } from '../validators/ssh.validator'
 import { validateBody as validate } from '../../../middlewares/validate.middleware';
 
@@ -53,6 +56,12 @@ export const createSshRoutes = (): Router => {
   router.get('/servers/:id/filesystem/list', sshController.listDirectories)
   router.post('/servers/:id/filesystem/mkdir', validate(createDirectorySchema), sshController.createDirectory)
   router.post('/servers/:id/filesystem/chmod', validate(setPermissionsSchema), sshController.setPermissions)
+
+  // ── Password Gate & Terminal ─────────────────────────────────────────
+  router.post('/servers/:id/verify-password', validate(verifyServerPasswordSchema), sshController.verifyPassword)
+  router.get('/servers/:id/terminal/stream', sshController.streamTerminal)
+  router.post('/servers/:id/terminal/:sessionId/input', validate(terminalInputSchema), sshController.sendTerminalInput)
+  router.post('/servers/:id/terminal/:sessionId/resize', validate(terminalResizeSchema), sshController.resizeTerminal)
 
   return router
 }

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "../../../shared/components/DashboardLayout";
 import { SshServer } from "../../../services/sshApi";
-import { useServers, useDeleteServer } from "../hooks/useServers";
+import { useServers, useDeleteServer, useConnectServer } from "../hooks/useServers";
 import ServerFormModal from "../components/ServerFormModal";
 import PageHeader from "../../../shared/components/PageHeader";
 import Button, { IconButton } from "../../../shared/components/Button";
@@ -20,16 +20,28 @@ export default function ServersPage() {
   const navigate = useNavigate();
   const serversQuery = useServers();
   const deleteMutation = useDeleteServer();
+  const connectMutation = useConnectServer();
   const confirm = useConfirm();
   const toast = useToast();
   const canWrite = useCanWrite();
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<SshServer | null>(null);
+  const [testingId, setTestingId] = useState<string | null>(null);
   const servers = serversQuery.data;
 
   function openAdd() {
     setEditing(null);
     setFormOpen(true);
+  }
+
+  function handleTest(e: React.MouseEvent, server: SshServer) {
+    e.stopPropagation();
+    setTestingId(server.id);
+    connectMutation.mutate(server.id, {
+      onSuccess: () => toast.success(`${server.name}: Kết nối SSH thành công`),
+      onError: (err) => toast.error(`${server.name}: ${errorMessage(err, "Kết nối thất bại")}`),
+      onSettled: () => setTestingId(null),
+    });
   }
 
   async function handleDelete(server: SshServer) {
@@ -122,10 +134,15 @@ export default function ServersPage() {
               <dd className="text-on-surface-variant">{AUTH_TYPE_LABEL[s.auth_type] ?? s.auth_type}</dd>
             </dl>
             <div className="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant mt-auto">
-              <StatusBadge status={s.status} />
-              <span className="text-body-sm text-outline truncate" title={formatTimestamp(s.last_connected_at)}>
-                {s.last_connected_at ? `Kết nối ${formatRelativeTime(s.last_connected_at)}` : "Chưa kết nối"}
-              </span>
+              <div className="flex items-center gap-2 min-w-0">
+                <StatusBadge status={s.status} />
+                <span className="text-body-sm text-outline truncate" title={formatTimestamp(s.last_connected_at)}>
+                  {s.last_connected_at ? formatRelativeTime(s.last_connected_at) : "Chưa kết nối"}
+                </span>
+              </div>
+              <Button size="sm" variant="ghost" icon="power" loading={testingId === s.id} onClick={(e) => handleTest(e, s)}>
+                Kiểm tra
+              </Button>
             </div>
           </div>
         ))}

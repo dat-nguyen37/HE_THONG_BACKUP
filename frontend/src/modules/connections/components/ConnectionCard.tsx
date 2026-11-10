@@ -2,10 +2,13 @@ import { useNavigate } from "react-router-dom";
 import { Connection } from "../../../shared/types";
 import StatusBadge from "../../../shared/components/StatusBadge";
 import DbTypeTag from "../../../shared/components/DbTypeTag";
-import { IconButton } from "../../../shared/components/Button";
+import Button, { IconButton } from "../../../shared/components/Button";
 import { formatFileSize, formatRelativeTime, formatTimestamp } from "../../../shared/utils/format";
 import { getDbTypeConfig } from "../../../shared/types";
 import Icon from "../../../shared/components/Icon";
+import { useDeleteConnection, useTestSavedConnection } from "../hooks/useConnections";
+import { useConfirm } from "../../../shared/providers/ConfirmProvider";
+import { errorMessage, useToast } from "../../../shared/providers/ToastProvider";
 
 interface Props {
   connection: Connection;
@@ -16,7 +19,40 @@ interface Props {
 
 export default function ConnectionCard({ connection, onEdit, canEdit }: Props) {
   const navigate = useNavigate();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const testMutation = useTestSavedConnection();
+  const deleteMutation = useDeleteConnection();
   const target = connection.uri ? "MongoDB URI" : `${connection.host}:${connection.port}`;
+
+  function handleTest(e: React.MouseEvent) {
+    e.stopPropagation();
+    testMutation.mutate(connection.id, {
+      onSuccess: (res) =>
+        res.success
+          ? toast.success(`${connection.name}: ${res.message}`)
+          : toast.error(`${connection.name}: ${res.message}`),
+      onError: (err) => toast.error(`${connection.name}: ${errorMessage(err, "Kiểm tra thất bại")}`),
+    });
+  }
+
+  async function handleDelete(e: React.MouseEvent) {
+    e.stopPropagation();
+    const ok = await confirm({
+      title: "Xoá kết nối?",
+      message: (
+        <>
+          Kết nối <b className="text-on-surface">{connection.name}</b> và lịch sao lưu của nó sẽ bị xoá. Các bản sao lưu đã có trên MinIO vẫn được giữ.
+        </>
+      ),
+      confirmLabel: "Xoá kết nối",
+    });
+    if (!ok) return;
+    deleteMutation.mutate(connection.id, {
+      onSuccess: () => toast.success(`Đã xoá kết nối "${connection.name}"`),
+      onError: (err) => toast.error(errorMessage(err, "Xoá thất bại")),
+    });
+  }
 
   return (
     <div
@@ -42,16 +78,22 @@ export default function ConnectionCard({ connection, onEdit, canEdit }: Props) {
           </div>
         </div>
         {canEdit && (
-          <IconButton
-            icon="edit"
-            label={`Sửa ${connection.name}`}
-            size="sm"
-            className="opacity-60 group-hover:opacity-100 -mr-1 -mt-1"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit(connection);
-            }}
-          />
+          <div className="flex -mr-1.5 -mt-1 opacity-60 group-hover:opacity-100" onClick={(e) => e.stopPropagation()}>
+            <IconButton
+              icon="edit"
+              label={`Sửa ${connection.name}`}
+              size="sm"
+              onClick={() => onEdit(connection)}
+            />
+            <IconButton
+              icon="delete"
+              label={`Xoá ${connection.name}`}
+              size="sm"
+              variant="danger"
+              loading={deleteMutation.isPending}
+              onClick={handleDelete}
+            />
+          </div>
         )}
       </div>
 
@@ -73,13 +115,18 @@ export default function ConnectionCard({ connection, onEdit, canEdit }: Props) {
         </dd>
       </dl>
 
-      <div className="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant">
-        <StatusBadge status={connection.status} />
-        <span className="text-body-sm text-outline truncate" title={formatTimestamp(connection.lastPingAt)}>
-          {connection.lastPingAt
-            ? `Kiểm tra ${formatRelativeTime(connection.lastPingAt)}${connection.lastPingMs ? ` · ${connection.lastPingMs} ms` : ""}`
-            : "Chưa kiểm tra"}
-        </span>
+      <div className="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant mt-auto">
+        <div className="flex items-center gap-2 min-w-0">
+          <StatusBadge status={connection.status} />
+          <span className="text-body-sm text-outline truncate" title={formatTimestamp(connection.lastPingAt)}>
+            {connection.lastPingAt
+              ? `${formatRelativeTime(connection.lastPingAt)}${connection.lastPingMs ? ` · ${connection.lastPingMs} ms` : ""}`
+              : "Chưa kiểm tra"}
+          </span>
+        </div>
+        <Button size="sm" variant="ghost" icon="power" loading={testMutation.isPending} onClick={handleTest}>
+          Kiểm tra
+        </Button>
       </div>
     </div>
   );

@@ -5,6 +5,8 @@ import { DockerContainer } from "../../../services/sshApi";
 import { useServer, useContainers, useSystemInfo, useDiskUsage, useConnectServer, useContainerAction } from "../hooks/useServers";
 import ServerFormModal from "../components/ServerFormModal";
 import LogsModal from "../components/LogsModal";
+import ServerPasswordGate from "../components/ServerPasswordGate";
+import ServerTerminal from "../components/ServerTerminal";
 import PageHeader from "../../../shared/components/PageHeader";
 import Card, { CardHeader, InfoItem } from "../../../shared/components/Card";
 import Button, { IconButton } from "../../../shared/components/Button";
@@ -29,12 +31,16 @@ export default function ServerDetailPage() {
   const toast = useToast();
   const canWrite = useCanWrite();
 
+  const [unlockedForId, setUnlockedForId] = useState<string | null>(null);
+  const unlocked = unlockedForId === id;
+  const [terminalOpen, setTerminalOpen] = useState(false);
+
   const serverQuery = useServer(id!);
   const server = serverQuery.data;
   const connected = server?.status === "connected";
-  const containersQuery = useContainers(id!, connected);
-  const systemQuery = useSystemInfo(id!, connected);
-  const diskQuery = useDiskUsage(id!, connected);
+  const containersQuery = useContainers(id!, unlocked && connected);
+  const systemQuery = useSystemInfo(id!, unlocked && connected);
+  const diskQuery = useDiskUsage(id!, unlocked && connected);
   const connectMutation = useConnectServer();
   const actionMutation = useContainerAction();
 
@@ -189,25 +195,38 @@ export default function ServerDetailPage() {
             </span>
           }
           actions={
-            <>
-              <Button icon={connected ? "sync" : "power"} onClick={handleConnect} loading={connectMutation.isPending} variant={connected ? "secondary" : "primary"}>
-                {connected ? "Kết nối lại" : "Kết nối"}
-              </Button>
-              {canWrite && (
-                <Button icon="edit" onClick={() => setEditOpen(true)}>
-                  Sửa
+            unlocked ? (
+              <>
+                {connected && canWrite && (
+                  <Button
+                    icon="terminal"
+                    variant={terminalOpen ? "primary" : "secondary"}
+                    onClick={() => setTerminalOpen((v) => !v)}
+                  >
+                    {terminalOpen ? "Ẩn Terminal" : "Terminal"}
+                  </Button>
+                )}
+                <Button icon={connected ? "sync" : "power"} onClick={handleConnect} loading={connectMutation.isPending} variant={connected ? "secondary" : "primary"}>
+                  {connected ? "Kết nối lại" : "Kết nối"}
                 </Button>
-              )}
-            </>
+                {canWrite && (
+                  <Button icon="edit" onClick={() => setEditOpen(true)}>
+                    Sửa
+                  </Button>
+                )}
+              </>
+            ) : undefined
           }
         />
 
-        {!connected ? (
+        {!unlocked ? (
+          <ServerPasswordGate server={server} onUnlocked={() => setUnlockedForId(server.id)} />
+        ) : !connected ? (
           <Card>
             <EmptyState
               icon="link_off"
               title={server.status === "error" ? "Kết nối lần trước bị lỗi" : "Chưa kết nối"}
-              description="Kết nối để xem tài nguyên hệ thống, ổ đĩa và Docker container."
+              description="Kết nối để xem tài nguyên hệ thống, ổ đĩa, Docker container và sử dụng Terminal."
               action={
                 <Button variant="primary" icon="power" onClick={handleConnect} loading={connectMutation.isPending}>
                   Kết nối
@@ -217,6 +236,9 @@ export default function ServerDetailPage() {
           </Card>
         ) : (
           <>
+            {terminalOpen && canWrite && (
+              <ServerTerminal server={server} onClose={() => setTerminalOpen(false)} />
+            )}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <Card className="flex flex-col gap-4">
                 <CardHeader title="Hệ thống" icon="memory" />

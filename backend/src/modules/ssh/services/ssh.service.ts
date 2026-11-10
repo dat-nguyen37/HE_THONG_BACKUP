@@ -3,10 +3,11 @@
  * Core service for SSH connections and Docker operations
  */
 
-import { Client, ConnectConfig } from 'ssh2'
+import { Client, ClientChannel, ConnectConfig } from 'ssh2'
 import { Readable } from 'stream'
 import crypto from 'crypto'
 import sshRepository from '../repositories/ssh.repository'
+import User from '../../../database/models/User'
 import { AppError, NotFoundError } from '../../auth/types/auth.types'
 import {
   CreateSshServerDTO, UpdateSshServerDTO, SshServerResponse,
@@ -21,6 +22,8 @@ const connectionCache = new Map<string, { client: Client; lastActive: number }>(
 const IDLE_TIMEOUT = 5 * 60 * 1000
 // Kết nối đang mở dở — request đồng thời chờ chung thay vì mở thêm client
 const pendingConnections = new Map<string, Promise<Client>>()
+// Các phiên PTY shell đang mở cho Web Terminal
+const activeTerminalSessions = new Map<string, { userId: string; serverId: string; stream: ClientChannel }>()
 
 setInterval(() => {
   const now = Date.now()
@@ -163,6 +166,13 @@ function execCommand(
   })
 }
 
+function safeCompare(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8')
+  const bufB = Buffer.from(b, 'utf8')
+  if (bufA.length !== bufB.length) return false
+  return crypto.timingSafeEqual(bufA, bufB)
+}
+
 function toResponse(server: any): SshServerResponse {
   return {
     id: server.id,
@@ -171,6 +181,7 @@ function toResponse(server: any): SshServerResponse {
     port: server.port,
     username: server.username,
     auth_type: server.auth_type,
+    has_passphrase: !!server.passphrase_encrypted,
     status: server.status,
     last_connected_at: server.last_connected_at?.toISOString() || null,
     host_key_fingerprint: server.host_key_fingerprint || null,
@@ -607,6 +618,126 @@ const sshService = {
     const client = await this.connect(userId, serverId)
     const flag = recursive ? '-R ' : ''
     await execCommand(client, `chmod ${flag}${assertPermissions(permissions)} -- ${shellQuote(assertRemotePath(path))}`, { checkExitCode: true })
+  },
+
+  // ── Password Gate Verification ───────────────────────────────────────
+
+  async verifyServerPassword(userId: string, serverId: string, password: string): Promise<void> {
+    const server = await sshRepository.findByIdAndUser(serverId, userId)
+    if (!server) throw new NotFoundError('Server not found')
+
+    if (server.auth_type === 'password') {
+      const expected = server.getPassword()
+      if (!expected || !safeCompare(password, expected)) {
+        throw new AppError('Mật khẩu SSH của máy chủ không chính xác', 403, 'INVALID_SERVER_PASSWORD')
+      }
+      return
+    }
+
+    // auth_type === 'key'
+    const passphrase = server.getPassphrase()
+    if (passphrase) {
+      if (!safeCompare(password, passphrase)) {
+        throw new AppError('Passphrase của khoá SSH không chính xác', 403, 'INVALID_SERVER_PASSWORD')
+      }
+      return
+    }
+
+    // Nếu khoá SSH không đặt passphrase → xác thực bằng mật khẩu tài khoản quản trị
+    const user = await User.findByPk(userId)
+    if (!user || !(await user.comparePassword(password))) {
+      throw new AppError('Mật khẩu xác thực không chính xác', 403, 'INVALID_SERVER_PASSWORD')
+    }
+  },
+
+  // ── Interactive PTY Terminal ─────────────────────────────────────────
+
+  openTerminalSession(
+    userId: string,
+    serverId: string,
+    cols: number = 80,
+    rows: number = 24,
+    onEvent: (evt: { type: 'session' | 'output' | 'exit' | 'error'; sessionId?: string; data?: string; message?: string }) => void,
+  ): () => void {
+    const sessionId = crypto.randomUUID()
+    let closed = false
+    let shellStream: ClientChannel | null = null
+
+    const touchActivity = () => {
+      const cached = connectionCache.get(serverId)
+      if (cached) cached.lastActive = Date.now()
+    }
+
+    this.connect(userId, serverId)
+      .then((client) => {
+        if (closed) return
+        const safeCols = Math.max(10, Math.min(500, Math.floor(Number(cols)) || 80))
+        const safeRows = Math.max(5, Math.min(200, Math.floor(Number(rows)) || 24))
+        client.shell(
+          { term: 'xterm-256color', cols: safeCols, rows: safeRows },
+          (err, stream) => {
+            if (err) {
+              onEvent({ type: 'error', message: err.message })
+              return
+            }
+            if (closed) {
+              try { stream.close() } catch { /* ignore */ }
+              return
+            }
+            shellStream = stream
+            activeTerminalSessions.set(sessionId, { userId, serverId, stream })
+            onEvent({ type: 'session', sessionId })
+
+            stream.on('data', (chunk: Buffer) => {
+              touchActivity()
+              onEvent({ type: 'output', data: chunk.toString('base64') })
+            })
+
+            stream.stderr.on('data', (chunk: Buffer) => {
+              touchActivity()
+              onEvent({ type: 'output', data: chunk.toString('base64') })
+            })
+
+            stream.on('close', () => {
+              activeTerminalSessions.delete(sessionId)
+              if (!closed) {
+                onEvent({ type: 'exit' })
+              }
+            })
+          },
+        )
+      })
+      .catch((err: Error) => {
+        if (!closed) {
+          onEvent({ type: 'error', message: err.message || 'Không mở được phiên terminal' })
+        }
+      })
+
+    return () => {
+      closed = true
+      activeTerminalSessions.delete(sessionId)
+      if (shellStream) {
+        try { shellStream.close() } catch { /* ignore */ }
+      }
+    }
+  },
+
+  sendTerminalInput(userId: string, serverId: string, sessionId: string, data: string): void {
+    const session = activeTerminalSessions.get(sessionId)
+    if (!session || session.userId !== userId || session.serverId !== serverId) {
+      throw new NotFoundError('Phiên terminal không tồn tại hoặc đã đóng')
+    }
+    const cached = connectionCache.get(serverId)
+    if (cached) cached.lastActive = Date.now()
+    session.stream.write(data)
+  },
+
+  resizeTerminal(userId: string, serverId: string, sessionId: string, cols: number, rows: number): void {
+    const session = activeTerminalSessions.get(sessionId)
+    if (!session || session.userId !== userId || session.serverId !== serverId) {
+      throw new NotFoundError('Phiên terminal không tồn tại hoặc đã đóng')
+    }
+    session.stream.setWindow(rows, cols, 0, 0)
   },
 }
 

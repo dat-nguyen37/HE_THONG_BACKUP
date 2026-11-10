@@ -60,3 +60,17 @@ export const setPermissionsSchema = Joi.object({
   permissions: Joi.string().pattern(/^[0-7]{3,4}$/).required(),
   recursive: Joi.boolean().default(false),
 })
+
+export const verifyServerPasswordSchema = Joi.object({
+  password: Joi.string().min(1).required()
+    .messages({ 'any.required': 'Vui lòng nhập mật khẩu xác thực' }),
+})
+
+export const terminalInputSchema = Joi.object({
+  data: Joi.string().allow('').required(),
+})
+
+export const terminalResizeSchema = Joi.object({
+  cols: Joi.number().integer().min(10).max(500).required(),
+  rows: Joi.number().integer().min(5).max(200).required(),
+})
