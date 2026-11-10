@@ -4,6 +4,7 @@ import { Op } from "sequelize";
 import Backup from "./models/Backup";
 import Restore from "./models/Restore";
 import FileSyncRun from "./models/FileSyncRun";
+import FileSyncJob from "./models/FileSyncJob";
 
 /**
  * Chạy 1 lần khi khởi động (trước khi bật scheduler).
@@ -40,9 +41,14 @@ export async function recoverInterruptedJobs(): Promise<void> {
     { where: { status: "running" } },
   );
 
-  if (backups + restores + runs > 0) {
+  const [jobs] = await FileSyncJob.update(
+    { lastStatus: "failed" } as any,
+    { where: { lastStatus: "running" } },
+  );
+
+  if (backups + restores + runs + jobs > 0) {
     console.log(
-      `🧯 Đã đánh dấu failed các job bị gián đoạn: ${backups} backup, ${restores} restore, ${runs} FileSync run`,
+      `🧯 Đã đánh dấu failed các job bị gián đoạn: ${backups} backup, ${restores} restore, ${runs} FileSync run, ${jobs} FileSync job`,
     );
   }
 

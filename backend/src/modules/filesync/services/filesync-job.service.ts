@@ -1,7 +1,9 @@
 import filesyncJobRepository from "../repositories/filesync-job.repository";
+import filesyncEngineService from "./filesync-engine.service";
+import FileSyncRun from "../../../database/models/FileSyncRun";
 import { NotFoundError } from "../../auth/types/auth.types";
 
-function toResponse(job: any) {
+function toResponse(job: any): any {
   return {
     id: job.id,
     name: job.name,
@@ -24,13 +26,46 @@ function toResponse(job: any) {
 const filesyncJobService = {
   async getAll(userId: string) {
     const jobs = await filesyncJobRepository.findAll(userId);
-    return jobs.map(toResponse);
+    const jobIds = jobs.map((j: any) => j.id);
+    const latestRuns = await FileSyncRun.findAll({
+      where: { jobId: jobIds },
+      attributes: ['id', 'jobId', 'startedAt', 'status'],
+      order: [['startedAt', 'DESC']],
+    });
+    const runByJob = new Map<string, any>();
+    for (const r of latestRuns) {
+      if (r.jobId && !runByJob.has(r.jobId)) {
+        runByJob.set(r.jobId, r);
+      }
+    }
+
+    return jobs.map((j: any) => {
+      const active = filesyncEngineService.getActiveRunProgressByJobId(j.id);
+      const latestRun = runByJob.get(j.id);
+      const resp = toResponse(j);
+      resp.last_run_id = active?.runId || latestRun?.id || null;
+      if (active) {
+        resp.last_status = active.status;
+      }
+      return resp;
+    });
   },
 
   async getById(id: string, userId?: string) {
     const job = await filesyncJobRepository.findById(id, userId);
     if (!job) throw new NotFoundError("Job not found");
-    return toResponse(job);
+    const active = filesyncEngineService.getActiveRunProgressByJobId(job.id);
+    const latestRun = await FileSyncRun.findOne({
+      where: { jobId: job.id },
+      attributes: ['id', 'status'],
+      order: [['startedAt', 'DESC']],
+    });
+    const resp = toResponse(job);
+    resp.last_run_id = active?.runId || latestRun?.id || null;
+    if (active) {
+      resp.last_status = active.status;
+    }
+    return resp;
   },
 
   async create(data: any, userId: string) {

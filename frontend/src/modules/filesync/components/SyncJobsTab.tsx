@@ -49,8 +49,12 @@ export default function SyncJobsTab() {
   function handleRun(job: JobConfig) {
     setRunningId(job.id);
     runMutation.mutate(job.id, {
-      onSuccess: () => {
+      onSuccess: (res: any) => {
         toast.success(`Đã khởi động đồng bộ cho "${job.name}"`);
+        const runId = res?.runId || res?.data?.runId;
+        if (runId) {
+          setActiveRunId(runId);
+        }
       },
       onError: (err) => toast.error(`${job.name}: ${errorMessage(err, "Không thể khởi động đồng bộ")}`),
       onSettled: () => setRunningId(null),
@@ -119,7 +123,8 @@ export default function SyncJobsTab() {
             const currentRunningRun = activeRuns.find(
               (r) => (r.job_id === job.id || r.job_name === job.name) && r.status === "running"
             );
-            const isCurrentlyRunning = runningId === job.id || job.last_status === "running" || !!currentRunningRun;
+            const targetRunId = job.last_run_id || currentRunningRun?.id;
+            const isCurrentlyRunning = runningId === job.id || job.last_status === "running" || currentRunningRun?.status === "running";
 
             return (
               <li key={job.id} className="bg-surface-container-low border border-outline-variant rounded-lg shadow-card p-4 flex flex-col gap-3 min-w-0">
@@ -140,14 +145,14 @@ export default function SyncJobsTab() {
                   <div className="flex items-center gap-1">
                     {canWrite && (
                       <>
-                        {currentRunningRun && (
+                        {targetRunId && (
                           <Button
                             size="sm"
-                            variant="primary"
+                            variant={isCurrentlyRunning ? "primary" : "secondary"}
                             icon="visibility"
-                            onClick={() => setActiveRunId(currentRunningRun.id)}
+                            onClick={() => setActiveRunId(targetRunId)}
                           >
-                            Xem tiến độ
+                            {isCurrentlyRunning ? "Xem tiến độ" : "Xem chi tiết"}
                           </Button>
                         )}
                         <Button
@@ -203,10 +208,21 @@ export default function SyncJobsTab() {
                       <span className="text-body-sm text-outline" title={formatTimestamp(job.last_run_at)}>
                         {formatRelativeTime(job.last_run_at)}
                       </span>
-                      {job.last_logs?.length > 0 && (
-                        <button type="button" onClick={() => setLogsJob(job)} className="text-body-sm text-primary hover:underline">
-                          Xem nhật ký
+                      {targetRunId ? (
+                        <button
+                          type="button"
+                          onClick={() => setActiveRunId(targetRunId)}
+                          className="text-body-sm text-primary hover:underline font-medium inline-flex items-center gap-1 ml-1"
+                        >
+                          <Icon name="visibility" size={15} />
+                          {isCurrentlyRunning ? "Xem tiến độ realtime" : "Xem chi tiết"}
                         </button>
+                      ) : (
+                        job.last_logs?.length > 0 && (
+                          <button type="button" onClick={() => setLogsJob(job)} className="text-body-sm text-primary hover:underline">
+                            Xem nhật ký
+                          </button>
+                        )
                       )}
                     </>
                   ) : (

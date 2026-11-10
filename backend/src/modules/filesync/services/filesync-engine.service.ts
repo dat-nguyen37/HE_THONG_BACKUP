@@ -430,11 +430,85 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
   }
 }
 
+/**
+ * Khởi động đồng bộ chạy ngầm và trả ngay runId cho client kết nối SSE realtime
+ */
+async function startJobSync(job: any, userId: string): Promise<{ runId: string }> {
+  if (runningJobs.has(job.id)) {
+    throw new AppError(
+      `Job "${job.name}" đang chạy, vui lòng đợi lần chạy hiện tại hoàn tất`,
+      409,
+      "JOB_ALREADY_RUNNING",
+    );
+  }
+
+  const initialLogs = [
+    "═══════════════════════════════════════════════",
+    "🔄 [FileSync] BẮT ĐẦU ĐỒNG BỘ",
+    "═══════════════════════════════════════════════",
+  ];
+
+  const run = await filesyncRunRepository.create({
+    jobId: job.id,
+    destinationId: null,
+    status: "running",
+    startedAt: new Date(),
+    createdBy: userId || job.createdBy || job.created_by || null,
+    totalFiles: 0,
+    successFiles: 0,
+    failedFiles: 0,
+    logs: JSON.stringify(initialLogs),
+  });
+
+  await filesyncJobRepository.update(job.id, userId, {
+    lastRunAt: new Date(),
+    lastStatus: "running",
+  }).catch(() => {});
+
+  activeRunsProgress.set(run.id, {
+    runId: run.id,
+    jobId: job.id,
+    jobName: job.name,
+    status: "running",
+    startedAt: new Date().toISOString(),
+    totalFiles: 0,
+    successFiles: 0,
+    failedFiles: 0,
+    logs: initialLogs,
+    errors: [],
+    files: [],
+    currentFileIndex: 0,
+  });
+
+  runningJobs.add(job.id);
+
+  // Chạy ngầm trong background
+  void (async () => {
+    try {
+      const result = await runJobSyncUnlocked(job, userId, run);
+      await filesyncJobRepository.update(job.id, userId, {
+        lastStatus: result.status,
+        lastLogs: result.logs,
+      }).catch(() => {});
+    } catch (err: any) {
+      console.error(`Lỗi background sync job ${job.id}:`, err);
+      await filesyncJobRepository.update(job.id, userId, {
+        lastStatus: "failed",
+        lastLogs: [err.message],
+      }).catch(() => {});
+    } finally {
+      runningJobs.delete(job.id);
+    }
+  })();
+
+  return { runId: run.id };
+}
+
 function isJobRunning(jobId: string): boolean {
   return runningJobs.has(jobId);
 }
 
-async function runJobSyncUnlocked(job: any, userId: string): Promise<SyncResult> {
+async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any): Promise<SyncResult> {
   const startTime = Date.now();
   const logs: string[] = [];
   const errors: string[] = [];
@@ -442,7 +516,7 @@ async function runJobSyncUnlocked(job: any, userId: string): Promise<SyncResult>
   let filteredFilesCount = 0;
   let successCount = 0;
   let failCount = 0;
-  let run: any = null;
+  let run: any = preCreatedRun || null;
   let sourceConnector: any = null;
   let destConnector: any = null;
   // Dữ liệu cũ có thể thiếu file_types → coi như lấy tất cả
@@ -476,25 +550,27 @@ async function runJobSyncUnlocked(job: any, userId: string): Promise<SyncResult>
     void syncProgressToDb();
   };
 
-  try {
-    run = await filesyncRunRepository.create({
-      jobId: job.id,
-      destinationId: null,
-      status: "running",
-      startedAt: new Date(),
-      createdBy: userId || job.createdBy || job.created_by || null,
-      totalFiles: 0,
-      successFiles: 0,
-      failedFiles: 0,
-      logs: JSON.stringify(logs),
-    });
-    console.log("✅ Đã khởi tạo FileSyncRun:", run?.id);
-    await filesyncJobRepository.update(job.id, userId, {
-      lastRunAt: new Date(),
-      lastStatus: "running",
-    }).catch(() => {});
-  } catch (err: any) {
-    console.error("❌ Không thể tạo bản ghi lịch sử FileSyncRun:", err);
+  if (!run) {
+    try {
+      run = await filesyncRunRepository.create({
+        jobId: job.id,
+        destinationId: null,
+        status: "running",
+        startedAt: new Date(),
+        createdBy: userId || job.createdBy || job.created_by || null,
+        totalFiles: 0,
+        successFiles: 0,
+        failedFiles: 0,
+        logs: JSON.stringify(logs),
+      });
+      console.log("✅ Đã khởi tạo FileSyncRun:", run?.id);
+      await filesyncJobRepository.update(job.id, userId, {
+        lastRunAt: new Date(),
+        lastStatus: "running",
+      }).catch(() => {});
+    } catch (err: any) {
+      console.error("❌ Không thể tạo bản ghi lịch sử FileSyncRun:", err);
+    }
   }
 
   addLog("═══════════════════════════════════════════════");
@@ -976,6 +1052,7 @@ async function runJobSyncUnlocked(job: any, userId: string): Promise<SyncResult>
 
 const filesyncEngineService = {
   runJobSync,
+  startJobSync,
   isJobRunning,
   getActiveRunProgress,
   getActiveRunProgressByJobId,

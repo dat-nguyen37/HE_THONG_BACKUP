@@ -95,6 +95,7 @@ export interface JobConfig {
   conflict_strategy: 'skip' | 'overwrite' | 'rename'
   is_active: boolean
   last_run_at: string | null
+  last_run_id?: string | null
   last_status: string | null
   last_logs: string[]
   created_by: string
@@ -277,8 +278,11 @@ export const filesyncApi = {
 
   /** POST /api/filesync/jobs/:id/sync — chạy đồng bộ ngay */
   runJob: async (id: string) => {
-    const res = await request<{ success: boolean; data: SyncResult }>(`/filesync/jobs/${id}/sync`, { method: 'POST' })
-    return res.data
+    const res = await request<{
+      success: boolean;
+      data: { message: string; jobId: string; runId?: string; status: string };
+    }>(`/filesync/jobs/${id}/sync`, { method: 'POST' });
+    return res.data;
   },
 
 
