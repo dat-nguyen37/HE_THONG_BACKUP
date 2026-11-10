@@ -1,5 +1,6 @@
 import filesyncSourceRepository from "../repositories/filesync-source.repository";
 import filesyncRunRepository from "../repositories/filesync-run.repository";
+import filesyncJobRepository from "../repositories/filesync-job.repository";
 import { Transform } from "stream";
 import { pipeline } from "stream/promises";
 import { createSourceConnector, isObjectStore } from "../connectors";
@@ -172,6 +173,35 @@ async function readPartInfo(destConnector: any, infoPath: string): Promise<PartI
   }
 }
 
+/**
+ * Sau khi đổi tên .part → tên thật: đảm bảo không còn file tạm ở đích.
+ * Xoá thử vài lần (Windows có thể khoá file thêm chốc lát) và ghi log nếu vẫn sót,
+ * thay vì nuốt lỗi im lặng như trước.
+ */
+async function removeLeftoverTempFiles(
+  destConnector: any,
+  partPath: string,
+  infoPath: string,
+  log: (msg: string) => void,
+): Promise<void> {
+  for (const path of [partPath, infoPath]) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const size = await destConnector.getSize(path).catch(() => null);
+      if (size === null) break; // không còn tồn tại
+      try {
+        await destConnector.deleteFile(path);
+        break;
+      } catch (err: any) {
+        if (attempt === 3) {
+          log(`    ⚠️ Không xoá được file tạm ${path}: ${err?.message || err}`);
+        } else {
+          await new Promise((r) => setTimeout(r, 1000 * attempt));
+        }
+      }
+    }
+  }
+}
+
 export interface StreamCopyOptions {
   /** Kích thước file nguồn (từ listing) — bắt buộc để nối tiếp */
   expectedSize?: number;
@@ -282,7 +312,7 @@ export async function streamCopyFile(
           throw new NonRetryableCopyError(`Kích thước ở đích không khớp: ${written}/${total} bytes`);
         }
         await destConnector.rename(targetPath, destPath);
-        await destConnector.deleteFile(infoPath).catch(() => {});
+        await removeLeftoverTempFiles(destConnector, targetPath, infoPath, log);
       }
       return total;
     } catch (err: any) {
@@ -352,12 +382,18 @@ async function runJobSync(job: any, userId: string): Promise<SyncResult> {
   }
 }
 
+function isJobRunning(jobId: string): boolean {
+  return runningJobs.has(jobId);
+}
+
 async function runJobSyncUnlocked(job: any, userId: string): Promise<SyncResult> {
   const startTime = Date.now();
   const logs: string[] = [];
   const errors: string[] = [];
   const fileRecords: any[] = [];
   let filteredFilesCount = 0;
+  let successCount = 0;
+  let failCount = 0;
   let run: any = null;
   let sourceConnector: any = null;
   let destConnector: any = null;
@@ -365,9 +401,31 @@ async function runJobSyncUnlocked(job: any, userId: string): Promise<SyncResult>
   const fileTypes: string[] =
     Array.isArray(job.file_types) && job.file_types.length > 0 ? job.file_types : ["*"];
 
+  let lastDbSaveTime = 0;
+  const syncProgressToDb = async (force = false) => {
+    if (!run) return;
+    const now = Date.now();
+    // Throttle cập nhật DB tối đa 1.5s một lần trừ khi force = true
+    if (!force && now - lastDbSaveTime < 1500) return;
+    lastDbSaveTime = now;
+    try {
+      await filesyncRunRepository.update(run.id, {
+        totalFiles: filteredFilesCount,
+        successFiles: successCount,
+        failedFiles: failCount,
+        duration: Date.now() - startTime,
+        logs: JSON.stringify(logs),
+        errors: JSON.stringify(errors),
+      });
+    } catch (saveErr) {
+      console.error("Lỗi cập nhật tiến trình vào DB:", saveErr);
+    }
+  };
+
   const addLog = (msg: string) => {
     logs.push(msg);
     console.log(msg);
+    void syncProgressToDb();
   };
 
   try {
@@ -383,6 +441,10 @@ async function runJobSyncUnlocked(job: any, userId: string): Promise<SyncResult>
       logs: JSON.stringify(logs),
     });
     console.log("✅ Đã khởi tạo FileSyncRun:", run?.id);
+    await filesyncJobRepository.update(job.id, userId, {
+      lastRunAt: new Date(),
+      lastStatus: "running",
+    }).catch(() => {});
   } catch (err: any) {
     console.error("❌ Không thể tạo bản ghi lịch sử FileSyncRun:", err);
   }
@@ -534,8 +596,6 @@ async function runJobSyncUnlocked(job: any, userId: string): Promise<SyncResult>
     addLog(`  📁 Đường dẫn đích: ${job.dest_path}`);
     addLog(`  📄 Số file cần sao chép: ${filteredFilesCount}`);
 
-    let successCount = 0;
-    let failCount = 0;
     const syncedFiles: any[] = []; // Lưu file đã sync thành công
     const createdDirs = new Set<string>();
     const sourceRoot = job.source_path || "/";
@@ -646,6 +706,7 @@ async function runJobSyncUnlocked(job: any, userId: string): Promise<SyncResult>
             startedAt: new Date(fileStartTime),
             completedAt: new Date(),
           });
+          void filesyncRunRepository.saveFiles([fileRecords[fileRecords.length - 1]]).catch(() => {});
         }
       } catch (err: any) {
         failCount++;
@@ -668,6 +729,7 @@ async function runJobSyncUnlocked(job: any, userId: string): Promise<SyncResult>
             startedAt: new Date(fileStartTime),
             completedAt: new Date(),
           });
+          void filesyncRunRepository.saveFiles([fileRecords[fileRecords.length - 1]]).catch(() => {});
         }
       }
     }
@@ -705,9 +767,6 @@ async function runJobSyncUnlocked(job: any, userId: string): Promise<SyncResult>
 
     if (run) {
       try {
-        if (fileRecords.length > 0) {
-          await filesyncRunRepository.saveFiles(fileRecords);
-        }
         await filesyncRunRepository.update(run.id, {
           status: finalStatus,
           completedAt: new Date(),
@@ -746,9 +805,6 @@ async function runJobSyncUnlocked(job: any, userId: string): Promise<SyncResult>
     // Chốt trạng thái run (trước đây run kẹt "running" mãi khi lỗi)
     if (run) {
       try {
-        if (fileRecords.length > 0) {
-          await filesyncRunRepository.saveFiles(fileRecords);
-        }
         await filesyncRunRepository.update(run.id, {
           status: "failed",
           completedAt: new Date(),
@@ -790,6 +846,7 @@ async function runJobSyncUnlocked(job: any, userId: string): Promise<SyncResult>
 
 const filesyncEngineService = {
   runJobSync,
+  isJobRunning,
 };
 
 export default filesyncEngineService;

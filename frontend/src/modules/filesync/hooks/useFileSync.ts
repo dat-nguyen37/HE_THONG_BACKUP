@@ -71,6 +71,7 @@ export function useJobConfigs() {
   return useQuery<JobConfig[]>({
     queryKey: ["filesync", "job-configs"],
     queryFn: filesyncApi.getJobConfigs,
+    refetchInterval: (query) => (query.state.data?.some((j) => j.last_status === "running") ? 3000 : false),
   });
 }
 

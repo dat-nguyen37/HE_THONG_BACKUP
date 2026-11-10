@@ -149,8 +149,14 @@ class SftpConnector {
       appendAt > 0 ? { flags: "r+", start: appendAt } : undefined,
     );
     const source = Buffer.isBuffer(data) ? Readable.from([data]) : data;
+    // Đăng ký trước khi ghi: chờ handle file thật sự đóng ('close' đến sau 'finish').
+    // Rename/xoá .part khi handle còn mở → trên Windows OpenSSH bị khoá file, để lại file tạm.
+    const closed = new Promise<void>((resolve) => {
+      writeStream.once("close", () => resolve());
+    });
     // pipeline: lỗi ở nguồn hoặc đích đều làm promise reject (pipe() không truyền lỗi)
     await pipeline(source, writeStream);
+    await closed;
   }
 
   /**

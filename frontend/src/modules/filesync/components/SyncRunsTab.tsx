@@ -76,7 +76,7 @@ export default function SyncRunsTab() {
   );
 }
 
-function RunDetailModal({ id, onClose }: { id: string | null; onClose: () => void }) {
+export function RunDetailModal({ id, onClose }: { id: string | null; onClose: () => void }) {
   const runQuery = useSyncRun(id);
   const run = runQuery.data;
 

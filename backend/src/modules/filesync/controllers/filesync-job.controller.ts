@@ -102,12 +102,38 @@ export class FileSyncJobController {
       }
 
       const job = await filesyncJobService.getById(req.params.id, userId);
-      const result = await filesyncEngineService.runJobSync(job, userId);
 
-      // Update job status and logs after sync
-      await filesyncJobService.updateSyncStatus(req.params.id, result.status, result.logs);
+      if (filesyncEngineService.isJobRunning(job.id)) {
+        res.status(409).json({
+          success: false,
+          error: {
+            code: 'JOB_ALREADY_RUNNING',
+            message: `Job "${job.name}" đang chạy, vui lòng đợi lần chạy hiện tại hoàn tất`,
+          },
+        });
+        return;
+      }
 
-      res.json({ success: true, data: result });
+      // Trả lời ngay cho frontend (chạy ngầm hoàn toàn, client chuyển trang thoải mái không bị ngắt)
+      res.json({
+        success: true,
+        data: {
+          message: `Đã khởi động tiến trình đồng bộ cho "${job.name}"`,
+          jobId: job.id,
+          status: 'running',
+        },
+      });
+
+      // Tiến trình chạy nền (Background processing)
+      void filesyncEngineService
+        .runJobSync(job, userId)
+        .then(async (result) => {
+          await filesyncJobService.updateSyncStatus(job.id, result.status, result.logs);
+        })
+        .catch(async (err) => {
+          console.error(`Lỗi chạy background sync cho job ${job.id}:`, err);
+          await filesyncJobService.updateSyncStatus(job.id, 'failed', [err.message]);
+        });
     } catch (error) {
       this.handleError(res, error);
     }
