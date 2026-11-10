@@ -98,6 +98,19 @@ export function RunDetailModal({ id, onClose }: { id: string | null; onClose: ()
 
   const run = streamedRun || runQuery.data;
 
+  // Cập nhật thời gian chạy realtime mỗi 1s khi đang chạy
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (run?.status !== "running") return;
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [run?.status]);
+
+  const liveDuration =
+    run?.status === "running" && run?.started_at
+      ? Math.max(0, now - new Date(run.started_at).getTime())
+      : (run?.duration ?? null);
+
   // Tính tổng tiến độ % của tất cả các file
   const totalBytes = run?.files?.reduce((sum, f) => sum + (f.file_size || 0), 0) || 0;
   const currentTransferredBytes = run?.files?.reduce((sum, f) => {
@@ -119,7 +132,7 @@ export function RunDetailModal({ id, onClose }: { id: string | null; onClose: ()
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <StatusBadge status={run.status} />
-              <span className="text-body-sm text-on-surface-variant">Thời gian chạy {formatDuration(run.duration ?? null)}</span>
+              <span className="text-body-sm text-on-surface-variant">Thời gian chạy {formatDuration(liveDuration)}</span>
             </div>
             {run.status === "running" && (
               <span className="inline-flex items-center gap-1.5 text-body-sm text-primary font-medium">

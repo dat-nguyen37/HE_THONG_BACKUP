@@ -1,6 +1,5 @@
 import filesyncJobRepository from "../repositories/filesync-job.repository";
 import filesyncEngineService from "./filesync-engine.service";
-import FileSyncRun from "../../../database/models/FileSyncRun";
 import { NotFoundError } from "../../auth/types/auth.types";
 
 function toResponse(job: any): any {
@@ -26,27 +25,12 @@ function toResponse(job: any): any {
 const filesyncJobService = {
   async getAll(userId: string) {
     const jobs = await filesyncJobRepository.findAll(userId);
-    const jobIds = jobs.map((j: any) => j.id);
-    const latestRuns = await FileSyncRun.findAll({
-      where: { jobId: jobIds },
-      attributes: ['id', 'jobId', 'startedAt', 'status'],
-      order: [['startedAt', 'DESC']],
-    });
-    const runByJob = new Map<string, any>();
-    for (const r of latestRuns) {
-      if (r.jobId && !runByJob.has(r.jobId)) {
-        runByJob.set(r.jobId, r);
-      }
-    }
-
     return jobs.map((j: any) => {
       const active = filesyncEngineService.getActiveRunProgressByJobId(j.id);
-      const latestRun = runByJob.get(j.id);
+      const isRunning = !!active || filesyncEngineService.isJobRunning(j.id);
       const resp = toResponse(j);
-      resp.last_run_id = active?.runId || latestRun?.id || null;
-      if (active) {
-        resp.last_status = active.status;
-      }
+      resp.is_running = isRunning;
+      resp.active_run_id = active?.runId || null;
       return resp;
     });
   },
@@ -55,16 +39,10 @@ const filesyncJobService = {
     const job = await filesyncJobRepository.findById(id, userId);
     if (!job) throw new NotFoundError("Job not found");
     const active = filesyncEngineService.getActiveRunProgressByJobId(job.id);
-    const latestRun = await FileSyncRun.findOne({
-      where: { jobId: job.id },
-      attributes: ['id', 'status'],
-      order: [['startedAt', 'DESC']],
-    });
+    const isRunning = !!active || filesyncEngineService.isJobRunning(job.id);
     const resp = toResponse(job);
-    resp.last_run_id = active?.runId || latestRun?.id || null;
-    if (active) {
-      resp.last_status = active.status;
-    }
+    resp.is_running = isRunning;
+    resp.active_run_id = active?.runId || null;
     return resp;
   },
 

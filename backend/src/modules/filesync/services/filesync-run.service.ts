@@ -47,7 +47,9 @@ function toResponse(run: any) {
     status: run.status,
     started_at: run.startedAt ? new Date(run.startedAt).toISOString() : '',
     completed_at: run.completedAt ? new Date(run.completedAt).toISOString() : null,
-    duration: run.duration || (run.completedAt && run.startedAt ? (new Date(run.completedAt).getTime() - new Date(run.startedAt).getTime()) : 0),
+    duration: run.status === 'running' && run.startedAt
+      ? Math.max(0, Date.now() - new Date(run.startedAt).getTime())
+      : (run.duration || (run.completedAt && run.startedAt ? (new Date(run.completedAt).getTime() - new Date(run.startedAt).getTime()) : 0)),
     total_files: run.totalFiles || 0,
     success_files: run.successFiles || 0,
     failed_files: run.failedFiles || 0,

@@ -460,11 +460,6 @@ async function startJobSync(job: any, userId: string): Promise<{ runId: string }
     logs: JSON.stringify(initialLogs),
   });
 
-  await filesyncJobRepository.update(job.id, userId, {
-    lastRunAt: new Date(),
-    lastStatus: "running",
-  }).catch(() => {});
-
   activeRunsProgress.set(run.id, {
     runId: run.id,
     jobId: job.id,
@@ -487,12 +482,14 @@ async function startJobSync(job: any, userId: string): Promise<{ runId: string }
     try {
       const result = await runJobSyncUnlocked(job, userId, run);
       await filesyncJobRepository.update(job.id, userId, {
+        lastRunAt: new Date(),
         lastStatus: result.status,
         lastLogs: result.logs,
       }).catch(() => {});
     } catch (err: any) {
       console.error(`Lỗi background sync job ${job.id}:`, err);
       await filesyncJobRepository.update(job.id, userId, {
+        lastRunAt: new Date(),
         lastStatus: "failed",
         lastLogs: [err.message],
       }).catch(() => {});
@@ -564,10 +561,6 @@ async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any)
         logs: JSON.stringify(logs),
       });
       console.log("✅ Đã khởi tạo FileSyncRun:", run?.id);
-      await filesyncJobRepository.update(job.id, userId, {
-        lastRunAt: new Date(),
-        lastStatus: "running",
-      }).catch(() => {});
     } catch (err: any) {
       console.error("❌ Không thể tạo bản ghi lịch sử FileSyncRun:", err);
     }
