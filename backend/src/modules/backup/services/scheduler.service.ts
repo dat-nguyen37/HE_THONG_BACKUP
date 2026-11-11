@@ -34,6 +34,18 @@ if (!fs.existsSync(BACKUP_DIR)) {
 // Store active scheduled backups for progress tracking
 const activeScheduledBackups = new Map<string, boolean>();
 
+/** Cập nhật nextRunAt sang kỳ tiếp theo ngay khi bắt đầu chạy để UI không báo "quá hạn" trong lúc đang thực thi */
+async function advanceNextRunAt(schedule: any): Promise<void> {
+  try {
+    const nextRun = getNextRunTime(schedule.cronExpression, new Date(Date.now() + 1000), schedule.timezone);
+    if (nextRun) {
+      await scheduleRepository.update(schedule.id, schedule.createdBy, { nextRunAt: nextRun });
+    }
+  } catch (err) {
+    console.warn(`⚠️ Không thể cập nhật nextRunAt khi bắt đầu lịch ${schedule.id}:`, err);
+  }
+}
+
 /** Trễ quá ngưỡng này so với nextRunAt → coi là lỡ lượt (backend ngừng/quá tải lúc đến giờ) */
 const MISSED_RUN_GRACE_MS = 5 * 60 * 1000;
 
@@ -158,8 +170,9 @@ const schedulerService = {
       return;
     }
 
-    // Mark as running
+    // Mark as running & chuyển nextRunAt sang lượt kế tiếp ngay khi bắt đầu
     activeScheduledBackups.set(scheduleId, true);
+    await advanceNextRunAt(schedule);
 
     // Khai báo backupId ngoài try để catch block có thể access và update status
     let backupId: string | null = null;
@@ -325,6 +338,7 @@ const schedulerService = {
   async executeFileSync(schedule: any): Promise<void> {
     const scheduleId = schedule.id;
     activeScheduledBackups.set(scheduleId, true);
+    await advanceNextRunAt(schedule);
 
     console.log(
       `📁 executeFileSync - scheduleId: ${scheduleId}, filesyncJobId: ${schedule.filesyncJobId}, type: ${schedule.type}`,
@@ -558,6 +572,10 @@ const schedulerService = {
         reject(error);
       });
     });
+  },
+
+  isScheduleRunning(scheduleId: string): boolean {
+    return activeScheduledBackups.has(scheduleId);
   },
 };
 

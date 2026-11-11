@@ -90,12 +90,18 @@ export default function ScheduleTab({ connections }: { connections: Connection[]
       ),
     },
     {
-      key: "next",
-      header: "Lần chạy tới",
-      render: (s) =>
-        s.isActive ? (
+      key: "status",
+      header: "Trạng thái",
+      render: (s) => {
+        if (s.isRunning) {
+          return <StatusBadge status="running" />;
+        }
+        if (!s.isActive) {
+          return <StatusBadge status="inactive" />;
+        }
+        return (
           <div className="flex flex-col items-start gap-0.5">
-            <span title={formatTimestamp(s.nextRunAt)}>{formatNextRun(s.nextRunAt)}</span>
+            <StatusBadge status="pending" label="Đang chờ" />
             {!!s.retryAttempt && (
               <span className="inline-flex items-center gap-1 text-body-sm text-warning" title={s.lastErrorMessage ?? undefined}>
                 <Icon name="replay" size={14} />
@@ -103,9 +109,8 @@ export default function ScheduleTab({ connections }: { connections: Connection[]
               </span>
             )}
           </div>
-        ) : (
-          <span className="text-outline">Đang tắt</span>
-        ),
+        );
+      },
     },
     {
       key: "last",
@@ -120,8 +125,28 @@ export default function ScheduleTab({ connections }: { connections: Connection[]
             </span>
           </div>
         ) : (
-          <span className="text-outline">Chưa chạy</span>
+          <span className="text-outline">{s.isRunning ? "Chưa có (đang chạy lần đầu)" : "Chưa có"}</span>
         ),
+    },
+    {
+      key: "next",
+      header: "Lần chạy tới",
+      render: (s) => {
+        if (!s.isActive) {
+          return <span className="text-outline">—</span>;
+        }
+        const nextMs = s.nextRunAt ? new Date(s.nextRunAt).getTime() : null;
+        const isOverdueText = s.isRunning && nextMs !== null && nextMs - Date.now() < -60_000;
+        if (isOverdueText) {
+          return <span className="text-body-sm text-primary">Đang thực hiện lượt này</span>;
+        }
+        return (
+          <div className="flex flex-col items-start gap-0.5">
+            <span className="text-on-surface">{formatNextRun(s.nextRunAt)}</span>
+            {s.nextRunAt && <span className="text-body-sm text-outline">{formatTimestamp(s.nextRunAt)}</span>}
+          </div>
+        );
+      },
     },
     {
       key: "actions",

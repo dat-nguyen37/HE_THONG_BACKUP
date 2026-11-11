@@ -60,6 +60,7 @@ export function useAllSchedules() {
       const res = await schedulesApi.getAll();
       return Array.isArray(res) ? res : res.items;
     },
+    refetchInterval: (query) => (query.state.data?.some((s) => s.isRunning) ? 3000 : 10000),
   });
 }
 

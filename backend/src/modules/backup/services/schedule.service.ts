@@ -1,5 +1,7 @@
 import scheduleRepository from "../repositories/schedule.repository";
 import connectionRepository from "../repositories/connection.repository";
+import schedulerService from "./scheduler.service";
+import filesyncEngineService from "../../filesync/services/filesync-engine.service";
 import {
   getNextRunTime,
   parseCronExpression,
@@ -205,6 +207,12 @@ const scheduleService = {
   },
 
   toResponse(schedule: any): ScheduleResponse {
+    const isRunning =
+      schedulerService.isScheduleRunning(schedule.id) ||
+      (schedule.type === 'file' &&
+        Boolean(schedule.filesyncJobId) &&
+        filesyncEngineService.isJobRunning(schedule.filesyncJobId));
+
     const response = {
       id: schedule.id,
       connectionId: schedule.connectionId,
@@ -216,10 +224,12 @@ const scheduleService = {
       cronExpression: schedule.cronExpression,
       timezone: schedule.timezone,
       isActive: schedule.isActive,
+      isRunning,
       lastRunAt: schedule.lastRunAt,
       lastRunStatus: schedule.lastRunStatus,
       nextRunAt: schedule.nextRunAt,
       consecutiveFailures: schedule.consecutiveFailures,
+      retryAttempt: schedule.retryAttempt || 0,
       lastErrorMessage: schedule.lastErrorMessage,
       createdBy: schedule.createdBy,
       createdAt: schedule.createdAt,

@@ -136,7 +136,13 @@ export function describeCron(expression: string | null | undefined): string {
   if (dom === '*' && month === '*' && dow === '*') return `Hằng ngày lúc ${at}`
   if (dom === '*' && month === '*' && dow === '1-5') return `Thứ 2 – Thứ 6 lúc ${at}`
   if (dom === '*' && month === '*' && isNum(dow)) return `${WEEKDAYS[Number(dow) % 7]} hằng tuần lúc ${at}`
+  if (dom === '*' && month === '*' && /^\d+(,\d+)+$/.test(dow)) {
+    const names = dow.split(',').map((d) => WEEKDAYS[Number(d) % 7]).join(', ')
+    return `${names} hằng tuần lúc ${at}`
+  }
   if (isNum(dom) && month === '*' && dow === '*') return `Ngày ${dom} hằng tháng lúc ${at}`
+  if (isNum(dom) && isNum(month) && dow === '*') return `Ngày ${dom} tháng ${month} hằng năm lúc ${at}`
+  if (dom === '*' && isNum(month) && dow === '*') return `Hằng ngày trong tháng ${month} lúc ${at}`
   return expression
 }
 

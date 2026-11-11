@@ -58,10 +58,12 @@ export interface ScheduleResponse {
   cronExpression: string;
   timezone: string;
   isActive: boolean;
+  isRunning?: boolean;
   lastRunAt: Date | null;
   lastRunStatus: ScheduleStatus | null;
   nextRunAt: Date | null;
   consecutiveFailures: number;
+  retryAttempt?: number;
   lastErrorMessage: string | null;
   createdBy: string;
   createdAt: Date;

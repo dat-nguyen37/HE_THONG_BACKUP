@@ -20,6 +20,7 @@ export interface Schedule {
   cronExpression: string;
   timezone: string;
   isActive: boolean;
+  isRunning?: boolean;
   lastRunAt: string | null;
   lastRunStatus: ScheduleStatus | null;
   nextRunAt: string | null;
