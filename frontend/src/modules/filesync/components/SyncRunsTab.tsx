@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Job, JobFile, filesyncApi } from "../../../services/filesyncApi";
 import { useSyncRuns, useSyncRun } from "../hooks/useFileSync";
 import DataTable, { Column } from "../../../shared/components/DataTable";
@@ -77,24 +78,35 @@ export default function SyncRunsTab() {
 }
 
 export function RunDetailModal({ id, onClose }: { id: string | null; onClose: () => void }) {
-  const runQuery = useSyncRun(id);
+  const queryClient = useQueryClient();
   const [streamedRun, setStreamedRun] = useState<(Job & { files: JobFile[] }) | null>(null);
+  const [streamFailed, setStreamFailed] = useState(false);
+  // Chỉ dùng HTTP GET / polling khi SSE gặp sự cố (tránh nhân đôi request song song với SSE)
+  const runQuery = useSyncRun(id, { enabled: !!id && streamFailed, enablePolling: streamFailed });
 
-  // Khi modal mở và đang chạy, kích hoạt stream SSE nhận cập nhật từng giây
+  // Khi modal mở, kích hoạt stream SSE nhận cập nhật nhẹ từ RAM (không poll song song)
   useEffect(() => {
     setStreamedRun(null);
+    setStreamFailed(false);
     if (!id) {
       return;
     }
     const closeStream = filesyncApi.streamRun(
       id,
-      (data) => setStreamedRun(data),
-      () => {},
+      (data) => {
+        setStreamFailed(false);
+        setStreamedRun(data);
+        if (data.status !== "running") {
+          queryClient.invalidateQueries({ queryKey: ["filesync", "job-configs"] });
+          queryClient.invalidateQueries({ queryKey: ["filesync", "runs"] });
+        }
+      },
+      () => setStreamFailed(true),
     );
     return () => {
       closeStream();
     };
-  }, [id]);
+  }, [id, queryClient]);
 
   const run = streamedRun || runQuery.data;
 
@@ -111,12 +123,18 @@ export function RunDetailModal({ id, onClose }: { id: string | null; onClose: ()
       ? Math.max(0, now - new Date(run.started_at).getTime())
       : (run?.duration ?? null);
 
-  // Tính tổng tiến độ % của tất cả các file
-  const totalBytes = run?.files?.reduce((sum, f) => sum + (f.file_size || 0), 0) || 0;
-  const currentTransferredBytes = run?.files?.reduce((sum, f) => {
-    if (f.status === "completed") return sum + (f.file_size || 0);
-    return sum + (f.transferred_bytes || 0);
-  }, 0) || 0;
+  // Tính tổng tiến độ % từ server (chính xác kể cả khi backend giới hạn số file hiển thị trong mảng files)
+  const totalBytes =
+    run?.total_bytes ??
+    run?.files?.reduce((sum, f) => sum + (f.file_size || 0), 0) ??
+    0;
+  const currentTransferredBytes =
+    run?.transferred_bytes ??
+    run?.files?.reduce((sum, f) => {
+      if (f.status === "completed") return sum + (f.file_size || 0);
+      return sum + (f.transferred_bytes || 0);
+    }, 0) ??
+    0;
   const overallPercent = totalBytes > 0 ? Math.min(100, Math.round((currentTransferredBytes / totalBytes) * 100)) : 0;
 
   return (
@@ -175,7 +193,11 @@ export function RunDetailModal({ id, onClose }: { id: string | null; onClose: ()
 
           {run.files && run.files.length > 0 && (
             <div className="flex flex-col gap-2">
-              <p className="text-label-md text-on-surface-variant font-medium">Danh sách file ({run.files.length})</p>
+              <p className="text-label-md text-on-surface-variant font-medium">
+                {run.total_files > run.files.length
+                  ? `Danh sách file (${run.files.length} gần nhất / ${run.total_files} tổng)`
+                  : `Danh sách file (${run.files.length})`}
+              </p>
               <ul className="max-h-72 overflow-y-auto rounded-md border border-outline-variant divide-y divide-outline-variant bg-surface-container-lowest">
                 {run.files.map((f, idx) => {
                   const isDone = f.status === "completed";

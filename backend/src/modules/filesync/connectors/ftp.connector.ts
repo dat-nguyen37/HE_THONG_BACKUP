@@ -23,6 +23,11 @@ export interface FtpConfig {
   allowSelfSigned?: boolean;
 }
 
+/** Chuẩn hoá đường dẫn FTP sang dấu "/" (kể cả đường dẫn Windows có "\") */
+function toPosixPath(p: string): string {
+  return p.trim().replace(/\\/g, '/').replace(/\/+/g, '/');
+}
+
 /**
  * FTP Connector
  * Handle FTP connections and file operations
@@ -77,13 +82,14 @@ class FtpConnector {
    */
   async listFiles(remotePath: string): Promise<FtpFileInfo[]> {
     if (!this.client) throw new Error('Not connected');
+    const ftpPath = toPosixPath(remotePath);
 
     try {
-      const list = await this.client.list(remotePath);
+      const list = await this.client.list(ftpPath);
 
       return list.map((item) => ({
         name: item.name,
-        path: `${remotePath}/${item.name}`.replace(/\/+/g, '/'),
+        path: `${ftpPath}/${item.name}`.replace(/\/+/g, '/'),
         size: item.size,
         modifiedAt: item.modifiedAt || new Date(),
         isDirectory: item.isDirectory,
@@ -99,7 +105,7 @@ class FtpConnector {
   async downloadFile(remotePath: string, localPath: string): Promise<void> {
     if (!this.client) throw new Error('Not connected');
 
-    await this.client.downloadTo(localPath, remotePath);
+    await this.client.downloadTo(localPath, toPosixPath(remotePath));
   }
 
   /**
@@ -112,7 +118,7 @@ class FtpConnector {
 
     const stream = new PassThrough();
     const done = this.client
-      .downloadTo(stream, remotePath, startAt)
+      .downloadTo(stream, toPosixPath(remotePath), startAt)
       .then(() => undefined)
       .catch((err) => {
         stream.destroy(err);
@@ -138,7 +144,7 @@ class FtpConnector {
     const tempFile = path.join(tempDir, `ftp-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
     try {
-      await this.client.downloadTo(tempFile, remotePath);
+      await this.client.downloadTo(tempFile, toPosixPath(remotePath));
       const buffer = await fs.readFile(tempFile);
       return buffer;
     } finally {
@@ -156,13 +162,14 @@ class FtpConnector {
     appendAt = 0,
   ): Promise<void> {
     if (!this.client) throw new Error('Not connected');
+    const ftpPath = toPosixPath(remotePath);
 
     const stream = Buffer.isBuffer(data) ? Readable.from([data]) : data;
     if (appendAt > 0) {
       // Nối tiếp vào file đang dở (lệnh APPE)
-      await this.client.appendFrom(stream, remotePath);
+      await this.client.appendFrom(stream, ftpPath);
     } else {
-      await this.client.uploadFrom(stream, remotePath);
+      await this.client.uploadFrom(stream, ftpPath);
     }
   }
 
@@ -171,11 +178,13 @@ class FtpConnector {
    */
   async rename(fromPath: string, toPath: string): Promise<void> {
     if (!this.client) throw new Error('Not connected');
+    const from = toPosixPath(fromPath);
+    const to = toPosixPath(toPath);
     // Nhiều FTP server không cho rename đè → xoá đích trước
-    if (await this.exists(toPath)) {
-      await this.client.remove(toPath);
+    if (await this.exists(to)) {
+      await this.client.remove(to);
     }
-    await this.client.rename(fromPath, toPath);
+    await this.client.rename(from, to);
   }
 
   /**
@@ -184,7 +193,7 @@ class FtpConnector {
   async getSize(remotePath: string): Promise<number | null> {
     if (!this.client) throw new Error('Not connected');
     try {
-      return await this.client.size(remotePath);
+      return await this.client.size(toPosixPath(remotePath));
     } catch {
       return null;
     }
@@ -196,7 +205,7 @@ class FtpConnector {
   async deleteFile(remotePath: string): Promise<void> {
     if (!this.client) throw new Error('Not connected');
 
-    await this.client.remove(remotePath);
+    await this.client.remove(toPosixPath(remotePath));
   }
 
   /**
@@ -207,7 +216,7 @@ class FtpConnector {
 
     // ensureDir tạo đệ quy nhưng đổi thư mục làm việc → trả lại như cũ
     const previousDir = await this.client.pwd();
-    await this.client.ensureDir(remotePath);
+    await this.client.ensureDir(toPosixPath(remotePath));
     await this.client.cd(previousDir);
   }
 
@@ -218,7 +227,7 @@ class FtpConnector {
     if (!this.client) throw new Error('Not connected');
 
     try {
-      await this.client.size(remotePath);
+      await this.client.size(toPosixPath(remotePath));
       return true;
     } catch {
       return false;

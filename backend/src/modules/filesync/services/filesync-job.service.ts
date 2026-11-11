@@ -5,7 +5,7 @@ import FileSyncRun from "../../../database/models/FileSyncRun";
 import FileSyncRunFile from "../../../database/models/FileSyncRunFile";
 import BackupSchedule from "../../../database/models/BackupSchedule";
 import filesyncJobRepository from "../repositories/filesync-job.repository";
-import filesyncEngineService from "./filesync-engine.service";
+import filesyncEngineService, { normalizeSyncPath } from "./filesync-engine.service";
 import { NotFoundError } from "../../auth/types/auth.types";
 
 function parseStringArray(val: any): string[] {
@@ -24,10 +24,10 @@ function parseStringArray(val: any): string[] {
 
 function enrichJobResponse(job: any, latestFinishedRun?: any): any {
   const active = filesyncEngineService.getActiveRunProgressByJobId(job.id);
-  const isRunning = !!active || filesyncEngineService.isJobRunning(job.id);
+  const isRunning = active?.status === "running" || filesyncEngineService.isJobRunning(job.id);
   const resp = toResponse(job);
   resp.is_running = isRunning;
-  resp.active_run_id = active?.runId || null;
+  resp.active_run_id = active?.status === "running" ? active.runId : null;
   resp.last_run_id = latestFinishedRun?.id || null;
 
   if (latestFinishedRun) {
@@ -75,7 +75,9 @@ function toResponse(job: any): any {
     is_active: job.isActive,
     last_run_at: job.lastRunAt?.toISOString() || null,
     last_status: job.lastStatus,
-    last_logs: job.lastLogs || [],
+    last_logs: Array.isArray(job.lastLogs) && job.lastLogs.length > 500
+      ? job.lastLogs.slice(-500)
+      : (job.lastLogs || []),
     created_by: job.createdBy,
     created_at: job.createdAt?.toISOString() || "",
   };
@@ -88,11 +90,13 @@ const filesyncJobService = {
     const latestFinishedByJob = new Map<string, any>();
 
     if (jobIds.length > 0) {
+      // Chỉ lấy metadata nhẹ của các run đã xong (không tải toàn bộ cột logs lịch sử để tránh phình RAM)
       const finishedRuns = await FileSyncRun.findAll({
         where: {
           jobId: { [Op.in]: jobIds },
           status: { [Op.ne]: "running" },
         },
+        attributes: ["id", "jobId", "status", "startedAt", "completedAt"],
         order: [["startedAt", "DESC"]],
       });
       for (const r of finishedRuns) {
@@ -122,9 +126,9 @@ const filesyncJobService = {
     const job = await filesyncJobRepository.create({
       name: data.name,
       sourceId: data.source_id,
-      sourcePath: data.source_path || "/",
+      sourcePath: normalizeSyncPath(data.source_path),
       destId: data.dest_id,
-      destPath: data.dest_path || "/",
+      destPath: normalizeSyncPath(data.dest_path),
       fileTypes: data.file_types || ["*"],
       deleteAfterSync: data.delete_after_sync || false,
       conflictStrategy: data.conflict_strategy || "skip",
@@ -136,9 +140,12 @@ const filesyncJobService = {
   async update(id: string, data: any, userId: string) {
     const updateData: any = {};
     if (data.name) updateData.name = data.name;
+    if (data.source_id) updateData.sourceId = data.source_id;
+    if (data.dest_id) updateData.destId = data.dest_id;
     if (data.source_path !== undefined)
-      updateData.sourcePath = data.source_path;
-    if (data.dest_path !== undefined) updateData.destPath = data.dest_path;
+      updateData.sourcePath = normalizeSyncPath(data.source_path);
+    if (data.dest_path !== undefined)
+      updateData.destPath = normalizeSyncPath(data.dest_path);
     if (data.file_types) updateData.fileTypes = data.file_types;
     if (data.delete_after_sync !== undefined)
       updateData.deleteAfterSync = data.delete_after_sync;

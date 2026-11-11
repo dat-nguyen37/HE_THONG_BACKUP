@@ -76,7 +76,8 @@ export function useJobConfigs() {
   return useQuery<JobConfig[]>({
     queryKey: ["filesync", "job-configs"],
     queryFn: filesyncApi.getJobConfigs,
-    refetchInterval: (query) => (query.state.data?.some((j) => j.last_status === "running") ? 3000 : false),
+    refetchInterval: (query) =>
+      query.state.data?.some((j) => j.is_running || j.last_status === "running") ? 3000 : false,
   });
 }
 
@@ -140,11 +141,14 @@ export function useSyncRuns(page = 1, limit = 20) {
   });
 }
 
-export function useSyncRun(id: string | null) {
+export function useSyncRun(id: string | null, options?: { enabled?: boolean; enablePolling?: boolean }) {
+  const enabled = options?.enabled ?? !!id;
+  const enablePolling = options?.enablePolling ?? false;
   return useQuery<Job & { files: JobFile[] }>({
     queryKey: ["filesync", "runs", "detail", id],
     queryFn: () => filesyncApi.getRun(id!),
-    enabled: !!id,
-    refetchInterval: (query) => (isInProgress(query.state.data?.status) ? 3000 : false),
+    enabled: !!id && enabled,
+    refetchInterval: (query) =>
+      enablePolling && isInProgress(query.state.data?.status) ? 3000 : false,
   });
 }

@@ -3,7 +3,7 @@
  * Matches backend filesync routes
  */
 
-import { request, getAccessToken } from './api'
+import { API_BASE, request, getAccessToken } from './api'
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -76,6 +76,8 @@ export interface Job {
   total_files: number
   success_files: number
   failed_files: number
+  total_bytes?: number
+  transferred_bytes?: number
   logs: string[]
   errors?: string[]
   created_by: string | null
@@ -251,7 +253,7 @@ export const filesyncApi = {
     onError: (err: any) => void,
   ): (() => void) => {
     const token = getAccessToken() || '';
-    const eventSource = new EventSource(`/api/filesync/runs/${id}/stream?token=${encodeURIComponent(token)}`);
+    const eventSource = new EventSource(`${API_BASE}/filesync/runs/${id}/stream?token=${encodeURIComponent(token)}`);
     eventSource.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);

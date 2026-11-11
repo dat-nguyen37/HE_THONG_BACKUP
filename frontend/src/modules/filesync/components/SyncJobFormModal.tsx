@@ -58,6 +58,14 @@ export default function SyncJobFormModal(props: Props) {
   return props.open ? <JobForm key={props.editing?.id ?? "new"} {...props} /> : null;
 }
 
+function normalizeSyncPath(raw: string): string {
+  const n = (raw || "/").trim().replace(/\\/g, "/").replace(/\/+/g, "/");
+  if (!n || n === "/") return "/";
+  if (/^[a-zA-Z]:\/$/.test(n)) return n;
+  if (/^[a-zA-Z]:$/.test(n)) return `${n}/`;
+  return n.replace(/\/+$/, "") || "/";
+}
+
 function JobForm({ editing, sources, onClose }: Props) {
   const toast = useToast();
   const createMutation = useCreateJobConfig();
@@ -96,7 +104,12 @@ function JobForm({ editing, sources, onClose }: Props) {
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSubmitError(null);
-    const data = { ...form, file_types: form.file_types.length ? form.file_types : ["*"] };
+    const data = {
+      ...form,
+      source_path: normalizeSyncPath(form.source_path),
+      dest_path: normalizeSyncPath(form.dest_path),
+      file_types: form.file_types.length ? form.file_types : ["*"],
+    };
     const done = () => {
       toast.success(isEdit ? `Đã cập nhật "${form.name}"` : `Đã tạo công việc "${form.name}"`);
       onClose();
@@ -106,7 +119,10 @@ function JobForm({ editing, sources, onClose }: Props) {
     else createMutation.mutate(data, { onSuccess: done, onError });
   }
 
-  const sameTarget = !!form.source_id && form.source_id === form.dest_id && form.source_path.trim() === form.dest_path.trim();
+  const sameTarget =
+    !!form.source_id &&
+    form.source_id === form.dest_id &&
+    normalizeSyncPath(form.source_path) === normalizeSyncPath(form.dest_path);
   const isValid = !!form.name.trim() && !!form.source_id && !!form.dest_id && !sameTarget;
   const suggestions = FILE_TYPE_SUGGESTIONS.filter((s) => !form.file_types.includes(s));
 

@@ -1,37 +1,42 @@
 import filesyncRunRepository from '../repositories/filesync-run.repository';
-import filesyncEngineService from './filesync-engine.service';
+import filesyncEngineService, { ActiveFileProgress, ActiveRunProgress } from './filesync-engine.service';
 import { NotFoundError } from '../../auth/types/auth.types';
 
-function toResponse(run: any) {
-  let logs: string[] = [];
-  if (run.logs) {
-    if (Array.isArray(run.logs)) {
-      logs = run.logs;
-    } else if (typeof run.logs === 'string') {
-      try {
-        logs = JSON.parse(run.logs);
-      } catch {
-        logs = [run.logs];
-      }
+const MAX_RESPONSE_LOG_LINES = 1200;
+
+function parseBoundedStringArray(raw: any, maxLines: number = MAX_RESPONSE_LOG_LINES): string[] {
+  if (!raw) return [];
+  let arr: string[];
+  if (Array.isArray(raw)) {
+    arr = raw;
+  } else if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      arr = Array.isArray(parsed) ? parsed : [raw];
+    } catch {
+      arr = [raw];
     }
+  } else {
+    return [];
   }
 
-  let errors: string[] = [];
-  if (run.errors) {
-    if (Array.isArray(run.errors)) {
-      errors = run.errors;
-    } else if (typeof run.errors === 'string') {
-      try {
-        errors = JSON.parse(run.errors);
-      } catch {
-        errors = [run.errors];
-      }
-    }
-  }
+  if (arr.length <= maxLines) return arr;
+  const head = arr.slice(0, 40);
+  const tailCount = Math.max(100, maxLines - 40);
+  const tail = arr.slice(-tailCount);
+  const hidden = arr.length - head.length - tail.length;
+  return [
+    ...head,
+    `... [Đã ẩn ${hidden} dòng nhật ký cũ hơn để tối ưu bộ nhớ] ...`,
+    ...tail,
+  ];
+}
 
+function buildBaseResponse(run: any, options?: { totalBytes?: number; transferredBytes?: number; includeLogs?: boolean }) {
   const job = run.job || {};
   const source = job.source || {};
   const dest = job.dest || {};
+  const includeLogs = options?.includeLogs ?? true;
 
   return {
     id: run.id,
@@ -53,11 +58,101 @@ function toResponse(run: any) {
     total_files: run.totalFiles || 0,
     success_files: run.successFiles || 0,
     failed_files: run.failedFiles || 0,
-    logs,
-    errors,
+    total_bytes: options?.totalBytes ?? 0,
+    transferred_bytes: options?.transferredBytes ?? 0,
+    logs: includeLogs ? parseBoundedStringArray(run.logs) : [],
+    errors: includeLogs ? parseBoundedStringArray(run.errors, 300) : [],
     created_by: run.createdBy,
     created_at: run.createdAt ? new Date(run.createdAt).toISOString() : '',
-    files: (run.files || []).map((f: any) => ({
+    files: [] as any[],
+  };
+}
+
+function mapActiveFile(f: ActiveFileProgress, idx: number, jobId: string | null, runId: string) {
+  return {
+    id: `active-${idx}`,
+    job_id: jobId,
+    run_id: runId,
+    file_name: f.fileName,
+    file_size: f.fileSize,
+    source_path: f.fileName,
+    dest_path: f.fileName,
+    status: f.status,
+    transferred_bytes: f.transferredBytes,
+    error_message: f.errorMessage || null,
+    retry_count: 0,
+    started_at: null,
+    completed_at: null,
+  };
+}
+
+function applyActiveProgress(resp: any, activeProgress: ActiveRunProgress) {
+  resp.status = activeProgress.status;
+  if (activeProgress.completedAt) {
+    resp.completed_at = activeProgress.completedAt;
+  }
+  if (activeProgress.status !== 'running' && activeProgress.duration > 0) {
+    resp.duration = activeProgress.duration;
+  }
+  resp.total_files = activeProgress.totalFiles;
+  resp.success_files = activeProgress.successFiles;
+  resp.failed_files = activeProgress.failedFiles;
+  resp.total_bytes = activeProgress.totalBytes;
+  resp.transferred_bytes =
+    activeProgress.completedBytes + (activeProgress.currentFile?.transferredBytes || 0);
+  resp.logs = activeProgress.getLogs ? activeProgress.getLogs() : activeProgress.logs;
+  resp.errors = activeProgress.getErrors ? activeProgress.getErrors() : activeProgress.errors;
+
+  const displayFiles: ActiveFileProgress[] = [];
+  if (activeProgress.currentFile) {
+    displayFiles.push(activeProgress.currentFile);
+  }
+  // Hiển thị file mới xử lý gần nhất lên trước
+  for (let i = activeProgress.recentFiles.length - 1; i >= 0; i--) {
+    displayFiles.push(activeProgress.recentFiles[i]);
+  }
+  resp.files = displayFiles.map((f, idx) => mapActiveFile(f, idx, resp.job_id, resp.id));
+  return resp;
+}
+
+const filesyncRunService = {
+  async getAll(userId: string, query: { page?: number; limit?: number }) {
+    const page = query.page || 1;
+    const limit = query.limit || 20;
+
+    const { rows, count } = await filesyncRunRepository.findAll(userId, { page, limit });
+
+    return {
+      data: rows.map((row: any) => buildBaseResponse(row, { includeLogs: false })),
+      pagination: {
+        page,
+        limit,
+        total: count,
+        total_pages: Math.ceil(count / limit),
+      },
+    };
+  },
+
+  async getById(id: string, userId: string) {
+    // Nếu job đang có trong RAM → chỉ load metadata nhẹ, KHÔNG query bảng filesync_run_files hay đọc cột logs khổng lồ
+    const activeProgress = filesyncEngineService.getActiveRunProgress(id);
+    if (activeProgress) {
+      const runMeta = await filesyncRunRepository.findMetaById(id, userId);
+      if (!runMeta) throw new NotFoundError('Run not found');
+      const resp = buildBaseResponse(runMeta, { includeLogs: false });
+      return applyActiveProgress(resp, activeProgress);
+    }
+
+    const result = await filesyncRunRepository.findById(id, userId);
+    if (!result) throw new NotFoundError('Run not found');
+
+    const { run, files, totalBytes, completedBytes } = result;
+    const resp = buildBaseResponse(run, {
+      totalBytes,
+      transferredBytes: completedBytes,
+      includeLogs: true,
+    });
+    resp.files = files.map((f: any) => ({
       id: f.id,
       job_id: f.jobId,
       run_id: f.runId,
@@ -70,61 +165,40 @@ function toResponse(run: any) {
       retry_count: f.retryCount,
       started_at: f.startedAt ? new Date(f.startedAt).toISOString() : null,
       completed_at: f.completedAt ? new Date(f.completedAt).toISOString() : null,
-    })),
-  };
-}
-
-const filesyncRunService = {
-  async getAll(userId: string, query: { page?: number; limit?: number }) {
-    const page = query.page || 1;
-    const limit = query.limit || 20;
-
-    const { rows, count } = await filesyncRunRepository.findAll(userId, { page, limit });
-
-    return {
-      data: rows.map(toResponse),
-      pagination: {
-        page,
-        limit,
-        total: count,
-        total_pages: Math.ceil(count / limit),
-      },
-    };
+    }));
+    return resp;
   },
 
-  async getById(id: string, userId: string) {
-    const run = await filesyncRunRepository.findById(id, userId);
-    if (!run) throw new NotFoundError('Run not found');
-    const resp = toResponse(run);
-
-    // Nếu job đang chạy (hoặc mới chạy xong), ưu tiên lấy tiến độ chi tiết từng byte từ In-Memory Cache
+  /**
+   * Snapshot cho SSE stream: cache runMeta sau lần kiểm tra quyền đầu tiên
+   * để vòng lặp mỗi 1 giây KHÔNG phải query PostgreSQL liên tục.
+   */
+  async getStreamUpdate(
+    id: string,
+    userId: string,
+    cachedMeta: any | null,
+    lastVersion: number,
+  ): Promise<{ changed: boolean; version: number; runMeta: any; data: any | null }> {
     const activeProgress = filesyncEngineService.getActiveRunProgress(id);
     if (activeProgress) {
-      resp.status = activeProgress.status;
-      resp.total_files = activeProgress.totalFiles;
-      resp.success_files = activeProgress.successFiles;
-      resp.failed_files = activeProgress.failedFiles;
-      resp.logs = activeProgress.logs;
-      resp.errors = activeProgress.errors;
-      // Trộn thông tin tiến độ từng byte vào mảng files
-      resp.files = activeProgress.files.map((f, idx) => ({
-        id: `active-${idx}`,
-        job_id: run.jobId,
-        run_id: run.id,
-        file_name: f.fileName,
-        file_size: f.fileSize,
-        source_path: f.fileName,
-        dest_path: f.fileName,
-        status: f.status,
-        transferred_bytes: f.transferredBytes,
-        error_message: f.errorMessage || null,
-        retry_count: 0,
-        started_at: null,
-        completed_at: null,
-      }));
+      const runMeta = cachedMeta || (await filesyncRunRepository.findMetaById(id, userId));
+      if (!runMeta) throw new NotFoundError('Run not found');
+
+      if (activeProgress.status === 'running' && activeProgress.version === lastVersion) {
+        return { changed: false, version: lastVersion, runMeta, data: null };
+      }
+
+      const resp = buildBaseResponse(runMeta, { includeLogs: false });
+      return {
+        changed: true,
+        version: activeProgress.version,
+        runMeta,
+        data: applyActiveProgress(resp, activeProgress),
+      };
     }
 
-    return resp;
+    const data = await this.getById(id, userId);
+    return { changed: true, version: -1, runMeta: cachedMeta, data };
   },
 };
 

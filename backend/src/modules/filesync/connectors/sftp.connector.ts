@@ -21,6 +21,11 @@ export interface SftpConfig {
   basePath?: string;
 }
 
+/** Chuẩn hoá đường dẫn SFTP sang dấu "/" (kể cả đường dẫn Windows có "\") */
+function toPosixPath(p: string): string {
+  return p.trim().replace(/\\/g, "/").replace(/\/+/g, "/");
+}
+
 /**
  * SFTP Connector
  * Handle SFTP connections and file operations
@@ -97,9 +102,10 @@ class SftpConnector {
    */
   async listFiles(remotePath: string): Promise<SftpFileInfo[]> {
     if (!this.sftp) throw new Error("Not connected");
+    const sftpPath = toPosixPath(remotePath);
 
     return new Promise((resolve, reject) => {
-      this.sftp!.readdir(remotePath, (err, list) => {
+      this.sftp!.readdir(sftpPath, (err, list) => {
         if (err) {
           reject(err);
           return;
@@ -107,7 +113,7 @@ class SftpConnector {
 
         const files: SftpFileInfo[] = list.map((item) => ({
           name: item.filename,
-          path: `${remotePath}/${item.filename}`.replace(/\/+/g, "/"),
+          path: `${sftpPath}/${item.filename}`.replace(/\/+/g, "/"),
           size: item.attrs.size,
           modifiedAt: new Date(item.attrs.mtime * 1000),
           isDirectory: (item.attrs.mode & 0o40000) !== 0,
@@ -123,8 +129,9 @@ class SftpConnector {
    */
   async downloadFile(remotePath: string, startAt = 0): Promise<Readable> {
     if (!this.sftp) throw new Error("Not connected");
+    const sftpPath = toPosixPath(remotePath);
 
-    const readStream = this.sftp.createReadStream(remotePath, startAt > 0 ? { start: startAt } : undefined);
+    const readStream = this.sftp.createReadStream(sftpPath, startAt > 0 ? { start: startAt } : undefined);
     return readStream;
   }
 
@@ -140,7 +147,7 @@ class SftpConnector {
     if (!this.sftp) throw new Error("Not connected");
 
     // Convert Windows path to SFTP path (forward slashes)
-    const sftpPath = remotePath.replace(/\\/g, "/");
+    const sftpPath = toPosixPath(remotePath);
     console.log("📤 [SFTP] Uploading to:", sftpPath);
 
     // appendAt > 0: ghi tiếp vào file đang dở từ byte appendAt (nối tiếp khi đứt mạng)
@@ -211,9 +218,10 @@ class SftpConnector {
    */
   async deleteFile(remotePath: string): Promise<void> {
     if (!this.sftp) throw new Error("Not connected");
+    const sftpPath = toPosixPath(remotePath);
 
     return new Promise((resolve, reject) => {
-      this.sftp!.unlink(remotePath, (err) => {
+      this.sftp!.unlink(sftpPath, (err) => {
         if (err) reject(err);
         else resolve();
       });
@@ -266,9 +274,10 @@ class SftpConnector {
    */
   async stat(remotePath: string): Promise<Stats> {
     if (!this.sftp) throw new Error("Not connected");
+    const sftpPath = toPosixPath(remotePath);
 
     return new Promise((resolve, reject) => {
-      this.sftp!.stat(remotePath, (err, stats) => {
+      this.sftp!.stat(sftpPath, (err, stats) => {
         if (err) reject(err);
         else resolve(stats!);
       });
@@ -284,7 +293,7 @@ class SftpConnector {
     used: number;
   }> {
     if (!this.sftp) throw new Error("Not connected");
-    const target = remotePath || this.config.basePath || "/";
+    const target = toPosixPath(remotePath || this.config.basePath || "/");
     // statvfs@openssh.com — có trên OpenSSH (Linux, Windows OpenSSH); server khác báo lỗi → người gọi bỏ qua bước kiểm tra
     return new Promise((resolve, reject) => {
       try {
