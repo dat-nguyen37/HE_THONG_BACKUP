@@ -26,11 +26,15 @@ export class RoleMiddleware {
 
       // Check if user role is allowed
       if (!allowedRoles.includes(req.user.role)) {
+        const message =
+          allowedRoles.length === 1 && allowedRoles[0] === 'admin'
+            ? 'Bạn không có quyền thực hiện thao tác này (cần quyền admin)'
+            : 'Bạn không có quyền thực hiện thao tác này (tài khoản chỉ có quyền xem)';
         res.status(403).json({
           success: false,
           error: {
             code: 'FORBIDDEN',
-            message: 'Bạn không có quyền thực hiện thao tác này (cần quyền admin)',
+            message,
           },
         });
         return;
@@ -41,18 +45,23 @@ export class RoleMiddleware {
   }
 
   /**
-   * Require admin role
+   * Require admin role (quản trị toàn hệ thống: công ty, người dùng, cấu hình hệ thống)
    */
   requireAdmin = this.requireRole('admin');
 
   /**
-   * Require admin or viewer role (any authenticated user)
+   * Require write access role (admin toàn hệ thống hoặc user thao tác trong công ty)
    */
-  requireAnyRole = this.requireRole('admin', 'viewer');
+  requireWriteRole = this.requireRole('admin', 'user');
+
+  /**
+   * Require any authenticated role
+   */
+  requireAnyRole = this.requireRole('admin', 'user', 'viewer');
 
   /**
    * Viewer chỉ được đọc: GET/HEAD/OPTIONS cho mọi role,
-   * các method ghi/xoá (POST/PUT/PATCH/DELETE) yêu cầu admin.
+   * các method ghi/xoá (POST/PUT/PATCH/DELETE) yêu cầu admin hoặc user công ty.
    * Gắn ở cấp router, sau authMiddleware.requireAuth.
    */
   requireWriteAccess = (req: Request, res: Response, next: NextFunction): void => {
@@ -60,7 +69,7 @@ export class RoleMiddleware {
       next();
       return;
     }
-    this.requireAdmin(req, res, next);
+    this.requireWriteRole(req, res, next);
   };
 
   /**
@@ -72,6 +81,10 @@ export class RoleMiddleware {
     // Admin has all permissions
     if (user.role === 'admin') {
       return true;
+    }
+
+    if (user.role === 'user') {
+      return !['companies:manage', 'users:manage'].includes(permission);
     }
 
     // Viewer permissions
@@ -89,20 +102,27 @@ export class RoleMiddleware {
    * Check if user can perform write operation
    */
   static canWrite(user: TokenPayload): boolean {
-    return user.role === 'admin';
+    return user.role === 'admin' || user.role === 'user';
   }
 
   /**
    * Check if user can delete
    */
   static canDelete(user: TokenPayload): boolean {
+    return user.role === 'admin' || user.role === 'user';
+  }
+
+  /**
+   * Check if user can manage system companies / users
+   */
+  static canManageUsers(user: TokenPayload): boolean {
     return user.role === 'admin';
   }
 
   /**
-   * Check if user can manage users
+   * Check if user is system-wide admin
    */
-  static canManageUsers(user: TokenPayload): boolean {
+  static isAdmin(user: TokenPayload): boolean {
     return user.role === 'admin';
   }
 }

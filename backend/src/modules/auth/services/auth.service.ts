@@ -6,6 +6,7 @@ import {
   LoginDTO,
   LoginResponse,
   UserResponse,
+  UserRole,
   TokenPair,
   UnauthorizedError,
   ForbiddenError,
@@ -24,6 +25,61 @@ const RESET_TOKEN_TTL_MINUTES = 60;
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCK_DURATION_MINUTES = 15;
 const INVALID_CREDENTIALS_MESSAGE = 'Tên đăng nhập hoặc mật khẩu không đúng';
+
+function getCompanyMeta(user: any): {
+  companyId: string | null;
+  companyCode: string | null;
+  companyName: string | null;
+  companyActive: boolean;
+} {
+  const company = user.company;
+  return {
+    companyId: user.company_id ?? null,
+    companyCode: company?.code ?? null,
+    companyName: company?.name ?? null,
+    companyActive: company ? Boolean(company.isActive) : true,
+  };
+}
+
+function assertUserCompanyAccess(user: any): void {
+  if (user.role === 'admin') return;
+  const { companyId, companyActive } = getCompanyMeta(user);
+  if (!companyId) {
+    throw new ForbiddenError('Tài khoản chưa được gán công ty. Vui lòng liên hệ quản trị viên.');
+  }
+  if (!companyActive) {
+    throw new ForbiddenError('Công ty của bạn đang tạm ngừng hoạt động. Vui lòng liên hệ quản trị viên.');
+  }
+}
+
+function buildTokenPayload(user: any): TokenPayload {
+  const { companyId, companyCode, companyName } = getCompanyMeta(user);
+  return {
+    userId: user.id,
+    username: user.username,
+    role: user.role as UserRole,
+    companyId,
+    companyCode,
+    companyName,
+  };
+}
+
+function toUserResponse(user: any): UserResponse {
+  const { companyId, companyCode, companyName } = getCompanyMeta(user);
+  return {
+    id: user.id,
+    username: user.username,
+    email: user.email,
+    fullName: user.full_name,
+    role: user.role as UserRole,
+    companyId,
+    companyCode,
+    companyName,
+    status: user.status as 'active' | 'locked' | 'inactive',
+    lastLoginAt: user.last_login_at,
+    createdAt: user.created_at,
+  };
+}
 
 /**
  * Auth Service
@@ -81,6 +137,9 @@ export class AuthService {
       throw new ForbiddenError('Tài khoản đã bị vô hiệu hóa');
     }
 
+    // 3.5 Check company status for non-admin users
+    assertUserCompanyAccess(user);
+
     // 4. Verify password
     const isPasswordValid = await user.comparePassword(data.password);
 
@@ -136,12 +195,7 @@ export class AuthService {
     const twoFactorConfig = await authRepository.findEnabledTwoFactorConfig(user.id);
 
     if (twoFactorConfig) {
-      const tempTokenPayload: TokenPayload = {
-        userId: user.id,
-        username: user.username,
-        role: user.role as 'admin' | 'viewer',
-      };
-
+      const tempTokenPayload = buildTokenPayload(user);
       const tempToken = TokenService.generateTempToken(tempTokenPayload, data.rememberMe || false);
 
       await authRepository.createLoginHistory({
@@ -153,27 +207,14 @@ export class AuthService {
       });
 
       return {
-        user: {
-          id: user.id,
-          username: user.username,
-          email: user.email,
-          fullName: user.full_name,
-          role: user.role as 'admin' | 'viewer',
-          status: user.status as 'active' | 'locked' | 'inactive',
-          lastLoginAt: user.last_login_at,
-          createdAt: user.created_at,
-        },
+        user: toUserResponse(user),
         requires2fa: true,
         tempToken,
       } as any;
     }
 
     // 8. Generate tokens (no 2FA)
-    const tokenPayload: TokenPayload = {
-      userId: user.id,
-      username: user.username,
-      role: user.role as 'admin' | 'viewer',
-    };
+    const tokenPayload = buildTokenPayload(user);
 
     const { accessToken, refreshToken, refreshTokenExpiresAt } =
       TokenService.generateTokenPair(
@@ -203,16 +244,7 @@ export class AuthService {
     });
 
     return {
-      user: {
-        id: user.id,
-        username: user.username,
-        email: user.email,
-        fullName: user.full_name,
-        role: user.role as 'admin' | 'viewer',
-        status: user.status as 'active' | 'locked' | 'inactive',
-        lastLoginAt: user.last_login_at,
-        createdAt: user.created_at,
-      },
+      user: toUserResponse(user),
       tokens: {
         accessToken,
         refreshToken,
@@ -288,11 +320,9 @@ export class AuthService {
       await authRepository.saveUser(user);
     }
 
-    const tokenPayload: TokenPayload = {
-      userId: user.id,
-      username: user.username,
-      role: user.role as 'admin' | 'viewer',
-    };
+    assertUserCompanyAccess(user);
+
+    const tokenPayload = buildTokenPayload(user);
 
     const { accessToken, refreshToken, refreshTokenExpiresAt } =
       TokenService.generateTokenPair(
@@ -319,16 +349,7 @@ export class AuthService {
     });
 
     return {
-      user: {
-        id: user.id,
-        username: user.username,
-        email: user.email,
-        fullName: user.full_name,
-        role: user.role as 'admin' | 'viewer',
-        status: user.status as 'active' | 'locked' | 'inactive',
-        lastLoginAt: user.last_login_at,
-        createdAt: user.created_at,
-      },
+      user: toUserResponse(user),
       tokens: {
         accessToken,
         refreshToken,
@@ -368,6 +389,8 @@ export class AuthService {
       throw new ForbiddenError('Tài khoản đã bị vô hiệu hóa');
     }
 
+    assertUserCompanyAccess(user);
+
     const refreshTokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
     const storedToken = await authRepository.findRefreshToken(refreshTokenHash, user.id);
 
@@ -375,11 +398,7 @@ export class AuthService {
       throw new UnauthorizedError('Refresh token không hợp lệ hoặc đã hết hạn');
     }
 
-    const tokenPayload: TokenPayload = {
-      userId: user.id,
-      username: user.username,
-      role: user.role as 'admin' | 'viewer',
-    };
+    const tokenPayload = buildTokenPayload(user);
 
     const {
       accessToken,
@@ -429,16 +448,7 @@ export class AuthService {
       throw new NotFoundError('User không tồn tại');
     }
 
-    return {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      fullName: user.full_name,
-      role: user.role as 'admin' | 'viewer',
-      status: user.status as 'active' | 'locked' | 'inactive',
-      lastLoginAt: user.last_login_at,
-      createdAt: user.created_at,
-    };
+    return toUserResponse(user);
   }
 
   /**

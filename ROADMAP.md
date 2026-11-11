@@ -29,13 +29,13 @@ Tài liệu theo dõi lộ trình nâng cấp hệ thống sao lưu & đồng b�
 
 ## Giai đoạn 2: Phân quyền, Scope Dữ liệu & Auth (Backend Core)
 
-- [ ] **2.1. Cập nhật JWT Payload & Auth Flow (`auth.service.ts`, `token.service.ts`)**
+- [x] **2.1. Cập nhật JWT Payload & Auth Flow (`auth.service.ts`, `token.service.ts`)**
   - Đưa `companyId`, `companyName`, `companyCode` (nếu có) vào thông tin trả về khi đăng nhập (`/auth/login`, `/auth/me`) và token payload.
   - Cập nhật `AuthContext` ở frontend để lưu thông tin công ty gắn với user đang đăng nhập.
-- [ ] **2.2. Xây dựng Helper / Middleware phân tách phạm vi theo công ty (`tenant/company scope`)**
+- [x] **2.2. Xây dựng Helper / Middleware phân tách phạm vi theo công ty (`tenant/company scope`)**
   - Nếu là `admin`: được xem toàn bộ hoặc lọc theo `companyId` truyền qua query/body.
   - Nếu là user công ty: ép `companyId = req.user.companyId` ở mọi truy vấn `GET` (list & detail) và mọi thao tác `POST/PUT/PATCH/DELETE` — **thay vì lọc theo `createdBy = userId` đơn thuần như hiện tại**, giúp nhiều tài khoản trong cùng 1 công ty dùng chung được tài nguyên của công ty đó, đồng thời chặn tuyệt đối truy cập chéo công ty (IDOR).
-- [ ] **2.3. Chốt cơ chế quyền thao tác cho User công ty**
+- [x] **2.3. Chốt cơ chế quyền thao tác cho User công ty**
   - Cập nhật `RoleMiddleware` (`requireAdmin`, `requireWriteAccess`) và `useCanWrite` ở frontend: phân biệt quyền Admin hệ thống (quản lý công ty, quản lý user) với quyền thao tác sao lưu/kết nối của user công ty (ví dụ: user công ty có quyền tạo/chạy trong công ty mình hay chỉ xem nếu là `viewer`).
 
 ---

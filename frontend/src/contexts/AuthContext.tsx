@@ -4,6 +4,9 @@ import { queryClient } from '../shared/providers/QueryClientProvider'
 
 interface AuthContextType {
   user: User | null
+  isAdmin: boolean
+  companyId: string | null
+  companyName: string | null
   isAuthenticated: boolean
   isLoading: boolean
   error: string | null
@@ -138,6 +141,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
+        isAdmin: user?.role === 'admin',
+        companyId: user?.companyId ?? null,
+        companyName: user?.companyName ?? null,
         isAuthenticated: !!user,
         isLoading,
         error,

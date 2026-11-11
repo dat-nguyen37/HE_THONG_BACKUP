@@ -12,9 +12,9 @@ export const createFileSyncGoogleRoutes = (): Router => {
 
   router.use(authMiddleware.requireAuth);
   router.get('/config', filesyncGoogleController.getConfig);
-  // Kết nối tài khoản = thao tác ghi → chỉ admin
-  router.post('/auth-url', roleMiddleware.requireAdmin, filesyncGoogleController.getAuthUrl);
-  router.get('/status/:nonce', roleMiddleware.requireAdmin, filesyncGoogleController.getStatus);
+  // Kết nối tài khoản = thao tác ghi → admin hoặc user công ty
+  router.post('/auth-url', roleMiddleware.requireWriteRole, filesyncGoogleController.getAuthUrl);
+  router.get('/status/:nonce', roleMiddleware.requireWriteRole, filesyncGoogleController.getStatus);
 
   return router;
 };

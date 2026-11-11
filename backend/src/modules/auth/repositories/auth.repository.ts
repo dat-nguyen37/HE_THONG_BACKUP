@@ -1,8 +1,13 @@
 import crypto from 'crypto';
+import Company from '../../../database/models/Company';
 import User from '../../../database/models/User';
 import RefreshToken from '../../../database/models/RefreshToken';
 import LoginHistory from '../../../database/models/LoginHistory';
 import TwoFactorConfig from '../../../database/models/TwoFactorConfig';
+
+const COMPANY_INCLUDE = [
+  { model: Company, as: 'company', attributes: ['id', 'code', 'name', 'isActive'] },
+];
 
 /**
  * Auth Repository
@@ -12,15 +17,15 @@ const authRepository = {
   // ── User ────────────────────────────────────────────────────────────────
 
   async findUserByUsername(username: string): Promise<User | null> {
-    return User.findOne({ where: { username } });
+    return User.findOne({ where: { username }, include: COMPANY_INCLUDE });
   },
 
   async findUserByEmail(email: string): Promise<User | null> {
-    return User.findOne({ where: { email } });
+    return User.findOne({ where: { email }, include: COMPANY_INCLUDE });
   },
 
   async findUserById(userId: string): Promise<User | null> {
-    return User.findByPk(userId);
+    return User.findByPk(userId, { include: COMPANY_INCLUDE });
   },
 
   async findUserByResetToken(token: string): Promise<User | null> {

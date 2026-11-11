@@ -50,7 +50,11 @@ export const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-const ROLE_LABEL: Record<string, string> = { admin: "Quản trị viên", viewer: "Chỉ xem" };
+const ROLE_LABEL: Record<string, string> = {
+  admin: "Quản trị viên",
+  user: "Người dùng công ty",
+  viewer: "Chỉ xem",
+};
 
 interface ShellContextValue {
   openDrawer: () => void;
@@ -167,7 +171,9 @@ export default function AppShell({ onNavIntent }: AppShellProps) {
             {user ? (
               <>
                 <p className="text-label-lg text-on-surface truncate">{user.username}</p>
-                <p className="text-body-sm text-outline truncate">{ROLE_LABEL[user.role ?? ""] ?? user.role}</p>
+                <p className="text-body-sm text-outline truncate" title={user.companyName ?? undefined}>
+                  {user.role !== "admin" && user.companyName ? user.companyName : (ROLE_LABEL[user.role ?? ""] ?? user.role)}
+                </p>
               </>
             ) : (
               <div className="flex flex-col gap-1.5">

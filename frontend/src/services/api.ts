@@ -276,7 +276,11 @@ export interface User {
   id: string;
   username: string;
   email: string;
-  role: string;
+  fullName?: string | null;
+  role: "admin" | "user" | "viewer" | string;
+  companyId: string | null;
+  companyCode?: string | null;
+  companyName?: string | null;
 }
 
 export interface LoginResponse {

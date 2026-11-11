@@ -1,12 +1,15 @@
 import { Request, Response, NextFunction } from 'express';
 import { TokenService, TokenPayload } from '../modules/auth/services/token.service';
-import { User } from '../database/models';
+import { UserRole } from '../modules/auth/types/auth.types';
+import { Company, User } from '../database/models';
+import type { CompanyScope } from './company-scope.middleware';
 
-// Extend Express Request to include user
+// Extend Express Request to include user and companyScope
 declare global {
   namespace Express {
     interface Request {
       user?: TokenPayload;
+      companyScope?: CompanyScope;
     }
   }
 }
@@ -47,7 +50,9 @@ export class AuthMiddleware {
       const payload = TokenService.verifyAccessToken(token);
 
       // 3. Check if user exists and is active
-      const user = await User.findByPk(payload.userId);
+      const user = (await User.findByPk(payload.userId, {
+        include: [{ model: Company, as: 'company', attributes: ['id', 'code', 'name', 'isActive'] }],
+      })) as (User & { company?: Company | null }) | null;
 
       if (!user) {
         res.status(401).json({
@@ -82,6 +87,30 @@ export class AuthMiddleware {
         return;
       }
 
+      // Kiểm tra công ty với tài khoản không phải admin hệ thống
+      if (user.role !== 'admin') {
+        if (!user.company_id) {
+          res.status(403).json({
+            success: false,
+            error: {
+              code: 'FORBIDDEN',
+              message: 'Tài khoản chưa được gán công ty. Vui lòng liên hệ quản trị viên.',
+            },
+          });
+          return;
+        }
+        if (user.company && !user.company.isActive) {
+          res.status(403).json({
+            success: false,
+            error: {
+              code: 'FORBIDDEN',
+              message: 'Công ty của bạn đang tạm ngừng hoạt động.',
+            },
+          });
+          return;
+        }
+      }
+
       // Mật khẩu đã đổi / đặt lại sau khi cấp token → token cũ không còn hiệu lực
       if (payload.tokenVersion !== undefined && payload.tokenVersion !== user.token_version) {
         res.status(401).json({
@@ -94,8 +123,16 @@ export class AuthMiddleware {
         return;
       }
 
-      // 4. Attach user to request
-      req.user = payload;
+      // 4. Attach live user info (role + company) to request
+      req.user = {
+        ...payload,
+        userId: user.id,
+        username: user.username,
+        role: user.role as UserRole,
+        companyId: user.company_id ?? null,
+        companyCode: user.company?.code ?? null,
+        companyName: user.company?.name ?? null,
+      };
 
       next();
     } catch (error: any) {

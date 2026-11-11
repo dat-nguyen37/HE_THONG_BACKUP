@@ -1,11 +1,15 @@
 import jwt, { JwtPayload, SignOptions } from "jsonwebtoken";
 import { v4 as uuidv4 } from "uuid";
+import { UserRole } from "../types/auth.types";
 
 // Types
 export interface TokenPayload {
   userId: string;
   username: string;
-  role: "admin" | "viewer";
+  role: UserRole;
+  companyId: string | null;
+  companyCode?: string | null;
+  companyName?: string | null;
   /** token_version của user lúc cấp — đổi/đặt lại mật khẩu tăng version → access token cũ bị từ chối */
   tokenVersion?: number;
 }
@@ -158,6 +162,9 @@ export class TokenService {
       userId: decoded.userId,
       username: decoded.username,
       role: decoded.role,
+      companyId: decoded.companyId ?? null,
+      companyCode: decoded.companyCode ?? null,
+      companyName: decoded.companyName ?? null,
       tokenVersion: decoded.tokenVersion,
     };
   }
@@ -177,6 +184,9 @@ export class TokenService {
       userId: decoded.userId,
       username: decoded.username,
       role: decoded.role,
+      companyId: decoded.companyId ?? null,
+      companyCode: decoded.companyCode ?? null,
+      companyName: decoded.companyName ?? null,
       rememberMe: decoded.rememberMe === true,
     };
   }

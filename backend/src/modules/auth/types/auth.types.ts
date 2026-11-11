@@ -4,13 +4,16 @@
  */
 
 // User Types
+export type UserRole = "admin" | "user" | "viewer";
+
 export interface User {
   id: string;
   username: string;
   email: string;
   passwordHash: string;
   fullName: string | null;
-  role: "admin" | "viewer";
+  role: UserRole;
+  companyId: string | null;
   status: "active" | "locked" | "inactive";
 
   // Password reset
@@ -36,13 +39,15 @@ export interface CreateUserDTO {
   email: string;
   password: string;
   fullName?: string;
-  role?: "admin" | "viewer";
+  role?: UserRole;
+  companyId?: string | null;
 }
 
 export interface UpdateUserDTO {
   email?: string;
   fullName?: string;
-  role?: "admin" | "viewer";
+  role?: UserRole;
+  companyId?: string | null;
   status?: "active" | "locked" | "inactive";
 }
 
@@ -51,7 +56,10 @@ export interface UserResponse {
   username: string;
   email: string;
   fullName: string | null;
-  role: "admin" | "viewer";
+  role: UserRole;
+  companyId: string | null;
+  companyCode: string | null;
+  companyName: string | null;
   status: "active" | "locked" | "inactive";
   lastLoginAt: Date | null;
   createdAt: Date;
@@ -72,7 +80,10 @@ export interface RefreshToken {
 export interface TokenPayload {
   userId: string;
   username: string;
-  role: "admin" | "viewer";
+  role: UserRole;
+  companyId: string | null;
+  companyCode?: string | null;
+  companyName?: string | null;
 }
 
 export interface RefreshTokenPayload {
