@@ -1,3 +1,10 @@
+import { Op } from 'sequelize';
+import sequelize from '../../../database/config';
+import FileSyncSource from '../../../database/models/FileSyncSource';
+import FileSyncJob from '../../../database/models/FileSyncJob';
+import FileSyncRun from '../../../database/models/FileSyncRun';
+import FileSyncRunFile from '../../../database/models/FileSyncRunFile';
+import BackupSchedule from '../../../database/models/BackupSchedule';
 import filesyncSourceRepository from '../repositories/filesync-source.repository';
 import encryptionService from '../../connection/services/encryption.service';
 import { createConnector, gdriveConfigFromSource } from '../connectors';
@@ -207,8 +214,83 @@ const filesyncSourceService = {
   },
 
   async delete(id: string, userId: string): Promise<void> {
-    const deleted = await filesyncSourceRepository.delete(id, userId);
-    if (!deleted) throw new NotFoundError('Cloud source not found');
+    const existing = await filesyncSourceRepository.findById(id, userId);
+    if (!existing) throw new NotFoundError('Cloud source not found');
+
+    await sequelize.transaction(async (transaction) => {
+      // 1. Tìm các FileSyncJob đang sử dụng kho lưu trữ này làm nguồn hoặc đích
+      const relatedJobs = await FileSyncJob.findAll({
+        where: { [Op.or]: [{ sourceId: id }, { destId: id }] },
+        attributes: ['id'],
+        transaction,
+      });
+      const jobIds = relatedJobs.map((j) => j.id);
+
+      // 2. Xoá lịch chạy, chi tiết file và lượt chạy của các job liên quan
+      if (jobIds.length > 0) {
+        await BackupSchedule.destroy({
+          where: { filesyncJobId: { [Op.in]: jobIds } },
+          transaction,
+        });
+        await FileSyncRunFile.destroy({
+          where: { jobId: { [Op.in]: jobIds } },
+          transaction,
+        });
+        await FileSyncRun.destroy({
+          where: { jobId: { [Op.in]: jobIds } },
+          transaction,
+        });
+        await FileSyncJob.destroy({
+          where: { id: { [Op.in]: jobIds } },
+          transaction,
+        });
+      }
+
+      // 3. Xoá FileSyncRunFile tham chiếu trực tiếp đến sourceId này
+      await FileSyncRunFile.destroy({
+        where: { sourceId: id },
+        transaction,
+      });
+
+      // 4. Dọn dẹp các bảng legacy (nếu còn tồn tại trong DB) tham chiếu đến source này
+      const tableExists = async (tableName: string): Promise<boolean> => {
+        const [rows]: any = await sequelize.query(
+          `SELECT to_regclass(:tableName) IS NOT NULL AS exists`,
+          { replacements: { tableName: `public.${tableName}` }, transaction },
+        );
+        return Boolean(rows?.[0]?.exists);
+      };
+
+      if (await tableExists('filesync_rules')) {
+        await sequelize.query(`DELETE FROM filesync_rules WHERE source_id = :id`, { replacements: { id }, transaction });
+      }
+
+      if (await tableExists('filesync_destinations')) {
+        const [destRows]: any = await sequelize.query(
+          `SELECT id FROM filesync_destinations WHERE source_id = :id`,
+          { replacements: { id }, transaction },
+        );
+        const destIds: string[] = (destRows || []).map((r: any) => r.id);
+        if (destIds.length > 0) {
+          if (await tableExists('filesync_rules')) {
+            await sequelize.query(`DELETE FROM filesync_rules WHERE destination_id IN (:destIds)`, { replacements: { destIds }, transaction });
+          }
+          if (await tableExists('filesync_schedules')) {
+            await sequelize.query(`DELETE FROM filesync_schedules WHERE destination_id IN (:destIds)`, { replacements: { destIds }, transaction });
+          }
+          if (await tableExists('filesync_runs')) {
+            await sequelize.query(`DELETE FROM filesync_runs WHERE destination_id IN (:destIds)`, { replacements: { destIds }, transaction });
+          }
+        }
+        await sequelize.query(`DELETE FROM filesync_destinations WHERE source_id = :id`, { replacements: { id }, transaction });
+      }
+
+      // 5. Xoá kho lưu trữ cha
+      await FileSyncSource.destroy({
+        where: { id, createdBy: userId },
+        transaction,
+      });
+    });
   },
 
   async testConnection(data: TestSourceConnectionDTO, userId?: string): Promise<TestConnectionResult> {

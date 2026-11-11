@@ -46,6 +46,10 @@ export function useDeleteConnection() {
     mutationFn: (id: string) => connectionsApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["connections"] });
+      queryClient.invalidateQueries({ queryKey: ["backups"] });
+      queryClient.invalidateQueries({ queryKey: ["files"] });
+      queryClient.invalidateQueries({ queryKey: ["schedules"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }

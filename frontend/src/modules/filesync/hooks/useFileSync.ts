@@ -50,7 +50,12 @@ export function useDeleteSource() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => filesyncApi.deleteSource(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["filesync", "sources"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["filesync", "sources"] });
+      queryClient.invalidateQueries({ queryKey: ["filesync", "job-configs"] });
+      queryClient.invalidateQueries({ queryKey: ["filesync", "runs"] });
+      queryClient.invalidateQueries({ queryKey: ["schedules"] });
+    },
   });
 }
 
@@ -95,7 +100,11 @@ export function useDeleteJobConfig() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => filesyncApi.deleteJobConfig(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["filesync", "job-configs"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["filesync", "job-configs"] });
+      queryClient.invalidateQueries({ queryKey: ["filesync", "runs"] });
+      queryClient.invalidateQueries({ queryKey: ["schedules"] });
+    },
   });
 }
 

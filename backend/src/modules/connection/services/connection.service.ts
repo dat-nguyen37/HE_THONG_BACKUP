@@ -1,3 +1,14 @@
+import fs from "fs";
+import { Op } from "sequelize";
+import sequelize from "../../../database/config";
+import Connection from "../../../database/models/Connection";
+import Backup from "../../../database/models/Backup";
+import BackupSchedule from "../../../database/models/BackupSchedule";
+import RetentionConfig from "../../../database/models/RetentionConfig";
+import Restore from "../../../database/models/Restore";
+import RestoreLog from "../../../database/models/RestoreLog";
+import Alert from "../../../database/models/Alert";
+import { deleteMinIOFile } from "../../../config/minio";
 import connectionRepository from "../repositories/connection.repository";
 import encryptionService from "../../connection/services/encryption.service";
 import databaseTester from "./database-tester.service";
@@ -176,7 +187,89 @@ const connectionService = {
       throw new NotFoundError("Connection not found");
     }
 
-    await connectionRepository.delete(id, userId);
+    // Lấy danh sách file backup để dọn file vật lý sau khi xoá DB
+    const backups = await Backup.findAll({
+      where: { connectionId: id },
+      attributes: ["id", "filePath"],
+    });
+    const backupIds = backups.map((b) => b.id);
+
+    await sequelize.transaction(async (transaction) => {
+      // 1. Xoá RestoreLog, Alert liên quan và Restore tham chiếu đến connection
+      const relatedRestores = await Restore.findAll({
+        where: {
+          [Op.or]: [{ targetConnectionId: id }, { sourceConnectionId: id }],
+        },
+        attributes: ["id"],
+        transaction,
+      });
+      const restoreIds = relatedRestores.map((r) => r.id);
+
+      if (restoreIds.length > 0) {
+        await RestoreLog.destroy({
+          where: { restoreId: { [Op.in]: restoreIds } },
+          transaction,
+        });
+        await Alert.destroy({
+          where: { restoreId: { [Op.in]: restoreIds } },
+          transaction,
+        });
+        await Restore.destroy({
+          where: { id: { [Op.in]: restoreIds } },
+          transaction,
+        });
+      }
+
+      // 2. Xoá Alert, RetentionConfig và BackupSchedule của connection
+      await Alert.destroy({
+        where: { connectionId: id },
+        transaction,
+      });
+      await RetentionConfig.destroy({
+        where: { connectionId: id },
+        transaction,
+      });
+      await BackupSchedule.destroy({
+        where: { connectionId: id },
+        transaction,
+      });
+
+      // 3. Xoá lịch sử Backup
+      if (backupIds.length > 0) {
+        await Alert.destroy({
+          where: { backupId: { [Op.in]: backupIds } },
+          transaction,
+        });
+        await Backup.destroy({
+          where: { id: { [Op.in]: backupIds } },
+          transaction,
+        });
+      }
+
+      // 4. Cuối cùng xoá Connection cha
+      await Connection.destroy({
+        where: { id, createdBy: userId },
+        transaction,
+      });
+    });
+
+    // 5. Dọn file vật lý (MinIO hoặc local disk) chạy nền sau khi DB đã xoá sạch
+    if (backups.length > 0) {
+      void (async () => {
+        for (const backup of backups) {
+          if (!backup.filePath) continue;
+          try {
+            if (backup.filePath.startsWith("minio:")) {
+              await deleteMinIOFile(backup.filePath.replace("minio:", ""));
+            } else if (fs.existsSync(backup.filePath)) {
+              fs.unlinkSync(backup.filePath);
+            }
+          } catch (err) {
+            console.error(`Không thể xoá file backup vật lý ${backup.filePath}:`, err);
+          }
+        }
+      })();
+    }
   },
 
   async testConnection(

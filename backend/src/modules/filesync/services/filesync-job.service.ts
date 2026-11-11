@@ -1,3 +1,8 @@
+import sequelize from "../../../database/config";
+import FileSyncJob from "../../../database/models/FileSyncJob";
+import FileSyncRun from "../../../database/models/FileSyncRun";
+import FileSyncRunFile from "../../../database/models/FileSyncRunFile";
+import BackupSchedule from "../../../database/models/BackupSchedule";
 import filesyncJobRepository from "../repositories/filesync-job.repository";
 import filesyncEngineService from "./filesync-engine.service";
 import { NotFoundError } from "../../auth/types/auth.types";
@@ -80,8 +85,30 @@ const filesyncJobService = {
   },
 
   async delete(id: string, userId: string) {
-    const deleted = await filesyncJobRepository.delete(id, userId);
-    if (!deleted) throw new NotFoundError("Job not found");
+    const job = await filesyncJobRepository.findById(id, userId);
+    if (!job) throw new NotFoundError("Job not found");
+
+    await sequelize.transaction(async (transaction) => {
+      // Xoá lịch chạy liên kết với công việc
+      await BackupSchedule.destroy({
+        where: { filesyncJobId: id },
+        transaction,
+      });
+      // Xoá chi tiết file và lịch sử lượt chạy của công việc
+      await FileSyncRunFile.destroy({
+        where: { jobId: id },
+        transaction,
+      });
+      await FileSyncRun.destroy({
+        where: { jobId: id },
+        transaction,
+      });
+      // Xoá công việc đồng bộ
+      await FileSyncJob.destroy({
+        where: { id, createdBy: userId },
+        transaction,
+      });
+    });
   },
 
   async toggle(id: string, userId: string) {
