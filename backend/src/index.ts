@@ -42,7 +42,10 @@ const app = express();
 // Backend chạy sau nginx (mạng docker nội bộ) → lấy IP thật của client từ X-Forwarded-For
 // để rate limit / lịch sử đăng nhập không gộp mọi người vào IP của proxy.
 // Chỉ tin proxy trong mạng nội bộ; đổi bằng env TRUST_PROXY nếu hạ tầng khác.
-app.set("trust proxy", process.env.TRUST_PROXY || "loopback, linklocal, uniquelocal");
+app.set(
+  "trust proxy",
+  process.env.TRUST_PROXY || "loopback, linklocal, uniquelocal",
+);
 const PORT = process.env.PORT || 8080;
 
 // Middleware
@@ -136,7 +139,10 @@ const startServer = async (): Promise<void> => {
     try {
       await recoverInterruptedJobs();
     } catch (error) {
-      console.error("❌ Không thể khôi phục trạng thái job bị gián đoạn:", error);
+      console.error(
+        "❌ Không thể khôi phục trạng thái job bị gián đoạn:",
+        error,
+      );
     }
 
     app.listen(PORT, () => {

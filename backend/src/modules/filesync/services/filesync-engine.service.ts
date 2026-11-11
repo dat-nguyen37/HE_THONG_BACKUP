@@ -237,14 +237,19 @@ export interface StreamCopyOptions {
   retryBaseMs?: number;
 }
 
+/** Ngưỡng dung lượng dùng file tạm .part/.part.json (5 MB): file nhỏ ghi thẳng tên thật để tăng tốc hàng trăm nghìn file */
+const LARGE_FILE_PART_THRESHOLD = 5 * 1024 * 1024;
+/** Số file xử lý song song mặc định khi giao thức hỗ trợ đa luồng (SFTP/S3/GDrive) */
+const DEFAULT_PARALLEL_WORKERS = 5;
+
 /**
  * Chép 1 file từ nguồn sang đích bằng stream (RAM không phụ thuộc kích thước file).
- * - SFTP/FTP: ghi vào "<tên>.part", kiểm tra kích thước rồi mới đổi tên → đích không bao giờ
- *   có file dở dang mang tên thật.
+ * - SFTP/FTP (>= 5 MB hoặc chưa rõ kích thước): ghi vào "<tên>.part", kiểm tra kích thước rồi mới
+ *   đổi tên → đích không bao giờ có file dở dang mang tên thật và hỗ trợ nối tiếp .part + .part.json.
+ * - SFTP/FTP (< 5 MB đã biết kích thước): stream thẳng vào tên thật và kiểm tra đủ byte để bỏ qua
+ *   overhead .part / .part.json / rename khi đồng bộ số lượng lớn file nhỏ.
  * - Đứt mạng giữa chừng: kết nối lại và CHÉP TIẾP từ byte đang dở (tối đa maxAttempts lần).
- *   Nếu vẫn lỗi, giữ lại .part + .part.json để lần chạy sau nối tiếp.
- *   .part.json lưu kích thước + thời gian sửa của nguồn; nguồn đã đổi → chép lại từ đầu.
- * - S3: multipart upload (SDK tự thử lại từng phần; object chỉ xuất hiện khi mọi phần thành công).
+ * - S3/GDrive: upload thẳng tên thật (object store tự xử lý toàn vẹn).
  * Trả về số byte của file đích.
  */
 export async function streamCopyFile(
@@ -255,11 +260,17 @@ export async function streamCopyFile(
   destPath: string,
   options: StreamCopyOptions = {},
 ): Promise<number> {
-  const useTempFile = !isObjectStore(destType);
+  const hasKnownSize =
+    typeof options.expectedSize === "number" &&
+    Number.isFinite(options.expectedSize) &&
+    options.expectedSize >= 0;
+  const knownSize = hasKnownSize ? options.expectedSize! : undefined;
+  const useTempFile =
+    !isObjectStore(destType) &&
+    (knownSize === undefined || knownSize >= LARGE_FILE_PART_THRESHOLD);
   const targetPath = useTempFile ? `${destPath}.part` : destPath;
   const infoPath = `${destPath}.part.json`;
-  const knownSize = options.expectedSize && options.expectedSize > 0 ? options.expectedSize : undefined;
-  const canResume = useTempFile && knownSize !== undefined;
+  const canResume = useTempFile && knownSize !== undefined && knownSize > 0;
   const maxAttempts = options.maxAttempts ?? COPY_MAX_ATTEMPTS;
   const retryBaseMs = options.retryBaseMs ?? COPY_RETRY_BASE_MS;
   const log = options.log || (() => {});
@@ -421,6 +432,8 @@ export interface ActiveRunProgress {
   totalBytes: number;
   completedBytes: number;
   currentFile: ActiveFileProgress | null;
+  /** Danh sách các file đang được nhiều worker sao chép đồng thời */
+  activeFiles?: ActiveFileProgress[];
   /** Giữ tối đa MAX_RECENT_FILES file xử lý gần nhất để không giữ toàn bộ danh sách file lớn trong RAM */
   recentFiles: ActiveFileProgress[];
   logs: string[];
@@ -478,23 +491,32 @@ async function startJobSync(job: any, userId: string): Promise<{ runId: string }
     );
   }
 
+  // Giữ khoá ngay trước khi tạo bản ghi DB để không bao giờ tồn tại run "running" mà runningJobs chưa ghi nhận
+  runningJobs.add(job.id);
+
   const initialLogs = [
     "═══════════════════════════════════════════════",
     "🔄 [FileSync] BẮT ĐẦU ĐỒNG BỘ",
     "═══════════════════════════════════════════════",
   ];
 
-  const run = await filesyncRunRepository.create({
-    jobId: job.id,
-    destinationId: null,
-    status: "running",
-    startedAt: new Date(),
-    createdBy: userId || job.createdBy || job.created_by || null,
-    totalFiles: 0,
-    successFiles: 0,
-    failedFiles: 0,
-    logs: JSON.stringify(initialLogs),
-  });
+  let run: any;
+  try {
+    run = await filesyncRunRepository.create({
+      jobId: job.id,
+      destinationId: null,
+      status: "running",
+      startedAt: new Date(),
+      createdBy: userId || job.createdBy || job.created_by || null,
+      totalFiles: 0,
+      successFiles: 0,
+      failedFiles: 0,
+      logs: JSON.stringify(initialLogs),
+    });
+  } catch (err) {
+    runningJobs.delete(job.id);
+    throw err;
+  }
 
   activeRunsProgress.set(run.id, {
     runId: run.id,
@@ -510,30 +532,36 @@ async function startJobSync(job: any, userId: string): Promise<{ runId: string }
     totalBytes: 0,
     completedBytes: 0,
     currentFile: null,
+    activeFiles: [],
     recentFiles: [],
     logs: initialLogs,
     errors: [],
     version: 1,
   });
 
-  runningJobs.add(job.id);
-
   // Chạy ngầm trong background
   void (async () => {
     try {
-      const result = await runJobSyncUnlocked(job, userId, run);
-      await filesyncJobRepository.update(job.id, userId, {
-        lastRunAt: new Date(),
-        lastStatus: result.status,
-        lastLogs: result.logs,
-      }).catch(() => {});
+      await runJobSyncUnlocked(job, userId, run);
     } catch (err: any) {
       console.error(`Lỗi background sync job ${job.id}:`, err);
-      await filesyncJobRepository.update(job.id, userId, {
-        lastRunAt: new Date(),
-        lastStatus: "failed",
-        lastLogs: [err.message],
-      }).catch(() => {});
+      await filesyncRunRepository
+        .update(run.id, { status: "failed", completedAt: new Date(), errors: JSON.stringify([err.message]) })
+        .catch(() => {});
+      await filesyncJobRepository
+        .update(job.id, userId, {
+          lastRunAt: new Date(),
+          lastStatus: "failed",
+          lastLogs: [err.message],
+        })
+        .catch(() => {});
+      const prog = activeRunsProgress.get(run.id);
+      if (prog && prog.status === "running") {
+        prog.status = "failed";
+        prog.completedAt = new Date().toISOString();
+        prog.errors = [err.message];
+        prog.version++;
+      }
     } finally {
       runningJobs.delete(job.id);
     }
@@ -596,15 +624,21 @@ async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any)
     return cachedErrors;
   };
 
+  let flushChain: Promise<void> = Promise.resolve();
   const flushFileRecords = async (force = false) => {
-    if (pendingFileRecords.length === 0) return;
-    if (!force && pendingFileRecords.length < DB_FILE_BATCH_SIZE) return;
-    const batch = pendingFileRecords;
-    pendingFileRecords = [];
-    try {
-      await filesyncRunRepository.saveFiles(batch);
-    } catch (err) {
-      console.error("Lỗi lưu batch FileSyncRunFile:", err);
+    if (pendingFileRecords.length > 0 && (force || pendingFileRecords.length >= DB_FILE_BATCH_SIZE)) {
+      const batch = pendingFileRecords;
+      pendingFileRecords = [];
+      flushChain = flushChain.then(async () => {
+        try {
+          await filesyncRunRepository.saveFiles(batch);
+        } catch (err) {
+          console.error("Lỗi lưu batch FileSyncRunFile:", err);
+        }
+      });
+    }
+    if (force) {
+      await flushChain;
     }
   };
 
@@ -698,6 +732,7 @@ async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any)
       totalBytes: 0,
       completedBytes: 0,
       currentFile: null,
+      activeFiles: [],
       recentFiles: [],
       logs: [],
       errors: [],
@@ -867,14 +902,28 @@ async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any)
     }
 
     // Bước 7: Sao chép file
+    const isFtpInvolved = source.type === "ftp" || dest.type === "ftp";
+    const concurrency = Math.max(
+      1,
+      Math.min(isFtpInvolved ? 1 : DEFAULT_PARALLEL_WORKERS, Math.max(1, filteredFiles.length)),
+    );
+
     addLog("");
     addLog("📤 BƯỚC 7: Sao chép file đến đích");
     addLog(`  📁 Đường dẫn đích: ${job.dest_path}`);
     addLog(`  📄 Số file cần sao chép: ${filteredFilesCount}`);
+    addLog(`  ⚡ Luồng xử lý song song: ${concurrency}`);
 
     const syncedFilePaths: string[] = []; // Chỉ lưu đường dẫn nếu bật delete_after_sync
     const createdDirs = new Set<string>();
     const sourceRoot = job.source_path || "/";
+    const activeWorkerFiles = new Map<number, ActiveFileProgress>();
+
+    const syncActiveFilesToProg = (prog: ActiveRunProgress) => {
+      const list = Array.from(activeWorkerFiles.values());
+      prog.activeFiles = list;
+      prog.currentFile = list[0] || null;
+    };
 
     const pushRecentFile = (prog: ActiveRunProgress | undefined, entry: ActiveFileProgress) => {
       if (!prog) return;
@@ -884,15 +933,34 @@ async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any)
       prog.recentFiles.push(entry);
     };
 
-    // Đứt mạng giữa chừng → mở lại cả 2 kết nối rồi chép tiếp
-    const reconnectBoth = async () => {
-      for (const connector of [sourceConnector, destConnector]) {
-        await connector.disconnect().catch(() => {});
-        await connector.connect();
-      }
+    // Tuần tự hoá việc tạo thư mục khi cache chưa có để nhiều worker không tạo trùng cùng 1 thư mục cha
+    let dirCreateChain: Promise<void> = Promise.resolve();
+    const ensureDestDirSafe = async (dir: string): Promise<void> => {
+      if (isObjectStore(dest.type) || createdDirs.has(normalizeDir(dir))) return;
+      const runCreate = dirCreateChain.then(() =>
+        ensureDestDir(destConnector, dest.type, dir, createdDirs),
+      );
+      dirCreateChain = runCreate.catch(() => {});
+      return runCreate;
     };
 
-    for (let i = 0; i < filteredFiles.length; i++) {
+    // Đứt mạng giữa chừng → gộp thành 1 lần kết nối lại dùng chung cho mọi worker
+    let reconnectPromise: Promise<void> | null = null;
+    const reconnectBoth = async () => {
+      if (reconnectPromise) return reconnectPromise;
+      reconnectPromise = (async () => {
+        for (const connector of [sourceConnector, destConnector]) {
+          await connector.disconnect().catch(() => {});
+          await connector.connect();
+        }
+      })().finally(() => {
+        reconnectPromise = null;
+      });
+      return reconnectPromise;
+    };
+
+    let nextIndex = 0;
+    const processFileAt = async (i: number, workerId: number) => {
       const file = filteredFiles[i];
       const fileIndex = i + 1;
       const fileStartTime = Date.now();
@@ -902,7 +970,7 @@ async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any)
         addLog(
           `  📁 [${fileIndex}/${filteredFiles.length}] Tạo thư mục đích: ${file.name}`,
         );
-        continue;
+        return;
       }
 
       addLog("");
@@ -923,49 +991,46 @@ async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any)
         transferredBytes: 0,
         status: "running",
       };
+      activeWorkerFiles.set(workerId, activeFile);
       if (run) {
         const prog = activeRunsProgress.get(run.id);
         if (prog) {
-          prog.currentFile = activeFile;
+          syncActiveFilesToProg(prog);
           prog.version++;
         }
       }
 
       try {
-        // Kiểm tra file trùng tên
-        const destConn = destConnector as any;
-        const exists = destConn.exists ? await destConn.exists(destPath) : false;
-        if (exists) {
-          addLog(`    ⚠️ File đã tồn tại ở đích`);
-          switch (job.conflict_strategy) {
-            case "skip":
+        // Khi ghi đè không cần tốn 1 lệnh stat/exists ở đích cho mỗi file nhỏ
+        const conflictStrategy = job.conflict_strategy || "overwrite";
+        if (conflictStrategy === "skip" || conflictStrategy === "rename") {
+          const destConn = destConnector as any;
+          const exists = destConn.exists ? await destConn.exists(destPath) : false;
+          if (exists) {
+            addLog(`    ⚠️ File đã tồn tại ở đích`);
+            if (conflictStrategy === "skip") {
               addLog(
                 `  ⏭️ [${fileIndex}/${filteredFiles.length}] Bỏ qua (file đã tồn tại): ${file.name}`,
               );
+              activeWorkerFiles.delete(workerId);
               if (run) {
                 const prog = activeRunsProgress.get(run.id);
                 if (prog) {
                   activeFile.status = "completed";
                   activeFile.transferredBytes = fileSize;
-                  prog.currentFile = null;
+                  syncActiveFilesToProg(prog);
                   prog.completedBytes += fileSize;
                   pushRecentFile(prog, activeFile);
                   prog.version++;
                 }
               }
-              continue;
-            case "rename": {
-              const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-              const newName = renameWithTimestamp(file.name, timestamp);
-              const relDir = relPath.includes("/") ? relPath.slice(0, relPath.lastIndexOf("/") + 1) : "";
-              destPath = joinRemote(job.dest_path, `${relDir}${newName}`);
-              addLog(`    📝 Đổi tên: ${file.name} → ${newName}`);
-              break;
+              return;
             }
-            case "overwrite":
-            default:
-              addLog(`    🔄 Ghi đè file cũ`);
-              break;
+            const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+            const newName = renameWithTimestamp(file.name, timestamp);
+            const relDir = relPath.includes("/") ? relPath.slice(0, relPath.lastIndexOf("/") + 1) : "";
+            destPath = joinRemote(job.dest_path, `${relDir}${newName}`);
+            addLog(`    📝 Đổi tên: ${file.name} → ${newName}`);
           }
         }
 
@@ -978,7 +1043,7 @@ async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any)
         // Tạo thư mục con ở đích nếu cần
         const destDir = destPath.includes("/") ? destPath.slice(0, destPath.lastIndexOf("/")) : "";
         if (destDir) {
-          await ensureDestDir(destConnector, dest.type, destDir, createdDirs);
+          await ensureDestDirSafe(destDir);
         }
 
         // Chép bằng stream nguồn → đích (không nạp cả file vào RAM)
@@ -1015,6 +1080,7 @@ async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any)
           `  ✅ [${fileIndex}/${filteredFiles.length}] Thành công: ${file.name}`,
         );
 
+        activeWorkerFiles.delete(workerId);
         if (run) {
           const prog = activeRunsProgress.get(run.id);
           if (prog) {
@@ -1022,7 +1088,7 @@ async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any)
             activeFile.transferredBytes = copiedBytes || fileSize;
             activeFile.status = "completed";
             prog.completedBytes += fileSize;
-            prog.currentFile = null;
+            syncActiveFilesToProg(prog);
             pushRecentFile(prog, activeFile);
             prog.version++;
           }
@@ -1048,13 +1114,14 @@ async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any)
         );
         addError(`Lỗi sao chép ${file.name}: ${err.message}`);
 
+        activeWorkerFiles.delete(workerId);
         if (run) {
           const prog = activeRunsProgress.get(run.id);
           if (prog) {
             prog.failedFiles = failCount;
             activeFile.status = "failed";
             activeFile.errorMessage = err.message;
-            prog.currentFile = null;
+            syncActiveFilesToProg(prog);
             pushRecentFile(prog, activeFile);
             prog.version++;
           }
@@ -1075,7 +1142,16 @@ async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any)
           await flushFileRecords(false);
         }
       }
-    }
+    };
+
+    const workers = Array.from({ length: concurrency }, async (_, workerId) => {
+      while (true) {
+        const index = nextIndex++;
+        if (index >= filteredFiles.length) break;
+        await processFileAt(index, workerId);
+      }
+    });
+    await Promise.all(workers);
 
     await flushFileRecords(true);
 
@@ -1111,23 +1187,15 @@ async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any)
       failCount > 0 ? (successCount > 0 ? "partial" : "failed") : "completed";
     const finalLogs = getLogsSnapshot();
     const finalErrors = getErrorsSnapshot();
+    const completedAtDate = new Date();
 
+    // Lưu DB run + job và nhả khoá runningJobs TRƯỚC khi đổi prog.status để SSE báo kết thúc
+    // thì client refetch ngay lập tức vẫn nhận được is_running = false & status đã chốt.
     if (run) {
-      const prog = activeRunsProgress.get(run.id);
-      if (prog) {
-        prog.status = finalStatus;
-        prog.completedAt = new Date().toISOString();
-        prog.duration = duration;
-        prog.currentFile = null;
-        prog.logs = finalLogs;
-        prog.errors = finalErrors;
-        prog.version++;
-      }
-
       try {
         await filesyncRunRepository.update(run.id, {
           status: finalStatus,
-          completedAt: new Date(),
+          completedAt: completedAtDate,
           totalFiles: filteredFilesCount,
           successFiles: successCount,
           failedFiles: failCount,
@@ -1137,6 +1205,34 @@ async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any)
         });
       } catch (saveErr: any) {
         console.error("Lỗi khi lưu kết quả FileSyncRun vào DB:", saveErr);
+        await filesyncRunRepository
+          .update(run.id, { status: finalStatus, completedAt: completedAtDate, duration })
+          .catch(() => {});
+      }
+    }
+
+    if (preCreatedRun) {
+      await filesyncJobRepository
+        .update(job.id, userId, {
+          lastRunAt: completedAtDate,
+          lastStatus: finalStatus,
+          lastLogs: finalLogs,
+        })
+        .catch(() => {});
+      runningJobs.delete(job.id);
+    }
+
+    if (run) {
+      const prog = activeRunsProgress.get(run.id);
+      if (prog) {
+        prog.status = finalStatus;
+        prog.completedAt = completedAtDate.toISOString();
+        prog.duration = duration;
+        prog.currentFile = null;
+        prog.activeFiles = [];
+        prog.logs = finalLogs;
+        prog.errors = finalErrors;
+        prog.version++;
       }
     }
 
@@ -1165,34 +1261,53 @@ async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any)
 
     const finalLogs = getLogsSnapshot();
     const finalErrors = getErrorsSnapshot();
+    const completedAtDate = new Date();
+    const finalFailedFiles = failCount > 0 ? failCount : filteredFilesCount;
 
-    // Chốt trạng thái run (trước đây run kẹt "running" mãi khi lỗi)
+    // Chốt trạng thái run trong DB và nhả khoá TRƯỚC khi báo kết thúc qua SSE
     if (run) {
-      const prog = activeRunsProgress.get(run.id);
-      if (prog) {
-        prog.status = "failed";
-        prog.completedAt = new Date().toISOString();
-        prog.duration = duration;
-        prog.currentFile = null;
-        prog.failedFiles = failCount > 0 ? failCount : filteredFilesCount;
-        prog.logs = finalLogs;
-        prog.errors = finalErrors;
-        prog.version++;
-      }
-
       try {
         await filesyncRunRepository.update(run.id, {
           status: "failed",
-          completedAt: new Date(),
+          completedAt: completedAtDate,
           totalFiles: filteredFilesCount,
           successFiles: successCount,
-          failedFiles: failCount > 0 ? failCount : filteredFilesCount,
+          failedFiles: finalFailedFiles,
           duration,
           logs: JSON.stringify(finalLogs),
           errors: JSON.stringify(finalErrors),
         });
       } catch (saveErr: any) {
         console.error("Lỗi khi lưu kết quả FileSyncRun vào DB:", saveErr);
+        await filesyncRunRepository
+          .update(run.id, { status: "failed", completedAt: completedAtDate, duration })
+          .catch(() => {});
+      }
+    }
+
+    if (preCreatedRun) {
+      await filesyncJobRepository
+        .update(job.id, userId, {
+          lastRunAt: completedAtDate,
+          lastStatus: "failed",
+          lastLogs: finalLogs,
+        })
+        .catch(() => {});
+      runningJobs.delete(job.id);
+    }
+
+    if (run) {
+      const prog = activeRunsProgress.get(run.id);
+      if (prog) {
+        prog.status = "failed";
+        prog.completedAt = completedAtDate.toISOString();
+        prog.duration = duration;
+        prog.currentFile = null;
+        prog.activeFiles = [];
+        prog.failedFiles = finalFailedFiles;
+        prog.logs = finalLogs;
+        prog.errors = finalErrors;
+        prog.version++;
       }
     }
 
@@ -1202,17 +1317,17 @@ async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any)
       status: "failed",
       totalFiles: filteredFilesCount,
       successFiles: successCount,
-      failedFiles: failCount > 0 ? failCount : filteredFilesCount,
+      failedFiles: finalFailedFiles,
       errors: finalErrors,
       logs: finalLogs,
       duration,
     };
   } finally {
-    // Luôn ngắt kết nối (trước đây rò kết nối SFTP/FTP khi lỗi giữa chừng)
+    // Luôn ngắt kết nối có timeout để socket treo không cản cleanup
     for (const [label, connector] of [["nguồn", sourceConnector], ["đích", destConnector]] as const) {
       if (!connector) continue;
       try {
-        await connector.disconnect();
+        await withTimeout(Promise.resolve(connector.disconnect()), 3000);
       } catch (err: any) {
         console.error(`⚠️ Lỗi ngắt kết nối ${label}:`, err.message);
       }

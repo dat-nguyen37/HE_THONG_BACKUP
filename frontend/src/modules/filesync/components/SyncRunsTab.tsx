@@ -110,6 +110,14 @@ export function RunDetailModal({ id, onClose }: { id: string | null; onClose: ()
 
   const run = streamedRun || runQuery.data;
 
+  // Khi fallback polling nhận trạng thái đã kết thúc, làm mới luôn danh sách công việc & lịch sử
+  useEffect(() => {
+    if (runQuery.data && runQuery.data.status !== "running") {
+      queryClient.invalidateQueries({ queryKey: ["filesync", "job-configs"] });
+      queryClient.invalidateQueries({ queryKey: ["filesync", "runs"] });
+    }
+  }, [runQuery.data, queryClient]);
+
   // Cập nhật thời gian chạy realtime mỗi 1s khi đang chạy
   const [now, setNow] = useState(Date.now());
   useEffect(() => {

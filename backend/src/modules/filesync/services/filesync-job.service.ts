@@ -58,6 +58,10 @@ function enrichJobResponse(job: any, latestFinishedRun?: any): any {
     }
   }
 
+  if (!isRunning && resp.last_status === "running") {
+    resp.last_status = latestFinishedRun?.status || "failed";
+  }
+
   return resp;
 }
 

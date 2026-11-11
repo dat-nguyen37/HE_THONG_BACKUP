@@ -98,15 +98,18 @@ function applyActiveProgress(resp: any, activeProgress: ActiveRunProgress) {
   resp.success_files = activeProgress.successFiles;
   resp.failed_files = activeProgress.failedFiles;
   resp.total_bytes = activeProgress.totalBytes;
-  resp.transferred_bytes =
-    activeProgress.completedBytes + (activeProgress.currentFile?.transferredBytes || 0);
+  const inFlightFiles =
+    activeProgress.activeFiles && activeProgress.activeFiles.length > 0
+      ? activeProgress.activeFiles
+      : activeProgress.currentFile
+        ? [activeProgress.currentFile]
+        : [];
+  const inFlightBytes = inFlightFiles.reduce((sum, f) => sum + (f.transferredBytes || 0), 0);
+  resp.transferred_bytes = activeProgress.completedBytes + inFlightBytes;
   resp.logs = activeProgress.getLogs ? activeProgress.getLogs() : activeProgress.logs;
   resp.errors = activeProgress.getErrors ? activeProgress.getErrors() : activeProgress.errors;
 
-  const displayFiles: ActiveFileProgress[] = [];
-  if (activeProgress.currentFile) {
-    displayFiles.push(activeProgress.currentFile);
-  }
+  const displayFiles: ActiveFileProgress[] = [...inFlightFiles];
   // Hiển thị file mới xử lý gần nhất lên trước
   for (let i = activeProgress.recentFiles.length - 1; i >= 0; i--) {
     displayFiles.push(activeProgress.recentFiles[i]);
@@ -122,8 +125,36 @@ const filesyncRunService = {
 
     const { rows, count } = await filesyncRunRepository.findAll(userId, { page, limit });
 
+    const data = rows.map((row: any) => {
+      const resp = buildBaseResponse(row, { includeLogs: false });
+      const activeProgress = filesyncEngineService.getActiveRunProgress(row.id);
+
+      if (activeProgress) {
+        resp.status = activeProgress.status;
+        if (activeProgress.completedAt) resp.completed_at = activeProgress.completedAt;
+        if (activeProgress.status !== 'running' && activeProgress.duration > 0) {
+          resp.duration = activeProgress.duration;
+        }
+        resp.total_files = activeProgress.totalFiles;
+        resp.success_files = activeProgress.successFiles;
+        resp.failed_files = activeProgress.failedFiles;
+      } else if (
+        resp.status === 'running' &&
+        (!row.jobId || !filesyncEngineService.isJobRunning(row.jobId))
+      ) {
+        // Bản ghi bị kẹt "running" trong DB dù tiến trình thực tế không còn chạy → tự đồng bộ về failed
+        resp.status = 'failed';
+        resp.completed_at = resp.completed_at || new Date().toISOString();
+        void filesyncRunRepository
+          .update(row.id, { status: 'failed', completedAt: new Date() })
+          .catch(() => {});
+      }
+
+      return resp;
+    });
+
     return {
-      data: rows.map((row: any) => buildBaseResponse(row, { includeLogs: false })),
+      data,
       pagination: {
         page,
         limit,
@@ -152,6 +183,16 @@ const filesyncRunService = {
       transferredBytes: completedBytes,
       includeLogs: true,
     });
+    if (
+      resp.status === 'running' &&
+      (!run.jobId || !filesyncEngineService.isJobRunning(run.jobId))
+    ) {
+      resp.status = 'failed';
+      resp.completed_at = resp.completed_at || new Date().toISOString();
+      void filesyncRunRepository
+        .update(run.id, { status: 'failed', completedAt: new Date() })
+        .catch(() => {});
+    }
     resp.files = files.map((f: any) => ({
       id: f.id,
       job_id: f.jobId,

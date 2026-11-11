@@ -121,10 +121,12 @@ export default function SyncJobsTab() {
         <ul className="flex flex-col gap-3">
           {jobs.map((job) => {
             const runningRun = activeRuns.find(
-              (r) => (r.job_id === job.id || r.job_name === job.name) && r.status === "running"
+              (r) => (r.job_id ? r.job_id === job.id : r.job_name === job.name) && r.status === "running"
             );
-            const activeRunId = job.active_run_id || runningRun?.id;
-            const isCurrentlyRunning = runningId === job.id || job.is_running || !!runningRun;
+            const isEngineRunning =
+              typeof job.is_running === "boolean" ? job.is_running : !!runningRun;
+            const activeRunId = job.active_run_id || (isEngineRunning ? runningRun?.id : undefined);
+            const isCurrentlyRunning = runningId === job.id || isEngineRunning;
 
             return (
               <li key={job.id} className="bg-surface-container-low border border-outline-variant rounded-lg shadow-card p-4 flex flex-col gap-3 min-w-0">
