@@ -37,6 +37,7 @@ interface FileSyncSourceAttributes {
   lastTestStatus: string | null;
   isActive: boolean;
   lastSyncedAt: Date | null;
+  companyId?: string | null;
   createdBy: string;
   createdAt?: Date;
   updatedAt?: Date;
@@ -52,7 +53,7 @@ type FileSyncSourceCreationAttributes = Optional<
   'gdriveAuthType' | 'gdriveCredentialsEncrypted' | 'gdriveCredentialsIv' | 'gdriveCredentialsTag' |
   'gdriveAccountEmail' | 'gdriveDriveId' | 'gdriveRootFolderId' |
   'ftpTlsMode' | 'ftpAllowSelfSigned' |
-  'status' | 'lastTestedAt' | 'lastTestStatus' | 'isActive' | 'lastSyncedAt' | 'createdAt' | 'updatedAt'
+  'status' | 'lastTestedAt' | 'lastTestStatus' | 'isActive' | 'lastSyncedAt' | 'companyId' | 'createdAt' | 'updatedAt'
 >;
 
 class FileSyncSource extends Model<FileSyncSourceAttributes, FileSyncSourceCreationAttributes>
@@ -94,6 +95,7 @@ class FileSyncSource extends Model<FileSyncSourceAttributes, FileSyncSourceCreat
   declare lastTestStatus: string | null;
   declare isActive: boolean;
   declare lastSyncedAt: Date | null;
+  declare companyId: string | null;
   declare createdBy: string;
   declare readonly createdAt: Date;
   declare readonly updatedAt: Date;
@@ -251,6 +253,14 @@ FileSyncSource.init(
         key: 'id',
       },
     },
+    companyId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: 'companies',
+        key: 'id',
+      },
+    },
   },
   {
     sequelize,
@@ -260,6 +270,7 @@ FileSyncSource.init(
     underscored: true,
     indexes: [
       { fields: ['created_by'] },
+      { fields: ['company_id'] },
       { fields: ['type'] },
       { fields: ['is_active'] },
     ],

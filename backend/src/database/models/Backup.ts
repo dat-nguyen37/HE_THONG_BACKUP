@@ -32,6 +32,7 @@ class Backup extends Model {
   declare errorMessage: string | null;
   declare errorStack: string | null;
 
+  declare companyId: string | null;
   declare createdBy: string;
   declare createdAt: Date;
   declare updatedAt: Date;
@@ -128,6 +129,14 @@ Backup.init(
         key: 'id',
       },
     },
+    companyId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: 'companies',
+        key: 'id',
+      },
+    },
   },
   {
     sequelize,
@@ -137,6 +146,7 @@ Backup.init(
     indexes: [
       { fields: ['connection_id'] },
       { fields: ['created_by'] },
+      { fields: ['company_id'] },
       { fields: ['status'] },
       { fields: ['type'] },
       { fields: ['created_at'] },

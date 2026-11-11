@@ -72,10 +72,15 @@ export const initializeDatabase = async (): Promise<void> => {
 
     // Sync all models (create tables if not exist)
     console.log("🔄 Syncing database models...");
+    await import("./models");
     await sequelize.sync({
       alter: true, // Tự động thêm/sửa columns theo model (KHÔNG xóa data)
     });
     console.log("✅ Database models synced successfully");
+
+    // Tạo công ty mặc định & backfill dữ liệu cũ chưa có company_id
+    const { migrateDefaultCompany } = await import("./migrate-companies");
+    await migrateDefaultCompany();
   } catch (error) {
     console.error("❌ Database initialization failed:", error);
     throw error;

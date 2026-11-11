@@ -16,6 +16,7 @@ interface EmailRecipientAttributes {
   isActive: boolean;
   isVerified: boolean;
   verifiedAt: Date | null;
+  companyId: string | null;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -33,6 +34,7 @@ interface EmailRecipientCreationAttributes
     | "isActive"
     | "isVerified"
     | "verifiedAt"
+    | "companyId"
     | "createdAt"
     | "updatedAt"
   > {}
@@ -51,6 +53,7 @@ class EmailRecipient
   declare isActive: boolean;
   declare isVerified: boolean;
   declare verifiedAt: Date | null;
+  declare companyId: string | null;
   declare createdBy: string;
   declare createdAt: Date;
   declare updatedAt: Date;
@@ -116,6 +119,14 @@ EmailRecipient.init(
         key: "id",
       },
     },
+    companyId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: "companies",
+        key: "id",
+      },
+    },
     createdAt: {
       type: DataTypes.DATE,
       allowNull: false,
@@ -134,6 +145,7 @@ EmailRecipient.init(
     timestamps: true,
     indexes: [
       { fields: ["created_by"] },
+      { fields: ["company_id"] },
       { fields: ["email"] },
       { fields: ["is_active"] },
       {

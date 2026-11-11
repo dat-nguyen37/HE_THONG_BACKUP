@@ -25,6 +25,7 @@ interface ConnectionAttributes {
   sizeCheckedAt: Date | null;
   errorMessage: string | null;
   retentionDays: number;
+  companyId: string | null;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -40,6 +41,7 @@ interface ConnectionCreationAttributes extends Optional<
   | "sizeCheckedAt"
   | "errorMessage"
   | "retentionDays"
+  | "companyId"
   | "createdAt"
   | "updatedAt"
 > {}
@@ -66,6 +68,7 @@ class Connection
   declare sizeCheckedAt: Date | null;
   declare errorMessage: string | null;
   declare retentionDays: number;
+  declare companyId: string | null;
   declare createdBy: string;
   declare createdAt: Date;
   declare updatedAt: Date;
@@ -158,6 +161,14 @@ Connection.init(
         key: "id",
       },
     },
+    companyId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: "companies",
+        key: "id",
+      },
+    },
     createdAt: {
       type: DataTypes.DATE,
       allowNull: false,
@@ -176,6 +187,7 @@ Connection.init(
     timestamps: true,
     indexes: [
       { fields: ["created_by"] },
+      { fields: ["company_id"] },
       { fields: ["type"] },
       { fields: ["status"] },
     ],

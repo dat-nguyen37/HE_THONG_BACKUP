@@ -25,6 +25,7 @@ class Restore extends Model {
   declare completedAt: Date | null;
   declare durationMs: number | null;
   declare errorMessage: string | null;
+  declare companyId: string | null;
   declare createdBy: string;
   declare createdAt: Date;
   declare updatedAt: Date;
@@ -117,6 +118,14 @@ Restore.init(
       type: DataTypes.UUID,
       allowNull: false,
     },
+    companyId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: "companies",
+        key: "id",
+      },
+    },
   },
   {
     sequelize,
@@ -128,6 +137,7 @@ Restore.init(
       { fields: ["target_connection_id"] },
       { fields: ["status"] },
       { fields: ["created_by"] },
+      { fields: ["company_id"] },
       { fields: ["created_at"] },
     ],
   },

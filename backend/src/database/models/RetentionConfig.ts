@@ -15,6 +15,7 @@ class RetentionConfig extends Model {
   declare isActive: boolean;
   declare lastRunAt: Date | null;
   declare lastDeletedCount: number;
+  declare companyId: string | null;
   declare createdBy: string;
   declare createdAt: Date;
   declare updatedAt: Date;
@@ -64,6 +65,14 @@ RetentionConfig.init(
       type: DataTypes.UUID,
       allowNull: false,
     },
+    companyId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: 'companies',
+        key: 'id',
+      },
+    },
   },
   {
     sequelize,
@@ -73,6 +82,7 @@ RetentionConfig.init(
     indexes: [
       { fields: ['connection_id'] },
       { fields: ['created_by'] },
+      { fields: ['company_id'] },
       { fields: ['is_active'] },
     ],
   }

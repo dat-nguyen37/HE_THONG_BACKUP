@@ -20,6 +20,7 @@ interface EmailConfigAttributes {
   lastTestedAt: Date | null;
   lastTestStatus: string | null;
   lastTestError: string | null;
+  companyId: string | null;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -35,6 +36,7 @@ interface EmailConfigCreationAttributes
     | "lastTestedAt"
     | "lastTestStatus"
     | "lastTestError"
+    | "companyId"
     | "createdAt"
     | "updatedAt"
   > {}
@@ -57,6 +59,7 @@ class EmailConfig
   declare lastTestedAt: Date | null;
   declare lastTestStatus: string | null;
   declare lastTestError: string | null;
+  declare companyId: string | null;
   declare createdBy: string;
   declare createdAt: Date;
   declare updatedAt: Date;
@@ -133,6 +136,14 @@ EmailConfig.init(
         key: "id",
       },
     },
+    companyId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: "companies",
+        key: "id",
+      },
+    },
     createdAt: {
       type: DataTypes.DATE,
       allowNull: false,
@@ -151,6 +162,7 @@ EmailConfig.init(
     timestamps: true,
     indexes: [
       { fields: ["created_by"] },
+      { fields: ["company_id"] },
       { fields: ["is_active"] },
     ],
   },

@@ -17,6 +17,7 @@ interface AlertAttributes {
   restoreId: string | null;
   isRead: boolean;
   isDismissed: boolean;
+  companyId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -30,6 +31,7 @@ interface AlertCreationAttributes
     | "restoreId"
     | "isRead"
     | "isDismissed"
+    | "companyId"
     | "createdAt"
     | "updatedAt"
   > {}
@@ -49,6 +51,7 @@ class Alert
   declare restoreId: string | null;
   declare isRead: boolean;
   declare isDismissed: boolean;
+  declare companyId: string | null;
   declare createdAt: Date;
   declare updatedAt: Date;
 }
@@ -107,6 +110,14 @@ Alert.init(
       allowNull: false,
       defaultValue: false,
     },
+    companyId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: "companies",
+        key: "id",
+      },
+    },
     createdAt: {
       type: DataTypes.DATE,
       allowNull: false,
@@ -125,6 +136,7 @@ Alert.init(
     timestamps: true,
     indexes: [
       { fields: ["user_id"] },
+      { fields: ["company_id"] },
       { fields: ["type"] },
       { fields: ["is_read"] },
       { fields: ["is_dismissed"] },

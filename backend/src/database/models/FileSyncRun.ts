@@ -15,6 +15,7 @@ interface FileSyncRunAttributes {
   duration?: number;
   logs?: string | null;
   errors?: string | null;
+  companyId?: string | null;
   createdBy?: string | null;
   createdAt?: Date;
   updatedAt?: Date;
@@ -22,7 +23,7 @@ interface FileSyncRunAttributes {
 
 type FileSyncRunCreationAttributes = Optional<
   FileSyncRunAttributes,
-  'id' | 'scheduleId' | 'destinationId' | 'jobId' | 'completedAt' | 'totalFiles' | 'successFiles' | 'failedFiles' | 'duration' | 'logs' | 'errors' | 'createdBy' | 'createdAt' | 'updatedAt'
+  'id' | 'scheduleId' | 'destinationId' | 'jobId' | 'completedAt' | 'totalFiles' | 'successFiles' | 'failedFiles' | 'duration' | 'logs' | 'errors' | 'companyId' | 'createdBy' | 'createdAt' | 'updatedAt'
 >;
 
 class FileSyncRun extends Model<FileSyncRunAttributes, FileSyncRunCreationAttributes>
@@ -40,6 +41,7 @@ class FileSyncRun extends Model<FileSyncRunAttributes, FileSyncRunCreationAttrib
   declare duration: number;
   declare logs: string | null;
   declare errors: string | null;
+  declare companyId: string | null;
   declare createdBy: string | null;
   declare readonly createdAt: Date;
   declare readonly updatedAt: Date;
@@ -113,6 +115,14 @@ FileSyncRun.init(
         key: 'id',
       },
     },
+    companyId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: 'companies',
+        key: 'id',
+      },
+    },
   },
   {
     sequelize,
@@ -124,6 +134,7 @@ FileSyncRun.init(
       { fields: ['destination_id'] },
       { fields: ['job_id'] },
       { fields: ['schedule_id'] },
+      { fields: ['company_id'] },
       { fields: ['status'] },
       { fields: ['started_at'] },
     ],

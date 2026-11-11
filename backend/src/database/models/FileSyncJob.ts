@@ -15,6 +15,7 @@ interface FileSyncJobAttributes {
   lastRunAt: Date | null;
   lastStatus: string | null;
   lastLogs: string[];
+  companyId?: string | null;
   createdBy: string;
   createdAt?: Date;
   updatedAt?: Date;
@@ -22,7 +23,7 @@ interface FileSyncJobAttributes {
 
 type FileSyncJobCreationAttributes = Optional<
   FileSyncJobAttributes,
-  'id' | 'deleteAfterSync' | 'conflictStrategy' | 'isActive' | 'lastRunAt' | 'lastStatus' | 'lastLogs' | 'createdAt' | 'updatedAt'
+  'id' | 'deleteAfterSync' | 'conflictStrategy' | 'isActive' | 'lastRunAt' | 'lastStatus' | 'lastLogs' | 'companyId' | 'createdAt' | 'updatedAt'
 >;
 
 class FileSyncJob extends Model<FileSyncJobAttributes, FileSyncJobCreationAttributes>
@@ -40,6 +41,7 @@ class FileSyncJob extends Model<FileSyncJobAttributes, FileSyncJobCreationAttrib
   declare lastRunAt: Date | null;
   declare lastStatus: string | null;
   declare lastLogs: string[];
+  declare companyId: string | null;
   declare createdBy: string;
   declare readonly createdAt: Date;
   declare readonly updatedAt: Date;
@@ -120,6 +122,14 @@ FileSyncJob.init(
         key: 'id',
       },
     },
+    companyId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: 'companies',
+        key: 'id',
+      },
+    },
   },
   {
     sequelize,
@@ -129,6 +139,7 @@ FileSyncJob.init(
     underscored: true,
     indexes: [
       { fields: ['created_by'] },
+      { fields: ['company_id'] },
       { fields: ['source_id'] },
       { fields: ['dest_id'] },
       { fields: ['is_active'] },

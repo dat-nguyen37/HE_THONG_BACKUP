@@ -22,6 +22,7 @@ class BackupSchedule extends Model {
   /** Số lần đã tự thử lại cho lần chạy đang lỗi (0 = không trong vòng thử lại) */
   declare retryAttempt: number;
   declare lastErrorMessage: string | null;
+  declare companyId: string | null;
   declare createdBy: string;
   declare createdAt: Date;
   declare updatedAt: Date;
@@ -103,6 +104,14 @@ BackupSchedule.init(
         key: 'id',
       },
     },
+    companyId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: 'companies',
+        key: 'id',
+      },
+    },
   },
   {
     sequelize,
@@ -112,6 +121,7 @@ BackupSchedule.init(
     indexes: [
       { fields: ['connection_id'] },
       { fields: ['created_by'] },
+      { fields: ['company_id'] },
       { fields: ['is_active'] },
       { fields: ['next_run_at'] },
     ],

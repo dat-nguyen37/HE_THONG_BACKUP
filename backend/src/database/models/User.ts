@@ -9,7 +9,8 @@ interface UserAttributes {
   email: string;
   password_hash: string;
   full_name: string | null;
-  role: 'admin' | 'viewer';
+  role: 'admin' | 'user' | 'viewer';
+  company_id: string | null;
   status: 'active' | 'locked' | 'inactive';
 
   // Password reset
@@ -31,7 +32,7 @@ interface UserAttributes {
 }
 
 interface UserCreationAttributes extends Optional<UserAttributes,
-  'id' | 'full_name' | 'role' | 'status' |
+  'id' | 'full_name' | 'role' | 'company_id' | 'status' |
   'reset_token' | 'reset_token_expires' |
   'login_attempts' | 'locked_until' | 'token_version' |
   'last_login_at' | 'last_login_ip' | 'created_at' | 'updated_at'
@@ -47,7 +48,8 @@ class User extends Model<UserAttributes, UserCreationAttributes> implements User
   declare email: string;
   declare password_hash: string;
   declare full_name: string | null;
-  declare role: 'admin' | 'viewer';
+  declare role: 'admin' | 'user' | 'viewer';
+  declare company_id: string | null;
   declare status: 'active' | 'locked' | 'inactive';
 
   declare reset_token: string | null;
@@ -129,7 +131,15 @@ User.init(
       allowNull: false,
       defaultValue: 'viewer',
       validate: {
-        isIn: [['admin', 'viewer']],
+        isIn: [['admin', 'user', 'viewer']],
+      },
+    },
+    company_id: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: 'companies',
+        key: 'id',
       },
     },
     status: {
@@ -187,6 +197,9 @@ User.init(
     timestamps: true,
     createdAt: 'created_at',
     updatedAt: 'updated_at',
+    indexes: [
+      { fields: ['company_id'] },
+    ],
     hooks: {
       beforeCreate: async (user: User) => {
         // Hash password before creating

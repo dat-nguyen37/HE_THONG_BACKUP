@@ -26,13 +26,14 @@ interface SshServerAttributes {
   status: 'connected' | 'disconnected' | 'error'
   last_connected_at: Date | null
   host_key_fingerprint: string | null
+  company_id: string | null
   created_by: string
   createdAt?: Date
   updatedAt?: Date
 }
 
 type SshServerCreationAttributes = Optional<SshServerAttributes,
-  'id' | 'status' | 'last_connected_at' | 'host_key_fingerprint' | 'createdAt' | 'updatedAt'
+  'id' | 'status' | 'last_connected_at' | 'host_key_fingerprint' | 'company_id' | 'createdAt' | 'updatedAt'
 >
 
 class SshServer extends Model<SshServerAttributes, SshServerCreationAttributes>
@@ -56,6 +57,7 @@ class SshServer extends Model<SshServerAttributes, SshServerCreationAttributes>
   declare last_connected_at: Date | null
   // Vân tay host key (SHA256) ghi nhận ở lần kết nối đầu — phát hiện MITM / server bị thay
   declare host_key_fingerprint: string | null
+  declare company_id: string | null
   declare created_by: string
   declare readonly createdAt: Date
   declare readonly updatedAt: Date
@@ -181,6 +183,14 @@ SshServer.init({
       key: 'id',
     },
   },
+  company_id: {
+    type: DataTypes.UUID,
+    allowNull: true,
+    references: {
+      model: 'companies',
+      key: 'id',
+    },
+  },
 }, {
   sequelize,
   modelName: 'SshServer',
@@ -188,6 +198,7 @@ SshServer.init({
   timestamps: true,
   indexes: [
     { fields: ['created_by'] },
+    { fields: ['company_id'] },
     { fields: ['host', 'port'], unique: true },
   ],
 })

@@ -15,6 +15,7 @@ interface NotificationPreferenceAttributes {
   maxEmailsPerHour: number;
   missingBackupDays: number;
   storageWarningPercent: number;
+  companyId: string | null;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -32,6 +33,7 @@ interface NotificationPreferenceCreationAttributes
     | "maxEmailsPerHour"
     | "missingBackupDays"
     | "storageWarningPercent"
+    | "companyId"
     | "createdAt"
     | "updatedAt"
   > {}
@@ -54,6 +56,7 @@ class NotificationPreference
   declare missingBackupDays: number;
   /** Cảnh báo khi kho MinIO dùng quá N% (0 = tắt) */
   declare storageWarningPercent: number;
+  declare companyId: string | null;
   declare createdBy: string;
   declare createdAt: Date;
   declare updatedAt: Date;
@@ -118,6 +121,14 @@ NotificationPreference.init(
         key: "id",
       },
     },
+    companyId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: "companies",
+        key: "id",
+      },
+    },
     createdAt: {
       type: DataTypes.DATE,
       allowNull: false,
@@ -136,6 +147,7 @@ NotificationPreference.init(
     timestamps: true,
     indexes: [
       { fields: ["created_by"], unique: true },
+      { fields: ["company_id"] },
     ],
   },
 );
