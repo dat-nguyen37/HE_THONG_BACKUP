@@ -36,10 +36,53 @@ export async function recoverInterruptedJobs(): Promise<void> {
     { where: { status: { [Op.in]: ["pending", "downloading", "creating_safety_snapshot", "restoring"] } } },
   );
 
-  const [runs] = await FileSyncRun.update(
-    { status: "failed", completedAt: now, errors: JSON.stringify([INTERRUPTED_MESSAGE]) } as any,
-    { where: { status: "running" } },
-  );
+  const interruptedRuns = await FileSyncRun.findAll({
+    where: { status: "running" },
+  });
+
+  for (const run of interruptedRuns) {
+    let logs: string[] = [];
+    if (run.logs) {
+      if (Array.isArray(run.logs)) {
+        logs = [...run.logs];
+      } else if (typeof run.logs === "string") {
+        try {
+          logs = JSON.parse(run.logs);
+        } catch {
+          logs = [run.logs];
+        }
+      }
+    }
+    const duration = run.startedAt ? Math.max(0, now.getTime() - new Date(run.startedAt).getTime()) : 0;
+    logs.push(
+      "",
+      "═══════════════════════════════════════════════",
+      "❌ [FileSync] ĐỒNG BỘ THẤT BẠI",
+      `  Lỗi: ${INTERRUPTED_MESSAGE}`,
+      "═══════════════════════════════════════════════",
+    );
+
+    await run.update({
+      status: "failed",
+      completedAt: now,
+      duration,
+      errors: JSON.stringify([INTERRUPTED_MESSAGE]),
+      logs: JSON.stringify(logs),
+    } as any);
+
+    if (run.jobId) {
+      await FileSyncJob.update(
+        {
+          lastRunAt: run.startedAt || now,
+          lastStatus: "failed",
+          lastLogs: logs,
+        } as any,
+        { where: { id: run.jobId } },
+      );
+    }
+  }
+
+  const runs = interruptedRuns.length;
 
   const [jobs] = await FileSyncJob.update(
     { lastStatus: "failed" } as any,

@@ -82,8 +82,8 @@ export function RunDetailModal({ id, onClose }: { id: string | null; onClose: ()
 
   // Khi modal mở và đang chạy, kích hoạt stream SSE nhận cập nhật từng giây
   useEffect(() => {
+    setStreamedRun(null);
     if (!id) {
-      setStreamedRun(null);
       return;
     }
     const closeStream = filesyncApi.streamRun(

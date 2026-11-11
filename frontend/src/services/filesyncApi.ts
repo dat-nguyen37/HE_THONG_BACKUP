@@ -96,6 +96,7 @@ export interface JobConfig {
   is_active: boolean
   is_running?: boolean
   active_run_id?: string | null
+  last_run_id?: string | null
   last_run_at: string | null
   last_status: string | null
   last_logs: string[]

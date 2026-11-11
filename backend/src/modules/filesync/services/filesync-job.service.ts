@@ -1,3 +1,4 @@
+import { Op } from "sequelize";
 import sequelize from "../../../database/config";
 import FileSyncJob from "../../../database/models/FileSyncJob";
 import FileSyncRun from "../../../database/models/FileSyncRun";
@@ -6,6 +7,59 @@ import BackupSchedule from "../../../database/models/BackupSchedule";
 import filesyncJobRepository from "../repositories/filesync-job.repository";
 import filesyncEngineService from "./filesync-engine.service";
 import { NotFoundError } from "../../auth/types/auth.types";
+
+function parseStringArray(val: any): string[] {
+  if (!val) return [];
+  if (Array.isArray(val)) return val;
+  if (typeof val === "string") {
+    try {
+      const parsed = JSON.parse(val);
+      return Array.isArray(parsed) ? parsed : [val];
+    } catch {
+      return [val];
+    }
+  }
+  return [];
+}
+
+function enrichJobResponse(job: any, latestFinishedRun?: any): any {
+  const active = filesyncEngineService.getActiveRunProgressByJobId(job.id);
+  const isRunning = !!active || filesyncEngineService.isJobRunning(job.id);
+  const resp = toResponse(job);
+  resp.is_running = isRunning;
+  resp.active_run_id = active?.runId || null;
+  resp.last_run_id = latestFinishedRun?.id || null;
+
+  if (latestFinishedRun) {
+    const runLogs = parseStringArray(latestFinishedRun.logs);
+    const runErrors = parseStringArray(latestFinishedRun.errors);
+    const runTime = latestFinishedRun.startedAt ? new Date(latestFinishedRun.startedAt) : null;
+    const jobTime = resp.last_run_at ? new Date(resp.last_run_at) : null;
+
+    // Nếu lần chạy đã kết thúc mới hơn hoặc có log/lỗi đầy đủ hơn thì dùng để hiện ở "Xem nhật ký"
+    const isRunNewer = runTime && (!jobTime || runTime > jobTime);
+    const baseLogs = isRunNewer || runLogs.length >= resp.last_logs.length ? [...runLogs] : [...resp.last_logs];
+
+    const missingErrors = runErrors.filter((err) => !baseLogs.some((l: string) => l.includes(err)));
+    if (missingErrors.length > 0) {
+      baseLogs.push(
+        "",
+        "═══════════════════════════════════════════════",
+        "❌ [FileSync] ĐỒNG BỘ THẤT BẠI",
+        ...missingErrors.map((err) => `  Lỗi: ${err}`),
+        "═══════════════════════════════════════════════",
+      );
+    }
+
+    resp.last_logs = baseLogs;
+    if (isRunNewer) {
+      resp.last_run_at = runTime!.toISOString();
+      resp.last_status = latestFinishedRun.status;
+    }
+  }
+
+  return resp;
+}
 
 function toResponse(job: any): any {
   return {
@@ -30,25 +84,38 @@ function toResponse(job: any): any {
 const filesyncJobService = {
   async getAll(userId: string) {
     const jobs = await filesyncJobRepository.findAll(userId);
-    return jobs.map((j: any) => {
-      const active = filesyncEngineService.getActiveRunProgressByJobId(j.id);
-      const isRunning = !!active || filesyncEngineService.isJobRunning(j.id);
-      const resp = toResponse(j);
-      resp.is_running = isRunning;
-      resp.active_run_id = active?.runId || null;
-      return resp;
-    });
+    const jobIds = jobs.map((j: any) => j.id);
+    const latestFinishedByJob = new Map<string, any>();
+
+    if (jobIds.length > 0) {
+      const finishedRuns = await FileSyncRun.findAll({
+        where: {
+          jobId: { [Op.in]: jobIds },
+          status: { [Op.ne]: "running" },
+        },
+        order: [["startedAt", "DESC"]],
+      });
+      for (const r of finishedRuns) {
+        if (r.jobId && !latestFinishedByJob.has(r.jobId)) {
+          latestFinishedByJob.set(r.jobId, r);
+        }
+      }
+    }
+
+    return jobs.map((j: any) => enrichJobResponse(j, latestFinishedByJob.get(j.id)));
   },
 
   async getById(id: string, userId?: string) {
     const job = await filesyncJobRepository.findById(id, userId);
     if (!job) throw new NotFoundError("Job not found");
-    const active = filesyncEngineService.getActiveRunProgressByJobId(job.id);
-    const isRunning = !!active || filesyncEngineService.isJobRunning(job.id);
-    const resp = toResponse(job);
-    resp.is_running = isRunning;
-    resp.active_run_id = active?.runId || null;
-    return resp;
+    const latestFinishedRun = await FileSyncRun.findOne({
+      where: {
+        jobId: job.id,
+        status: { [Op.ne]: "running" },
+      },
+      order: [["startedAt", "DESC"]],
+    });
+    return enrichJobResponse(job, latestFinishedRun);
   },
 
   async create(data: any, userId: string) {

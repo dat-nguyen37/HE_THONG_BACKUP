@@ -208,8 +208,12 @@ export default function SyncJobsTab() {
                       <span className="text-body-sm text-outline" title={formatTimestamp(job.last_run_at)}>
                         {formatRelativeTime(job.last_run_at)}
                       </span>
-                      {job.last_logs?.length > 0 && (
-                        <button type="button" onClick={() => setLogsJob(job)} className="text-body-sm text-primary hover:underline">
+                      {(job.last_run_id || job.last_logs?.length > 0) && (
+                        <button
+                          type="button"
+                          onClick={() => (job.last_run_id ? setActiveRunId(job.last_run_id) : setLogsJob(job))}
+                          className="text-body-sm text-primary hover:underline"
+                        >
                           Xem nhật ký
                         </button>
                       )}
