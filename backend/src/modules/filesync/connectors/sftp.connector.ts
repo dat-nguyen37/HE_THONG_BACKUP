@@ -23,8 +23,8 @@ export interface SftpConfig {
 
 /** Thời gian chờ tối đa cho các lệnh metadata SFTP (stat, mkdir, rename, unlink...) */
 const SFTP_OP_TIMEOUT_MS = 45_000;
-/** Thời gian chờ tối đa cho readdir (thư mục rất lớn có thể mất lâu hơn) */
-const SFTP_LIST_TIMEOUT_MS = 120_000;
+/** Thời gian chờ tối đa cho readdir (thư mục phẳng hàng trăm nghìn file trên Windows có thể mất nhiều phút) */
+const SFTP_LIST_TIMEOUT_MS = 1_200_000;
 /** Thời gian chờ tối đa sau khi ghi xong stream để server đóng handle file */
 const SFTP_UPLOAD_CLOSE_TIMEOUT_MS = 30_000;
 
@@ -178,7 +178,10 @@ class SftpConnector {
 
     return withSftpTimeout(
       new Promise((resolve, reject) => {
+        const onClose = () => reject(new Error(`SFTP connection closed while reading ${sftpPath}`));
+        sftp.once("close", onClose);
         sftp.readdir(sftpPath, (err, list) => {
+          sftp.removeListener("close", onClose);
           if (err) {
             reject(err);
             return;
