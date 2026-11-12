@@ -194,6 +194,11 @@ export default function SyncJobsTab() {
                 <span className="text-on-surface-variant">
                   Trùng tên: <span className="text-on-surface">{conflictLabel(job.conflict_strategy)}</span>
                 </span>
+                {job.create_dest_dir && (
+                  <span className="text-on-surface-variant">
+                    Thư mục đích: <span className="text-on-surface">tự tạo nếu chưa có</span>
+                  </span>
+                )}
                 {job.delete_after_sync && (
                   <span className="inline-flex items-center gap-1 text-warning">
                     <Icon name="warning" size={16} />

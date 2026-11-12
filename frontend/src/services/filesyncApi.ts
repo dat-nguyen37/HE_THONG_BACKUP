@@ -9,7 +9,7 @@ import { API_BASE, request, getAccessToken } from './api'
 
 export type CloudSourceType = 'sftp' | 'ftp' | 's3' | 'gdrive'
 export type GDriveAuthType = 'service_account' | 'oauth'
-export type ConflictStrategy = 'overwrite' | 'skip' | 'rename'
+export type ConflictStrategy = 'overwrite' | 'skip' | 'rename' | 'overwrite_changed'
 export type JobStatus = 'running' | 'completed' | 'failed' | 'partial'
 export type FileStatus = 'pending' | 'running' | 'transferring' | 'completed' | 'failed'
 
@@ -94,7 +94,8 @@ export interface JobConfig {
   dest_path: string
   file_types: string[]
   delete_after_sync: boolean
-  conflict_strategy: 'skip' | 'overwrite' | 'rename'
+  create_dest_dir: boolean
+  conflict_strategy: ConflictStrategy
   is_active: boolean
   is_running?: boolean
   active_run_id?: string | null
@@ -114,7 +115,8 @@ export interface CreateJobConfigDTO {
   dest_path?: string
   file_types?: string[]
   delete_after_sync?: boolean
-  conflict_strategy?: 'skip' | 'overwrite' | 'rename'
+  create_dest_dir?: boolean
+  conflict_strategy?: ConflictStrategy
 }
 
 export interface UpdateJobConfigDTO {
@@ -123,7 +125,8 @@ export interface UpdateJobConfigDTO {
   dest_path?: string
   file_types?: string[]
   delete_after_sync?: boolean
-  conflict_strategy?: 'skip' | 'overwrite' | 'rename'
+  create_dest_dir?: boolean
+  conflict_strategy?: ConflictStrategy
   is_active?: boolean
 }
 

@@ -73,6 +73,19 @@ export const initializeDatabase = async (): Promise<void> => {
     // Sync all models (create tables if not exist)
     console.log("🔄 Syncing database models...");
     await import("./models");
+    // PostgreSQL không cho Sequelize sync({ alter: true }) tự thêm giá trị ENUM sạch sẽ → bổ sung trước
+    try {
+      const [enumExists]: any = await sequelize.query(
+        `SELECT 1 FROM pg_type WHERE typname = 'enum_filesync_jobs_conflict_strategy'`,
+      );
+      if (Array.isArray(enumExists) && enumExists.length > 0) {
+        await sequelize.query(
+          `ALTER TYPE "enum_filesync_jobs_conflict_strategy" ADD VALUE IF NOT EXISTS 'overwrite_changed'`,
+        );
+      }
+    } catch (enumErr) {
+      console.warn("⚠️ Không thể bổ sung enum conflict_strategy:", enumErr);
+    }
     await sequelize.sync({
       alter: true, // Tự động thêm/sửa columns theo model (KHÔNG xóa data)
     });

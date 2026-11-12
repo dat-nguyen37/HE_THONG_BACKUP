@@ -76,9 +76,10 @@ export function targetTypeLabel(type: string): string {
   return TARGET_TYPES.find((t) => t.value === type)?.label ?? type.toUpperCase();
 }
 
-export const CONFLICT_STRATEGIES: { value: "skip" | "overwrite" | "rename"; label: string; description: string }[] = [
+export const CONFLICT_STRATEGIES: { value: "skip" | "overwrite" | "rename" | "overwrite_changed"; label: string; description: string }[] = [
   { value: "skip", label: "Bỏ qua", description: "Giữ file đã có ở đích" },
   { value: "overwrite", label: "Ghi đè", description: "Thay file ở đích bằng file mới" },
+  { value: "overwrite_changed", label: "Ghi đè nếu thay đổi", description: "Bỏ qua file giống nhau; chỉ chép file mới hoặc đổi kích thước/ngày sửa" },
   { value: "rename", label: "Đổi tên", description: "Giữ cả hai, file mới thêm hậu tố thời gian" },
 ];
 

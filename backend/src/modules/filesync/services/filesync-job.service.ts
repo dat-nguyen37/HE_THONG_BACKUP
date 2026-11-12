@@ -75,6 +75,7 @@ function toResponse(job: any): any {
     dest_path: job.destPath,
     file_types: job.fileTypes,
     delete_after_sync: job.deleteAfterSync || false,
+    create_dest_dir: job.createDestDir || false,
     conflict_strategy: job.conflictStrategy || "skip",
     is_active: job.isActive,
     last_run_at: job.lastRunAt?.toISOString() || null,
@@ -135,6 +136,7 @@ const filesyncJobService = {
       destPath: normalizeSyncPath(data.dest_path),
       fileTypes: data.file_types || ["*"],
       deleteAfterSync: data.delete_after_sync || false,
+      createDestDir: Boolean(data.create_dest_dir),
       conflictStrategy: data.conflict_strategy || "skip",
       createdBy: userId,
     });
@@ -153,6 +155,8 @@ const filesyncJobService = {
     if (data.file_types) updateData.fileTypes = data.file_types;
     if (data.delete_after_sync !== undefined)
       updateData.deleteAfterSync = data.delete_after_sync;
+    if (data.create_dest_dir !== undefined)
+      updateData.createDestDir = Boolean(data.create_dest_dir);
     if (data.conflict_strategy)
       updateData.conflictStrategy = data.conflict_strategy;
     if (data.is_active !== undefined) updateData.isActive = data.is_active;

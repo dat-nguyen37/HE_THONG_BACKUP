@@ -1,5 +1,5 @@
 import { FormEvent, KeyboardEvent, useState } from "react";
-import { CloudSource, JobConfig } from "../../../services/filesyncApi";
+import { CloudSource, ConflictStrategy, JobConfig } from "../../../services/filesyncApi";
 import { useCreateJobConfig, useUpdateJobConfig } from "../hooks/useFileSync";
 import Modal from "../../../shared/components/Modal";
 import Button from "../../../shared/components/Button";
@@ -26,7 +26,8 @@ interface FormState {
   /** Rỗng = mọi file */
   file_types: string[];
   delete_after_sync: boolean;
-  conflict_strategy: "skip" | "overwrite" | "rename";
+  create_dest_dir: boolean;
+  conflict_strategy: ConflictStrategy;
 }
 
 function initial(job: JobConfig | null, sources: CloudSource[]): FormState {
@@ -39,6 +40,7 @@ function initial(job: JobConfig | null, sources: CloudSource[]): FormState {
       dest_path: job.dest_path,
       file_types: job.file_types.filter((t) => t !== "*"),
       delete_after_sync: job.delete_after_sync,
+      create_dest_dir: job.create_dest_dir ?? false,
       conflict_strategy: job.conflict_strategy,
     };
   }
@@ -50,6 +52,7 @@ function initial(job: JobConfig | null, sources: CloudSource[]): FormState {
     dest_path: "/",
     file_types: [],
     delete_after_sync: false,
+    create_dest_dir: false,
     conflict_strategy: "skip",
   };
 }
@@ -231,7 +234,7 @@ function JobForm({ editing, sources, onClose }: Props) {
         </Field>
 
         <Field label="Khi file đã tồn tại ở đích">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2" role="radiogroup">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="radiogroup">
             {CONFLICT_STRATEGIES.map((c) => {
               const on = form.conflict_strategy === c.value;
               return (
@@ -253,6 +256,13 @@ function JobForm({ editing, sources, onClose }: Props) {
             })}
           </div>
         </Field>
+
+        <Switch
+          checked={form.create_dest_dir}
+          onChange={(v) => set("create_dest_dir", v)}
+          label="Tự tạo thư mục đích nếu chưa có"
+          description="Tự động tạo thư mục đích (kể cả nhiều cấp) trên Windows, Ubuntu/Linux, FTP, S3 hoặc Google Drive nếu chưa tồn tại."
+        />
 
         <Switch
           checked={form.delete_after_sync}
