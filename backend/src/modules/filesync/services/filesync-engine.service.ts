@@ -23,13 +23,14 @@ async function listFilesRecursive(
   path: string,
   addLog: (msg: string) => void,
   concurrency: number = 1,
+  shouldAbort?: () => boolean,
 ): Promise<any[]> {
   const results: any[] = [];
   const workerLimit = Math.max(1, concurrency);
   let currentDirs: string[] = [path];
   let isRoot = true;
 
-  while (currentDirs.length > 0) {
+  while (currentDirs.length > 0 && !shouldAbort?.()) {
     const dirsBatch = currentDirs;
     const nextDirs: string[] = [];
     let cursor = 0;
@@ -37,7 +38,7 @@ async function listFilesRecursive(
 
     await Promise.all(
       Array.from({ length: workerCount }, async () => {
-        while (true) {
+        while (!shouldAbort?.()) {
           const idx = cursor++;
           if (idx >= dirsBatch.length) break;
           const dirPath = dirsBatch[idx];
@@ -856,36 +857,195 @@ async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any)
     addLog(`  ✅ Đích: ${dest.name} (${dest.type})`);
     addLog(`  📁 Host: ${dest.host || dest.bucket}`);
 
-    // Bước 3: Kết nối nguồn
-    addLog("");
-    addLog("🔌 BƯỚC 3: Kết nối nguồn");
+    const createdDirs = new Set<string>();
+    const createDestDirIfMissing = Boolean(job.create_dest_dir || job.createDestDir);
+    const conflictStrategy = job.conflict_strategy || "overwrite";
+    const needsDestIndex = conflictStrategy === "overwrite_changed" || conflictStrategy === "skip";
+
     sourceConnector = createSourceConnector(source as any);
+    destConnector = createSourceConnector(dest as any);
 
-    try {
-      await sourceConnector.connect();
-      addLog("  ✅ Đã kết nối nguồn");
-    } catch (err: any) {
-      addLog(`  ❌ THẤT BẠI: Không thể kết nối nguồn - ${err.message}`);
-      throw new Error(`Không thể kết nối nguồn: ${err.message}`);
-    }
+    const runSourceConnectAndScan = async (): Promise<any[]> => {
+      addLog("");
+      addLog("🔌 BƯỚC 3: Kết nối nguồn");
+      try {
+        await sourceConnector.connect();
+        addLog("  ✅ Đã kết nối nguồn");
+      } catch (err: any) {
+        addLog(`  ❌ THẤT BẠI: Không thể kết nối nguồn - ${err.message}`);
+        throw new Error(`Không thể kết nối nguồn: ${err.message}`);
+      }
 
-    // Bước 4: Liệt kê file đệ quy tại đường dẫn nguồn
-    addLog("");
-    addLog(`📂 BƯỚC 4: Liệt kê file tại: ${job.source_path || "/"}`);
-    const sourceListConcurrency = source.type === "ftp" ? 1 : DEFAULT_PARALLEL_WORKERS;
-    let files: any[] = [];
-    try {
-      files = await listFilesRecursive(
-        sourceConnector,
-        job.source_path || "/",
-        addLog,
-        sourceListConcurrency,
+      addLog("");
+      addLog(
+        needsDestIndex
+          ? `📂 BƯỚC 4: Liệt kê song song nguồn (${job.source_path || "/"}) & đích (${job.dest_path || "/"})`
+          : `📂 BƯỚC 4: Liệt kê file tại: ${job.source_path || "/"}`,
       );
-      addLog(`  ✅ Tìm thấy ${files.length} file (bao gồm thư mục con)`);
-    } catch (err: any) {
-      addLog(`  ❌ THẤT BẠI: Không thể liệt kê file - ${err.message}`);
-      addLog(`  ℹ️ Kiểm tra: Đường dẫn nguồn có tồn tại không?`);
-      throw new Error(`Không thể liệt kê file: ${err.message}`);
+      const sourceListConcurrency = source.type === "ftp" ? 1 : DEFAULT_PARALLEL_WORKERS;
+      try {
+        const scanned = await listFilesRecursive(
+          sourceConnector,
+          job.source_path || "/",
+          addLog,
+          sourceListConcurrency,
+          () => scanAborted,
+        );
+        addLog(`  ✅ Nguồn: Tìm thấy ${scanned.length} file (bao gồm thư mục con)`);
+        return scanned;
+      } catch (err: any) {
+        addLog(`  ❌ THẤT BẠI: Không thể liệt kê file - ${err.message}`);
+        addLog(`  ℹ️ Kiểm tra: Đường dẫn nguồn có tồn tại không?`);
+        throw new Error(`Không thể liệt kê file: ${err.message}`);
+      }
+    };
+
+    const runDestConnectAndIndex = async (
+      logDest: (msg: string) => void,
+      shouldIndex: boolean,
+    ): Promise<Map<string, { size: number; mtimeMs: number }> | null> => {
+      logDest("");
+      logDest("🔌 BƯỚC 6: Kết nối đích");
+      logDest(`  📁 Đường dẫn đích: ${job.dest_path}`);
+
+      try {
+        await destConnector.connect();
+        logDest("  ✅ Đã kết nối đích");
+
+        logDest("");
+        logDest("📂 BƯỚC 6.5: Kiểm tra thư mục đích");
+        const destCheckRoot = job.dest_path || "/";
+        let destFiles: any[] = [];
+        let destReady = false;
+        let justCreatedRoot = false;
+
+        try {
+          destFiles = await destConnector.listFiles(destCheckRoot);
+          destReady = true;
+          if (createDestDirIfMissing && dest.type === "s3" && destCheckRoot !== "/") {
+            const marker = destCheckRoot.replace(/^\/+/, "").replace(/\/+$/, "") + "/";
+            if (marker !== "/" && !(await destConnector.exists(marker))) {
+              await ensureDestDir(destConnector, dest.type, destCheckRoot, createdDirs, true);
+              logDest(`  📁 Đã tạo thư mục đích trên S3: ${destCheckRoot}`);
+            }
+          }
+        } catch (err: any) {
+          if (createDestDirIfMissing && destCheckRoot !== "/") {
+            logDest(`  📁 Thư mục đích chưa tồn tại — đang tự động tạo: ${destCheckRoot}`);
+            try {
+              await ensureDestDir(destConnector, dest.type, destCheckRoot, createdDirs, true);
+              destFiles = await destConnector.listFiles(destCheckRoot);
+              destReady = true;
+              justCreatedRoot = true;
+              logDest(`  ✅ Đã tạo thành công thư mục đích: ${destCheckRoot}`);
+            } catch (mkdirErr: any) {
+              logDest(`  ❌ THẤT BẠI: Không thể tự tạo thư mục đích - ${mkdirErr.message}`);
+              logDest(`  ℹ️ Đường dẫn: ${job.dest_path}`);
+              throw new Error(
+                `Không thể tạo thư mục đích: ${job.dest_path} - ${mkdirErr.message}`,
+              );
+            }
+          } else {
+            logDest(
+              `  ❌ THẤT BẠI: Thư mục đích không tồn tại hoặc không thể truy cập`,
+            );
+            logDest(`  ℹ️ Chi tiết: ${err.message}`);
+            logDest(`  ℹ️ Đường dẫn: ${job.dest_path}`);
+            throw new Error(
+              `Thư mục đích không tồn tại: ${job.dest_path} - ${err.message}`,
+            );
+          }
+        }
+
+        if (destReady) {
+          logDest(
+            `  ✅ Thư mục đích sẵn sàng - Hiện có ${destFiles.length} file/thư mục`,
+          );
+          destFiles.slice(0, 15).forEach((f: any) => {
+            const size = f.size ? ` (${formatFileSize(f.size)})` : "";
+            logDest(`    📄 ${f.name}${size}`);
+          });
+          if (destFiles.length > 15) {
+            logDest(`    ... và ${destFiles.length - 15} file/thư mục khác`);
+          }
+        }
+
+        if (!shouldIndex) return null;
+
+        logDest("");
+        logDest(
+          conflictStrategy === "overwrite_changed"
+            ? "📊 BƯỚC 6.6: Quét danh mục ở đích để tìm file mới hoặc thay đổi"
+            : "📊 BƯỚC 6.6: Quét danh mục ở đích để lọc file đã có",
+        );
+
+        if (justCreatedRoot && destFiles.length === 0) {
+          logDest("  ✅ Thư mục đích mới tạo đang trống (0 file)");
+          return new Map();
+        }
+
+        try {
+          const destConcurrency = dest.type === "ftp" ? 1 : DEFAULT_PARALLEL_WORKERS;
+          const destRawItems = await listFilesRecursive(
+            destConnector,
+            destCheckRoot,
+            logDest,
+            destConcurrency,
+            () => scanAborted,
+          );
+          const indexMap = new Map<string, { size: number; mtimeMs: number }>();
+          for (const df of destRawItems) {
+            if (df.isDirectory) {
+              createdDirs.add(normalizeDir(df.path));
+              continue;
+            }
+            if (/\.part(\.json)?$/.test(df.name)) continue;
+            const rel = relativeToSource(df.path || df.name, destCheckRoot);
+            indexMap.set(rel, {
+              size: Number(df.size) || 0,
+              mtimeMs: df.modifiedAt ? new Date(df.modifiedAt).getTime() : 0,
+            });
+          }
+          logDest(`  ✅ Đã lập chỉ mục ${indexMap.size} file ở đích`);
+          return indexMap;
+        } catch (indexErr: any) {
+          logDest(
+            `  ⚠️ Không thể lập chỉ mục nhanh ở đích (${indexErr.message}) — chuyển sang kiểm tra từng file`,
+          );
+          return null;
+        }
+      } catch (err: any) {
+        logDest(`  ❌ THẤT BẠI: Không thể kết nối đích - ${err.message}`);
+        logDest(`  ℹ️ Kiểm tra: Endpoint, Access Key, Secret Key có đúng không?`);
+        throw new Error(`Không thể kết nối đích: ${err.message}`);
+      }
+    };
+
+    let scanAborted = false;
+    let files: any[] = [];
+    let destIndex: Map<string, { size: number; mtimeMs: number }> | null = null;
+    const destLogBuffer: string[] = [];
+
+    if (needsDestIndex) {
+      try {
+        const [scannedFiles, builtIndex] = await Promise.all([
+          runSourceConnectAndScan().catch((err) => {
+            scanAborted = true;
+            throw err;
+          }),
+          runDestConnectAndIndex((m) => destLogBuffer.push(m), true).catch((err) => {
+            scanAborted = true;
+            throw err;
+          }),
+        ]);
+        files = scannedFiles;
+        destIndex = builtIndex;
+      } catch (err) {
+        for (const line of destLogBuffer) addLog(line);
+        throw err;
+      }
+    } else {
+      files = await runSourceConnectAndScan();
     }
 
     // Bước 5: Lọc theo kiểu file (chỉ lọc file, giữ nguyên thư mục)
@@ -928,182 +1088,78 @@ async function runJobSyncUnlocked(job: any, userId: string, preCreatedRun?: any)
       }
     }
 
-    const createdDirs = new Set<string>();
-    const createDestDirIfMissing = Boolean(job.create_dest_dir || job.createDestDir);
-
-    // Bước 6: Kết nối đích
-    addLog("");
-    addLog("🔌 BƯỚC 6: Kết nối đích");
-    addLog(`  📁 Đường dẫn đích: ${job.dest_path}`);
-    destConnector = createSourceConnector(dest as any);
-
-    try {
-      await destConnector.connect();
-      addLog("  ✅ Đã kết nối đích");
-
-      // Kiểm tra thư mục đích có tồn tại không (tự tạo nếu bật tuỳ chọn create_dest_dir)
-      addLog("");
-      addLog("📂 BƯỚC 6.5: Kiểm tra thư mục đích");
-      const destCheckRoot = job.dest_path || "/";
-      let destFiles: any[] = [];
-      let destReady = false;
-
-      try {
-        destFiles = await destConnector.listFiles(destCheckRoot);
-        destReady = true;
-        if (createDestDirIfMissing && dest.type === "s3" && destCheckRoot !== "/") {
-          const marker = destCheckRoot.replace(/^\/+/, "").replace(/\/+$/, "") + "/";
-          if (marker !== "/" && !(await destConnector.exists(marker))) {
-            await ensureDestDir(destConnector, dest.type, destCheckRoot, createdDirs, true);
-            addLog(`  📁 Đã tạo thư mục đích trên S3: ${destCheckRoot}`);
-          }
-        }
-      } catch (err: any) {
-        if (createDestDirIfMissing && destCheckRoot !== "/") {
-          addLog(`  📁 Thư mục đích chưa tồn tại — đang tự động tạo: ${destCheckRoot}`);
-          try {
-            await ensureDestDir(destConnector, dest.type, destCheckRoot, createdDirs, true);
-            destFiles = await destConnector.listFiles(destCheckRoot);
-            destReady = true;
-            addLog(`  ✅ Đã tạo thành công thư mục đích: ${destCheckRoot}`);
-          } catch (mkdirErr: any) {
-            addLog(`  ❌ THẤT BẠI: Không thể tự tạo thư mục đích - ${mkdirErr.message}`);
-            addLog(`  ℹ️ Đường dẫn: ${job.dest_path}`);
-            throw new Error(
-              `Không thể tạo thư mục đích: ${job.dest_path} - ${mkdirErr.message}`,
-            );
-          }
-        } else {
-          addLog(
-            `  ❌ THẤT BẠI: Thư mục đích không tồn tại hoặc không thể truy cập`,
-          );
-          addLog(`  ℹ️ Chi tiết: ${err.message}`);
-          addLog(`  ℹ️ Đường dẫn: ${job.dest_path}`);
-          throw new Error(
-            `Thư mục đích không tồn tại: ${job.dest_path} - ${err.message}`,
-          );
-        }
-      }
-
-      if (destReady) {
-        addLog(
-          `  ✅ Thư mục đích sẵn sàng - Hiện có ${destFiles.length} file/thư mục`,
-        );
-        destFiles.slice(0, 15).forEach((f: any) => {
-          const size = f.size ? ` (${formatFileSize(f.size)})` : "";
-          addLog(`    📄 ${f.name}${size}`);
-        });
-        if (destFiles.length > 15) {
-          addLog(`    ... và ${destFiles.length - 15} file/thư mục khác`);
-        }
-      }
-    } catch (err: any) {
-      addLog(`  ❌ THẤT BẠI: Không thể kết nối đích - ${err.message}`);
-      addLog(`  ℹ️ Kiểm tra: Endpoint, Access Key, Secret Key có đúng không?`);
-      throw new Error(`Không thể kết nối đích: ${err.message}`);
+    if (needsDestIndex) {
+      for (const line of destLogBuffer) addLog(line);
+    } else {
+      await runDestConnectAndIndex(addLog, false);
     }
 
-    const conflictStrategy = job.conflict_strategy || "overwrite";
     let transferFiles = filteredFiles;
     let usedDestIndex = false;
     let skippedUnchangedCount = 0;
 
-    if (conflictStrategy === "overwrite_changed" || conflictStrategy === "skip") {
-      addLog("");
-      addLog(
-        conflictStrategy === "overwrite_changed"
-          ? "📊 BƯỚC 6.6: Quét danh mục ở đích để tìm file mới hoặc thay đổi"
-          : "📊 BƯỚC 6.6: Quét danh mục ở đích để lọc file đã có",
-      );
-      try {
-        const destRoot = job.dest_path || "/";
-        const destConcurrency = dest.type === "ftp" ? 1 : DEFAULT_PARALLEL_WORKERS;
-        const destRawItems = await listFilesRecursive(
-          destConnector,
-          destRoot,
-          addLog,
-          destConcurrency,
-        );
-        const destIndex = new Map<string, { size: number; mtimeMs: number }>();
-        for (const df of destRawItems) {
-          if (df.isDirectory) {
-            createdDirs.add(normalizeDir(df.path));
-            continue;
-          }
-          if (/\.part(\.json)?$/.test(df.name)) continue;
-          const rel = relativeToSource(df.path || df.name, destRoot);
-          destIndex.set(rel, {
-            size: Number(df.size) || 0,
-            mtimeMs: df.modifiedAt ? new Date(df.modifiedAt).getTime() : 0,
-          });
+    if (destIndex) {
+      const sourceRootForDiff = job.source_path || "/";
+      const MTIME_TOLERANCE_MS = 2000;
+      let newFileCount = 0;
+      let changedFileCount = 0;
+
+      transferFiles = filteredFiles.filter((f: any) => {
+        if (f.isDirectory) return false;
+        const rel = relativeToSource(f.path || f.name, sourceRootForDiff);
+        const destEntry = destIndex!.get(rel);
+        if (!destEntry) {
+          newFileCount++;
+          return true;
         }
-        addLog(`  ✅ Đã lập chỉ mục ${destIndex.size} file ở đích`);
-
-        const sourceRootForDiff = job.source_path || "/";
-        const MTIME_TOLERANCE_MS = 2000;
-        let newFileCount = 0;
-        let changedFileCount = 0;
-
-        transferFiles = filteredFiles.filter((f: any) => {
-          if (f.isDirectory) return false;
-          const rel = relativeToSource(f.path || f.name, sourceRootForDiff);
-          const destEntry = destIndex.get(rel);
-          if (!destEntry) {
-            newFileCount++;
-            return true;
-          }
-          if (conflictStrategy === "skip") {
-            skippedUnchangedCount++;
-            return false;
-          }
-          const srcSize = Number(f.size) || 0;
-          const srcMtimeMs = f.modifiedAt ? new Date(f.modifiedAt).getTime() : 0;
-          const sizeChanged = srcSize !== destEntry.size;
-          const mtimeNewer =
-            srcMtimeMs > 0 &&
-            destEntry.mtimeMs > 0 &&
-            srcMtimeMs > destEntry.mtimeMs + MTIME_TOLERANCE_MS;
-          if (sizeChanged || mtimeNewer) {
-            changedFileCount++;
-            return true;
-          }
+        if (conflictStrategy === "skip") {
           skippedUnchangedCount++;
           return false;
-        });
-
-        usedDestIndex = true;
-        filteredFilesCount = transferFiles.length;
-        totalBytesCount = transferFiles.reduce(
-          (sum: number, f: any) => sum + (Number(f.size) || 0),
-          0,
-        );
-
-        if (run) {
-          const prog = activeRunsProgress.get(run.id);
-          if (prog) {
-            prog.totalFiles = filteredFilesCount;
-            prog.totalBytes = totalBytesCount;
-            prog.version++;
-          }
         }
-
-        if (conflictStrategy === "overwrite_changed") {
-          addLog(
-            `  🔍 Kết quả đối chiếu: ${newFileCount} file mới, ${changedFileCount} file thay đổi (sẽ ghi đè), ${skippedUnchangedCount} file không đổi (bỏ qua)`,
-          );
-        } else {
-          addLog(
-            `  🔍 Kết quả đối chiếu: ${newFileCount} file mới cần chép, ${skippedUnchangedCount} file đã có (bỏ qua)`,
-          );
+        const srcSize = Number(f.size) || 0;
+        const srcMtimeMs = f.modifiedAt ? new Date(f.modifiedAt).getTime() : 0;
+        const sizeChanged = srcSize !== destEntry.size;
+        const mtimeNewer =
+          srcMtimeMs > 0 &&
+          destEntry.mtimeMs > 0 &&
+          srcMtimeMs > destEntry.mtimeMs + MTIME_TOLERANCE_MS;
+        if (sizeChanged || mtimeNewer) {
+          changedFileCount++;
+          return true;
         }
-        // Giải phóng mảng quét nguồn lớn sau khi đã lọc xong danh sách cần truyền
-        files = [];
-        filteredFiles = [];
-      } catch (indexErr: any) {
+        skippedUnchangedCount++;
+        return false;
+      });
+
+      usedDestIndex = true;
+      filteredFilesCount = transferFiles.length;
+      totalBytesCount = transferFiles.reduce(
+        (sum: number, f: any) => sum + (Number(f.size) || 0),
+        0,
+      );
+
+      if (run) {
+        const prog = activeRunsProgress.get(run.id);
+        if (prog) {
+          prog.totalFiles = filteredFilesCount;
+          prog.totalBytes = totalBytesCount;
+          prog.version++;
+        }
+      }
+
+      if (conflictStrategy === "overwrite_changed") {
         addLog(
-          `  ⚠️ Không thể lập chỉ mục nhanh ở đích (${indexErr.message}) — chuyển sang kiểm tra từng file`,
+          `  🔍 Kết quả đối chiếu: ${newFileCount} file mới, ${changedFileCount} file thay đổi (sẽ ghi đè), ${skippedUnchangedCount} file không đổi (bỏ qua)`,
+        );
+      } else {
+        addLog(
+          `  🔍 Kết quả đối chiếu: ${newFileCount} file mới cần chép, ${skippedUnchangedCount} file đã có (bỏ qua)`,
         );
       }
+      // Giải phóng mảng quét nguồn lớn sau khi đã lọc xong danh sách cần truyền
+      files = [];
+      filteredFiles = [];
+      destIndex.clear();
     } else {
       // Giải phóng mảng raw ban đầu khi không cần giữ thêm
       files = [];
