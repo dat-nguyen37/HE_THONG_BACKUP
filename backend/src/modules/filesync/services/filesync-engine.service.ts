@@ -296,6 +296,10 @@ export interface StreamCopyOptions {
 const LARGE_FILE_PART_THRESHOLD = 5 * 1024 * 1024;
 /** Số file xử lý song song mặc định khi giao thức hỗ trợ đa luồng (SFTP/S3/GDrive) */
 const DEFAULT_PARALLEL_WORKERS = 5;
+/** Timeout mở stream đọc từ nguồn */
+const STREAM_OPEN_TIMEOUT_MS = 45_000;
+/** Timeout nếu stream truyền file không có byte nào di chuyển / không đóng xong */
+const STREAM_INACTIVITY_TIMEOUT_MS = 90_000;
 
 /**
  * Chép 1 file từ nguồn sang đích bằng stream (RAM không phụ thuộc kích thước file).
@@ -367,15 +371,37 @@ export async function streamCopyFile(
       }
 
       // 2. Stream nguồn (từ offset) → đích (ghi tiếp tại offset)
-      const { stream, done } = await sourceConnector.openReadStream(sourcePath, offset);
+      const { stream, done } = await withTimeout<{ stream: any; done: Promise<void> }>(
+        sourceConnector.openReadStream(sourcePath, offset),
+        STREAM_OPEN_TIMEOUT_MS,
+      );
       let bytes = 0;
       let lastProgressReportTime = 0;
       if (options.onProgress) {
         options.onProgress(offset, knownSize || 0);
       }
+
+      let inactivityTimer: NodeJS.Timeout | null = null;
+      let rejectInactivity: ((err: Error) => void) | null = null;
+      const resetInactivity = () => {
+        if (inactivityTimer) clearTimeout(inactivityTimer);
+        inactivityTimer = setTimeout(() => {
+          rejectInactivity?.(
+            new Error(
+              `Truyền file bị treo (quá ${STREAM_INACTIVITY_TIMEOUT_MS / 1000}s không có dữ liệu hoặc chưa đóng kết nối)`,
+            ),
+          );
+        }, STREAM_INACTIVITY_TIMEOUT_MS);
+      };
+      const inactivityPromise = new Promise<never>((_, reject) => {
+        rejectInactivity = reject;
+      });
+      resetInactivity();
+
       const counter = new Transform({
         transform(chunk, _enc, cb) {
           bytes += chunk.length;
+          resetInactivity();
           const now = Date.now();
           if (options.onProgress && now - lastProgressReportTime >= 500) {
             lastProgressReportTime = now;
@@ -389,13 +415,18 @@ export async function streamCopyFile(
       const uploaded = destConnector.uploadFile(targetPath, counter, knownSize, offset);
 
       try {
-        await Promise.all([piped, uploaded, done]);
+        await Promise.race([Promise.all([piped, uploaded, done]), inactivityPromise]);
       } catch (err) {
         stream.destroy();
         counter.destroy();
-        // Chờ thao tác dở kết thúc (FTP chỉ chạy 1 lệnh/kết nối)
-        await Promise.allSettled([piped, uploaded, done]);
+        // Chờ tối đa 5s để thao tác dở kết thúc (tránh treo vĩnh viễn nếu promise upload/done không settle)
+        await Promise.race([
+          Promise.allSettled([piped, uploaded, done]),
+          new Promise((r) => setTimeout(r, 5000)),
+        ]);
         throw err;
+      } finally {
+        if (inactivityTimer) clearTimeout(inactivityTimer);
       }
 
       // 3. Kiểm tra đủ byte rồi mới đổi tên thành tên thật

@@ -21,9 +21,36 @@ export interface SftpConfig {
   basePath?: string;
 }
 
+/** Thời gian chờ tối đa cho các lệnh metadata SFTP (stat, mkdir, rename, unlink...) */
+const SFTP_OP_TIMEOUT_MS = 45_000;
+/** Thời gian chờ tối đa cho readdir (thư mục rất lớn có thể mất lâu hơn) */
+const SFTP_LIST_TIMEOUT_MS = 120_000;
+/** Thời gian chờ tối đa sau khi ghi xong stream để server đóng handle file */
+const SFTP_UPLOAD_CLOSE_TIMEOUT_MS = 30_000;
+
 /** Chuẩn hoá đường dẫn SFTP sang dấu "/" (kể cả đường dẫn Windows có "\") */
 function toPosixPath(p: string): string {
   return p.trim().replace(/\\/g, "/").replace(/\/+/g, "/");
+}
+
+function withSftpTimeout<T>(
+  promise: Promise<T>,
+  ms: number,
+  label: string,
+  onTimeout?: () => void,
+): Promise<T> {
+  let timer: NodeJS.Timeout;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      try {
+        onTimeout?.();
+      } catch {
+        // ignore cleanup error
+      }
+      reject(new Error(`${label} (quá ${Math.round(ms / 1000)}s không phản hồi)`));
+    }, ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
 /**
@@ -44,13 +71,18 @@ class SftpConnector {
    */
   async connect(): Promise<void> {
     return new Promise((resolve, reject) => {
-      this.client = new Client();
+      const client = new Client();
+      this.client = client;
+      let settled = false;
 
       const connectConfig: ConnectConfig = {
         host: this.config.host,
         port: this.config.port,
         username: this.config.username,
         readyTimeout: 30_000,
+        // Phát hiện sớm kết nối TCP/SSH chết ngầm (tránh treo vô thời hạn khi chạy nhiều giờ)
+        keepaliveInterval: 15_000,
+        keepaliveCountMax: 3,
       };
 
       if (this.config.password) {
@@ -64,22 +96,51 @@ class SftpConnector {
         }
       }
 
-      this.client.on("ready", () => {
-        this.client!.sftp((err, sftp) => {
+      client.on("ready", () => {
+        client.sftp((err, sftp) => {
           if (err) {
-            reject(err);
+            if (!settled) {
+              settled = true;
+              reject(err);
+            }
             return;
           }
           this.sftp = sftp;
-          resolve();
+          sftp.on("close", () => {
+            if (this.sftp === sftp) this.sftp = null;
+          });
+          sftp.on("error", () => {
+            if (this.sftp === sftp) this.sftp = null;
+          });
+          if (!settled) {
+            settled = true;
+            resolve();
+          }
         });
       });
 
-      this.client.on("error", (err) => {
-        reject(err);
+      client.on("error", (err) => {
+        if (this.client === client) {
+          this.sftp = null;
+        }
+        if (!settled) {
+          settled = true;
+          reject(err);
+        }
       });
 
-      this.client.connect(connectConfig);
+      client.on("close", () => {
+        if (this.client === client) {
+          this.sftp = null;
+          this.client = null;
+        }
+        if (!settled) {
+          settled = true;
+          reject(new Error("SFTP connection closed during handshake"));
+        }
+      });
+
+      client.connect(connectConfig);
     });
   }
 
@@ -87,13 +148,23 @@ class SftpConnector {
    * Disconnect from SFTP server
    */
   async disconnect(): Promise<void> {
-    if (this.sftp) {
-      this.sftp.end();
-      this.sftp = null;
+    const sftp = this.sftp;
+    const client = this.client;
+    this.sftp = null;
+    this.client = null;
+    if (sftp) {
+      try {
+        sftp.end();
+      } catch {
+        // ignore
+      }
     }
-    if (this.client) {
-      this.client.end();
-      this.client = null;
+    if (client) {
+      try {
+        client.end();
+      } catch {
+        // ignore
+      }
     }
   }
 
@@ -103,25 +174,30 @@ class SftpConnector {
   async listFiles(remotePath: string): Promise<SftpFileInfo[]> {
     if (!this.sftp) throw new Error("Not connected");
     const sftpPath = toPosixPath(remotePath);
+    const sftp = this.sftp;
 
-    return new Promise((resolve, reject) => {
-      this.sftp!.readdir(sftpPath, (err, list) => {
-        if (err) {
-          reject(err);
-          return;
-        }
+    return withSftpTimeout(
+      new Promise((resolve, reject) => {
+        sftp.readdir(sftpPath, (err, list) => {
+          if (err) {
+            reject(err);
+            return;
+          }
 
-        const files: SftpFileInfo[] = list.map((item) => ({
-          name: item.filename,
-          path: `${sftpPath}/${item.filename}`.replace(/\/+/g, "/"),
-          size: item.attrs.size,
-          modifiedAt: new Date(item.attrs.mtime * 1000),
-          isDirectory: (item.attrs.mode & 0o40000) !== 0,
-        }));
+          const files: SftpFileInfo[] = list.map((item) => ({
+            name: item.filename,
+            path: `${sftpPath}/${item.filename}`.replace(/\/+/g, "/"),
+            size: item.attrs.size,
+            modifiedAt: new Date(item.attrs.mtime * 1000),
+            isDirectory: (item.attrs.mode & 0o40000) !== 0,
+          }));
 
-        resolve(files);
-      });
-    });
+          resolve(files);
+        });
+      }),
+      SFTP_LIST_TIMEOUT_MS,
+      `SFTP readdir ${sftpPath}`,
+    );
   }
 
   /**
@@ -158,12 +234,33 @@ class SftpConnector {
     const source = Buffer.isBuffer(data) ? Readable.from([data]) : data;
     // Đăng ký trước khi ghi: chờ handle file thật sự đóng ('close' đến sau 'finish').
     // Rename/xoá .part khi handle còn mở → trên Windows OpenSSH bị khoá file, để lại file tạm.
-    const closed = new Promise<void>((resolve) => {
-      writeStream.once("close", () => resolve());
+    const sftp = this.sftp;
+    const closed = new Promise<void>((resolve, reject) => {
+      const onClose = () => {
+        sftp.removeListener("close", onSftpClose);
+        resolve();
+      };
+      const onError = (err: Error) => {
+        sftp.removeListener("close", onSftpClose);
+        reject(err);
+      };
+      const onSftpClose = () => {
+        writeStream.removeListener("close", onClose);
+        writeStream.removeListener("error", onError);
+        reject(new Error(`SFTP connection closed while finishing upload: ${sftpPath}`));
+      };
+      writeStream.once("close", onClose);
+      writeStream.once("error", onError);
+      sftp.once("close", onSftpClose);
     });
     // pipeline: lỗi ở nguồn hoặc đích đều làm promise reject (pipe() không truyền lỗi)
     await pipeline(source, writeStream);
-    await closed;
+    await withSftpTimeout(
+      closed,
+      SFTP_UPLOAD_CLOSE_TIMEOUT_MS,
+      `SFTP upload close ${sftpPath}`,
+      () => writeStream.destroy(),
+    );
   }
 
   /**
@@ -185,19 +282,27 @@ class SftpConnector {
     const sftp = this.sftp;
 
     try {
-      await new Promise<void>((resolve, reject) =>
-        sftp.ext_openssh_rename(from, to, (err) => (err ? reject(err) : resolve())),
+      await withSftpTimeout(
+        new Promise<void>((resolve, reject) =>
+          sftp.ext_openssh_rename(from, to, (err) => (err ? reject(err) : resolve())),
+        ),
+        SFTP_OP_TIMEOUT_MS,
+        `SFTP posix-rename ${to}`,
       );
       return;
     } catch {
-      // Server không hỗ trợ extension → fallback
+      // Server không hỗ trợ extension hoặc timeout → kiểm tra lại & fallback
     }
 
     if (await this.exists(to)) {
       await this.deleteFile(to);
     }
-    await new Promise<void>((resolve, reject) =>
-      sftp.rename(from, to, (err) => (err ? reject(err) : resolve())),
+    await withSftpTimeout(
+      new Promise<void>((resolve, reject) =>
+        sftp.rename(from, to, (err) => (err ? reject(err) : resolve())),
+      ),
+      SFTP_OP_TIMEOUT_MS,
+      `SFTP rename ${to}`,
     );
   }
 
@@ -219,13 +324,18 @@ class SftpConnector {
   async deleteFile(remotePath: string): Promise<void> {
     if (!this.sftp) throw new Error("Not connected");
     const sftpPath = toPosixPath(remotePath);
+    const sftp = this.sftp;
 
-    return new Promise((resolve, reject) => {
-      this.sftp!.unlink(sftpPath, (err) => {
-        if (err) reject(err);
-        else resolve();
-      });
-    });
+    return withSftpTimeout(
+      new Promise((resolve, reject) => {
+        sftp.unlink(sftpPath, (err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      }),
+      SFTP_OP_TIMEOUT_MS,
+      `SFTP delete ${sftpPath}`,
+    );
   }
 
   /**
@@ -236,19 +346,24 @@ class SftpConnector {
 
     // Convert Windows path to SFTP path (forward slashes)
     const sftpPath = remotePath.replace(/\\/g, "/");
+    const sftp = this.sftp;
     console.log("📁 [SFTP] mkdir:", sftpPath);
 
-    return new Promise((resolve, reject) => {
-      this.sftp!.mkdir(sftpPath, (err) => {
-        if (err) {
-          console.log("❌ [SFTP] mkdir error:", err.message);
-          reject(err);
-        } else {
-          console.log("✅ [SFTP] mkdir success:", sftpPath);
-          resolve();
-        }
-      });
-    });
+    return withSftpTimeout(
+      new Promise((resolve, reject) => {
+        sftp.mkdir(sftpPath, (err) => {
+          if (err) {
+            console.log("❌ [SFTP] mkdir error:", err.message);
+            reject(err);
+          } else {
+            console.log("✅ [SFTP] mkdir success:", sftpPath);
+            resolve();
+          }
+        });
+      }),
+      SFTP_OP_TIMEOUT_MS,
+      `SFTP mkdir ${sftpPath}`,
+    );
   }
 
   /**
@@ -259,14 +374,19 @@ class SftpConnector {
 
     // Convert Windows path to SFTP path (forward slashes)
     const sftpPath = remotePath.replace(/\\/g, "/");
+    const sftp = this.sftp;
     console.log("🔍 [SFTP] Checking exists:", sftpPath);
 
-    return new Promise((resolve) => {
-      this.sftp!.stat(sftpPath, (err) => {
-        console.log("🔍 [SFTP] exists result:", !err);
-        resolve(!err);
-      });
-    });
+    return withSftpTimeout(
+      new Promise<boolean>((resolve) => {
+        sftp.stat(sftpPath, (err) => {
+          console.log("🔍 [SFTP] exists result:", !err);
+          resolve(!err);
+        });
+      }),
+      SFTP_OP_TIMEOUT_MS,
+      `SFTP exists ${sftpPath}`,
+    );
   }
 
   /**
@@ -275,13 +395,18 @@ class SftpConnector {
   async stat(remotePath: string): Promise<Stats> {
     if (!this.sftp) throw new Error("Not connected");
     const sftpPath = toPosixPath(remotePath);
+    const sftp = this.sftp;
 
-    return new Promise((resolve, reject) => {
-      this.sftp!.stat(sftpPath, (err, stats) => {
-        if (err) reject(err);
-        else resolve(stats!);
-      });
-    });
+    return withSftpTimeout(
+      new Promise((resolve, reject) => {
+        sftp.stat(sftpPath, (err, stats) => {
+          if (err) reject(err);
+          else resolve(stats!);
+        });
+      }),
+      SFTP_OP_TIMEOUT_MS,
+      `SFTP stat ${sftpPath}`,
+    );
   }
 
   /**
@@ -294,20 +419,25 @@ class SftpConnector {
   }> {
     if (!this.sftp) throw new Error("Not connected");
     const target = toPosixPath(remotePath || this.config.basePath || "/");
+    const sftp = this.sftp;
     // statvfs@openssh.com — có trên OpenSSH (Linux, Windows OpenSSH); server khác báo lỗi → người gọi bỏ qua bước kiểm tra
-    return new Promise((resolve, reject) => {
-      try {
-        this.sftp!.ext_openssh_statvfs(target, (err, fs) => {
-          if (err) return reject(err);
-          const unit = Number(fs.f_frsize) || Number(fs.f_bsize) || 0;
-          const total = Number(fs.f_blocks) * unit;
-          const available = Number(fs.f_bavail) * unit;
-          resolve({ total, available, used: Math.max(0, total - Number(fs.f_bfree) * unit) });
-        });
-      } catch (err) {
-        reject(err);
-      }
-    });
+    return withSftpTimeout(
+      new Promise((resolve, reject) => {
+        try {
+          sftp.ext_openssh_statvfs(target, (err, fs) => {
+            if (err) return reject(err);
+            const unit = Number(fs.f_frsize) || Number(fs.f_bsize) || 0;
+            const total = Number(fs.f_blocks) * unit;
+            const available = Number(fs.f_bavail) * unit;
+            resolve({ total, available, used: Math.max(0, total - Number(fs.f_bfree) * unit) });
+          });
+        } catch (err) {
+          reject(err);
+        }
+      }),
+      SFTP_OP_TIMEOUT_MS,
+      `SFTP statvfs ${target}`,
+    );
   }
 }
 
